@@ -18,11 +18,18 @@ import unittest
 HOOK = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".claude", "hooks", "markdown_formatter.py"))
 
 
-def run_hook(text, name="doc.md"):
+def run_hook(text, name="doc.md", link=None):
+    """name 可以含子目錄；給 link=(連結, 目標) 時建 symlink，hook 收到的是經由連結的路徑。"""
     with tempfile.TemporaryDirectory() as d:
         path = os.path.join(d, name)
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             f.write(text)
+        if link:
+            src, target = link
+            os.makedirs(os.path.dirname(os.path.join(d, src)), exist_ok=True)
+            os.symlink(os.path.join(d, target), os.path.join(d, src))
+            path = os.path.join(d, src, os.path.relpath(name, target))
         payload = json.dumps({"tool_name": "Write", "tool_input": {"file_path": path}})
         r = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True, text=True)
         if r.returncode != 0:
@@ -56,6 +63,32 @@ class TestBlankLines(unittest.TestCase):
     def test_non_markdown_file_is_untouched(self):
         src = "a\n\n\n\nb\n"
         self.assertEqual(run_hook(src, name="note.txt"), src)
+
+
+class TestSkillFiles(unittest.TestCase):
+    # 沒有語言標示的柵欄、連續空行：skill 以外的檔案會被改寫
+    SRC = "a\n\n\nb\n\n```\nplain\n```\n"
+    FORMATTED = "a\n\nb\n\n```text\nplain\n```\n"
+
+    def test_same_text_outside_skills_is_rewritten(self):
+        self.assertEqual(run_hook(self.SRC, name="content/x.md"), self.FORMATTED)
+
+    def test_skill_md_is_untouched(self):
+        self.assertEqual(run_hook(self.SRC, name=".claude/skills/s/SKILL.md"), self.SRC)
+
+    def test_skill_reference_is_untouched(self):
+        self.assertEqual(run_hook(self.SRC, name=".claude/skills/s/references/a.md"), self.SRC)
+
+    def test_skill_through_symlink_is_untouched(self):
+        self.assertEqual(
+            run_hook(self.SRC, name=".claude/skills/s/a.md", link=(".agents/skills", ".claude/skills")), self.SRC)
+
+    def test_skills_folder_outside_dot_claude_is_rewritten(self):
+        # content/skills/ 是公開鏡像，不在 .claude 底下，照一般檔案處理
+        self.assertEqual(run_hook(self.SRC, name="content/skills/s/skill.md"), self.FORMATTED)
+
+    def test_other_file_under_dot_claude_is_rewritten(self):
+        self.assertEqual(run_hook(self.SRC, name=".claude/notes.md"), self.FORMATTED)
 
 
 if __name__ == "__main__":

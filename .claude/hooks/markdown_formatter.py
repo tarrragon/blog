@@ -2,6 +2,12 @@
 """
 Markdown formatter for Claude Code output.
 Fixes missing language tags and spacing issues while preserving code content.
+
+Files under .claude/skills/ are left untouched, for the reason .githooks/pre-commit
+gives for skipping them: reformatting makes the local skill diverge from the copy
+in the shared skill repository, and it mixes format-only lines into the diff of a
+skill edit. The path is resolved first, so .agents/skills and .codex/skills
+(symlinks to .claude/skills) are covered too.
 """
 import json
 import sys
@@ -93,6 +99,11 @@ def collapse_blank_lines_outside_fences(content):
                 prev_blank = False
     return '\n'.join(out)
 
+def is_skill_file(path):
+    """True when the resolved path lies under a .claude/skills directory."""
+    parts = os.path.realpath(path).split(os.sep)
+    return any(parts[i:i + 2] == ['.claude', 'skills'] for i in range(len(parts) - 1))
+
 # Main execution
 try:
     input_data = json.load(sys.stdin)
@@ -100,7 +111,10 @@ try:
     
     if not file_path.endswith(('.md', '.mdx')):
         sys.exit(0)  # Not a markdown file
-    
+
+    if is_skill_file(file_path):
+        sys.exit(0)
+
     if os.path.exists(file_path):
         with open(file_path, 'r', encoding='utf-8') as f:
             content = f.read()
