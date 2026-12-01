@@ -34,6 +34,8 @@ ViewModel 活得比頁面久，所以使用者離開頁面時，ViewModel 裡的
 - Riverpod 在 widget 卸載時就讓頁面的 `ref` 失效，`dispose` 裡再用它讀 provider 會拋出例外（flutter_riverpod 3.3.2 的 `consumer.dart` 在卸載之後用 `ref` 時拋出 `StateError`），所以頁面在 `initState` 先取好 ViewModel 的 notifier。
 - `releaseCamera()` 在等相機關閉的 `await` 之後才改狀態；整個 ProviderScope 一起銷毀時（APP 關閉、widget test 結束），等到相機關完時 ViewModel 已經不在了，所以 ViewModel（Notifier）在 `await` 之後先檢查自己的 `ref.mounted`。這個 APP 驗證路由設定的 widget test 在測試結束時銷毀 ProviderScope，修改之後第一次跑全套測試時就拋出 `UnmountedRefException`，加上檢查之後通過。
 
+同一時間只有一個掃描頁的假設在這個 APP 不成立：2026-11-26 就在實機上看到兩個掃描頁疊在一起。加上 `releaseCamera()` 之後，2026-11-29 的實機又看到：查到書之後離開掃描頁時控制器被釋放，而 APP 用來交出控制器的 Riverpod provider 沒有重新讀取，疊在下面的那一頁或再進來的新頁拿到已釋放的控制器；成因、修法與測試在 [Flutter widget 測試全過而實機上出現的缺陷：測試替身、測試環境與測試路徑沒有涵蓋的廠商鍵盤、系統導覽列、分享面板、轉場時序、相機控制器釋放、背景寫入、資料規模與對話框叫出的鍵盤](/work-log/flutter-device-defects-tests-missed/) 的〈資源生命週期：釋放之後仍由 provider 交出的相機控制器〉。
+
 ## 逾時之後相機畫面還活著
 
 掃描開始之後 30 秒沒有採用任何號碼，ViewModel 停止掃描，面板顯示「掃描逾時」與「重新開始」。原本的逾時只取消結果訂閱，相機照常跑，相機畫面還在動。使用者看到相機在動，以為還在掃，對準條碼卻沒有反應；log 裡逾時之後仍有讀取，只是 ViewModel 已經不處理讀到的號碼。
