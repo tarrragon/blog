@@ -16,9 +16,9 @@ W2-001 修復時加入的 `TextField` 及其參數：
 
 ```dart
 TextField(
-  keyboardType: TextInputType.visiblePassword,   // 避免自動校正
-  enableSuggestions: false,                       // 關閉建議列
-  autocorrect: false,                             // 關閉自動校正
+  keyboardType: TextInputType.visiblePassword,   // 要求容易打出英文字母與數字的鍵盤
+  enableSuggestions: false,                       // 關閉建議列（Android；iOS 無作用）
+  autocorrect: false,                             // 關閉自動校正（iOS 的建議也由它關）
   enableIMEPersonalizedLearning: false,           // 關閉 IME 個人化學習
   onSubmitted: _submitInput,                      // Enter 送出整行
   textInputAction: TextInputAction.send,          // 鍵盤顯示「傳送」
@@ -29,12 +29,14 @@ TextField(
 
 | 設計決策                               | 事前規劃 | 事後 hotfix 的風險                                             |
 | -------------------------------------- | -------- | -------------------------------------------------------------- |
-| `visiblePassword`                      | 沒有     | 如果用預設 `text`，iOS 會自動校正 `ls -la` 成其他東西          |
+| `visiblePassword`                      | 沒有     | 如果用預設 `text`，鍵盤停在使用者目前的輸入法（例如注音）      |
 | `enableSuggestions: false`             | 沒有     | 建議列遮擋終端機畫面下方                                       |
-| `autocorrect: false`                   | 沒有     | 路徑 `/usr/bin/` 可能被校正                                    |
+| `autocorrect: false`                   | 沒有     | `ls -la` 與路徑 `/usr/bin/` 可能被校正                         |
 | `enableIMEPersonalizedLearning: false` | 沒有     | CLI 輸入含密碼和路徑，IME 學習是安全風險                       |
 | `onSubmitted`（整行送出）              | 沒有     | 如果逐字元送出，Tab 補全和命令編輯需要完全不同的 protocol 設計 |
 | `TextInputAction.send`                 | 沒有     | 如果用 `newline`，使用者按 Enter 會換行不送出                  |
+
+這六個參數在同一次修復裡加上，開發者沒有逐一拿掉、量各自的效果，所以從這個案例只看得出整組設定用在這個輸入框，看不出某個行為由哪一個參數造成。各參數在 iOS 與 Android 各自控制什麼，見 [輸入機制決策表](/ux-design/03-input-mechanism/four-dimension-decision/) 的〈IME policy：輸入法的行為控制〉。
 
 ## 判讀
 

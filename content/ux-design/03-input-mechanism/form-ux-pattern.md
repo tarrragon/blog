@@ -17,9 +17,11 @@ tags: ["ux-design", "input", "form", "validation", "mobile"]
 | Email    | emailAddress                     | 有 `@` 和 `.` 快捷鍵                       |
 | 電話號碼 | phone                            | 只顯示數字和 `+` `-`                       |
 | URL      | url                              | 有 `.com` 快捷鍵和 `/` 鍵                  |
-| 密碼     | visiblePassword                  | 關閉自動校正，保留字元可見控制             |
+| 密碼     | visiblePassword                  | 要求容易打出英文字母與數字的鍵盤           |
 | 搜尋     | text                             | 一般文字，可搭配 `textInputAction: search` |
 | 數字金額 | numberWithOptions(decimal: true) | 數字鍵盤加小數點                           |
+
+密碼欄位的遮蔽與輸入法行為由另外的參數控制：`obscureText` 決定字元是否遮蔽，`autocorrect`、`enableSuggestions` 與 `enableIMEPersonalizedLearning` 各自控制自動校正、建議列與個人化學習。只設 `visiblePassword` 時，字元以明文顯示，iOS 的自動校正維持開啟；各參數在兩個平台送出的值，見 [輸入機制決策表](/ux-design/03-input-mechanism/four-dimension-decision/) 的〈IME policy：輸入法的行為控制〉。
 
 ## 驗證時機
 

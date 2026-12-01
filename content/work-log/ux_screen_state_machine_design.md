@@ -97,12 +97,12 @@ Gate = 使用者必須通過的關卡（biometric、network、auth）。每個 g
 
 「手機打字操作 CLI」的輸入設計決策比想像的多：
 
-| 設計決策      | 選項                                               | 取捨                                                               |
-| ------------- | -------------------------------------------------- | ------------------------------------------------------------------ |
-| Keyboard type | `visiblePassword`（無自動校正）vs `text`（有校正） | CLI 命令不需要自動校正，`visiblePassword` 避免系統「幫忙」修改輸入 |
-| Submit model  | Enter 送出整行 vs 逐字元即時送出                   | 整行送出減少網路來回，但沒有即時 tab 補全回饋                      |
-| IME policy    | 關閉建議、關閉自動校正、關閉個人化學習             | CLI 輸入內容可能包含密碼和路徑，IME 學習是安全風險                 |
-| Special keys  | Esc / Tab / Ctrl 組合鍵                            | 手機鍵盤沒有這些鍵，需要自訂工具列                                 |
+| 設計決策      | 選項                                                                   | 取捨                                                               |
+| ------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Keyboard type | `visiblePassword`（要求英文字母與數字）vs `text`（使用者目前的輸入法） | CLI 命令以英文字母、數字與符號為主；自動校正由 IME policy 另外關閉 |
+| Submit model  | Enter 送出整行 vs 逐字元即時送出                                       | 整行送出減少網路來回，但沒有即時 tab 補全回饋                      |
+| IME policy    | 關閉建議、關閉自動校正、關閉個人化學習                                 | CLI 輸入內容可能包含密碼和路徑，IME 學習是安全風險                 |
+| Special keys  | Esc / Tab / Ctrl 組合鍵                                                | 手機鍵盤沒有這些鍵，需要自訂工具列                                 |
 
 這些決策在企劃階段就應該做，因為它們影響 UI layout（是否需要輸入框？工具列放什麼鍵？）和 protocol 設計（逐字元還是整行？）。事後補的 `TextField` 參數列表（`enableSuggestions: false, autocorrect: false, enableIMEPersonalizedLearning: false`）全是散落的 hotfix，不是設計產物。
 

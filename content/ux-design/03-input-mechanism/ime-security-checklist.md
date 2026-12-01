@@ -46,12 +46,14 @@ IME 學習這些輸入後，使用者在其他 app 打字時，IME 可能在建�
 
 ### 建議的 keyboard type
 
-| 場景       | Keyboard type   | 理由                        |
-| ---------- | --------------- | --------------------------- |
-| 密碼       | visiblePassword | 關閉自動校正，可選顯示/隱藏 |
-| CLI 指令   | visiblePassword | 需要精確輸入，不要自動校正  |
-| 信用卡號碼 | number          | 只需要數字鍵盤              |
-| 連線字串   | url             | 有 `.`、`/`、`:` 快捷鍵     |
+| 場景       | Keyboard type   | 理由                             |
+| ---------- | --------------- | -------------------------------- |
+| 密碼       | visiblePassword | 要求容易打出英文字母與數字的鍵盤 |
+| CLI 指令   | visiblePassword | 要求容易打出英文字母與數字的鍵盤 |
+| 信用卡號碼 | number          | 只需要數字鍵盤                   |
+| 連線字串   | url             | 有 `.`、`/`、`:` 快捷鍵          |
+
+鍵盤型別只決定請求哪一種鍵盤，〈必須關閉的 IME 控制〉的三項仍要各自設：只設 `visiblePassword` 時，iOS 的自動校正維持開啟，Android 上是否顯示建議由鍵盤 APP 決定。密碼字元的遮蔽由 `obscureText` 控制。
 
 ### Code review 檢查點
 
@@ -60,15 +62,15 @@ Review 安全敏感輸入框的 TextField 實作時，逐項確認：
 1. `enableIMEPersonalizedLearning` 是否明確設為 `false`（不依賴預設值）
 2. `autocorrect` 是否設為 `false`
 3. `enableSuggestions` 是否設為 `false`
-4. `keyboardType` 是否選擇了不會觸發自動行為的類型
+4. `keyboardType` 是否打得出這個欄位的全部合法字元
 5. 如果是密碼欄位，`obscureText` 是否按需求設定
 
 ## 平台差異
 
-`enableIMEPersonalizedLearning` 是 Flutter 的 API，對應到不同平台的不同機制：
+`enableIMEPersonalizedLearning` 是 Flutter 的 API，只有 Android 有對應的機制（依 Flutter 3.41 的 API 文件與 engine 原始碼）：
 
-- **iOS**：對應 `UITextField.spellCheckingType = .no` 和相關 attribute。iOS 的 QuickType 學習機制由系統控制，app 只能建議不強制。
-- **Android**：對應 `InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS` 等 flag。不同 IME app（Gboard、Samsung Keyboard、搜狗）對 flag 的遵守程度不一。
+- **iOS**：沒有對應的旗標，設成 `false` 不改變任何送出的值。`autocorrect: false` 送出的是關閉自動校正與拼字檢查，不是關閉學習。
+- **Android**：送出 `EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING`（API 26 以上），要不要遵守由 IME app 決定。
 
 平台差異意味著 app 端的控制是「盡力而為」— 設定正確的 flag 是必要條件，但不保證所有 IME 都會遵守。安全敏感場景中，除了 IME 控制外，還應考慮 secure text entry（`obscureText: true`）讓畫面上不顯示明文。
 
