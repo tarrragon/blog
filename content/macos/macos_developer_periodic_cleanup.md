@@ -310,4 +310,4 @@ find ~/project -path '*/macos/Runner/Configs/AppInfo.xcconfig' -exec grep -H PRO
 
 ## 延伸閱讀：佔用的定位、App 層聚合與 APFS 的空間計算
 
-這篇處理的是已經知道大戶在哪裡之後的判斷。大戶還沒定位時，從 APFS container 的可用空間、本地快照到逐層 `du` 的排查順序在 [macOS 磁碟空間被吃光的診斷流程](../macos_disk_space_diagnosis/)；想把 `~/Library` 底下散落的佔用聚合回各個 App、看出哪個 App 該清，用 [macOS App 聚合佔用報告](../macos_app_footprint_report/)。`du`、`df` 與 `diskutil` 對同一顆磁碟回報不同數字的原因，在 [APFS 卷結構與空間池](../macos_apfs_volume_structure/) 的〈du、df、diskutil 數字不同的原因〉一節。
+這篇處理的是已經知道大戶在哪裡之後的判斷。大戶還沒定位時，從 APFS container 的可用空間、本地快照到逐層 `du` 的排查順序在 [macOS 磁碟空間被吃光的診斷流程](../macos_disk_space_diagnosis/)；想把 `~/Library` 底下散落的佔用聚合回各個 App、看出哪個 App 該清，用 [macOS App 聚合佔用報告](../macos_app_footprint_report/)。`du`、`df` 與 `diskutil` 對同一顆磁碟回報不同數字的原因，在 [APFS 卷結構與空間池](../macos_apfs_volume_structure/) 的〈du、df、diskutil 數字不同的原因〉一節。終端機 coding agent 在 `~/.claude`、`~/.codex` 與 `~/.gemini` 累積的對話紀錄與日誌，它們的組成、清理單位與保留設定在 [AI coding agent 在家目錄的磁碟用量排查：Claude Code、Codex、Antigravity CLI 的資料組成與清理的結果和代價](/work-log/ai-coding-agent-home-directory-disk-usage/)。

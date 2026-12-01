@@ -16,7 +16,7 @@ tags: ["agents-md", "claude-code", "codex", "llm", "規則檔", "事後檢討"]
 
 **讀取上限**是工具讀進來的最大長度。Codex 用 `project_doc_max_bytes` 控制，預設 32 KiB（32,768 bytes）；[官方文件](https://learn.chatgpt.com/docs/agent-configuration/agents-md)寫明合併後的指令（全域設定與 repo 各層目錄的指令檔接在一起）到達這個大小時，Codex 就停止加入檔案。排在上限之後的規則進不了 agent 的 context，寫得再清楚也不會影響它的行為。
 
-**載入量**是每個 session 一開始就佔掉的 context。Claude Code 在啟動時載入工作目錄往上各層的 `CLAUDE.md`，`@` 匯入的檔案也一起展開進 context（[官方文件](https://code.claude.com/docs/en/memory)）。這份文件建議每個 `CLAUDE.md` 控制在 200 行以內，理由是檔案越長越佔 context，agent 遵守規則的程度也越低。
+**載入量**是每個 session 一開始就佔掉的 context。Claude Code 在啟動時載入工作目錄往上各層的 `CLAUDE.md`，`@` 匯入的檔案也一起展開進 context（[官方文件](https://code.claude.com/docs/en/memory)）。這份文件建議每個 `CLAUDE.md` 控制在 200 行以內，理由是檔案越長越佔 context，agent 遵守規則的程度也越低。Claude Code 也把載入的指示檔內容寫進本機的對話紀錄，它在 subagent 紀錄裡佔的磁碟量見 [AI coding agent 在家目錄的磁碟用量排查：Claude Code、Codex、Antigravity CLI 的資料組成與清理的結果和代價](/work-log/ai-coding-agent-home-directory-disk-usage/#subagent-啟動時寫入的內容)。
 
 ## 入口拆成分冊的做法與沒有改變的載入量
 

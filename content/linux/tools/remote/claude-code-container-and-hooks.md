@@ -80,7 +80,7 @@ GitHub 認證看起來失敗時，錯誤訊息本身就是最快的診斷——�
 
 Claude Code 的狀態分兩處放，持久化邊界不同：
 
-- **`~/.claude/`**（目錄）：放設定 `settings.json`（含 hooks）等。掛成 named volume 就跨 container 重建持久化。
+- **`~/.claude/`**（目錄）：放設定 `settings.json`（含 hooks）等。掛成 named volume 就跨 container 重建持久化。對話紀錄與 subagent 紀錄預設也寫在這個目錄底下，所以 volume 會隨使用量變大；紀錄的組成與保留天數設定 `cleanupPeriodDays` 在 [AI coding agent 在家目錄的磁碟用量排查：Claude Code、Codex、Antigravity CLI 的資料組成與清理的結果和代價](/work-log/ai-coding-agent-home-directory-disk-usage/)（那一篇的大小在 macOS 上量測，容器裡沒有量過）。
 - **`$HOME/.claude.json`**（單一檔）：放專案信任、onboarding 狀態這類頂層設定。它**不在** `~/.claude/` 目錄裡，所以掛 `~/.claude` 的 volume 不會涵蓋它——重建後會出現「configuration file not found」的非致命警告。
 
 判讀原則是分清缺的是「認證」還是「設定」：認證缺了（沒注入 token）agent 直接無法運作；`.claude.json` 缺了只是回到預設狀態、用 token + `--dangerously-skip-permissions` 的無人值守流程照跑。要保留專案級狀態（逐專案信任、MCP 設定）才需要額外把 `.claude.json` 也掛成持久檔。把 `~/.claude` 掛成 volume 時、還要注意掛載點 owner（見 [Docker named volume 掛載點 owner](/linux/dotfile/knowledge-cards/docker-named-volume-ownership/)）——空 volume 預設 root-owned、非 root 使用者寫不進憑證與設定。

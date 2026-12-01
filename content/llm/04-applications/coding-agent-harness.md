@@ -164,6 +164,7 @@ main agent 拿到 summary、繼續推進
 **Scaffold**：CLAUDE.md（system prompt 入口）、Skills registry、SubagentTypes、tool schema
 **Harness**：context budget management、Task tool（dispatch subagent）、permission system、trace、`ToolSearch`（MCP 工具預設延遲載入：session 開始時只放工具名稱，模型搜尋之後才把那幾支的完整定義放進 context）
 **特色**：完整 scaffold-harness 分層、強 subagent system、explicit context budget；tool schema 雖然屬於 scaffold，哪些工具定義進這一次的 context 由 harness 在 runtime 決定，取捨在 [4.24 MCP 工具數量多時工具定義怎麼交給模型](/llm/04-applications/mcp-tool-surface-design/)
+**本機紀錄**：Claude Code 把主對話與 subagent 的紀錄寫在 `~/.claude` 底下，紀錄的組成與佔用的磁碟空間見 [AI coding agent 在家目錄的磁碟用量排查：Claude Code、Codex、Antigravity CLI 的資料組成與清理的結果和代價](/work-log/ai-coding-agent-home-directory-disk-usage/)
 
 ### Cursor
 

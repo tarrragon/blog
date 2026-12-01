@@ -150,7 +150,7 @@ agent 讀進的圖片與 PDF 以 base64 文字存在紀錄裡，同樣在多個�
 
 subagent 紀錄裡 `attachment` 這一種紀錄的比例是主對話的將近兩倍。它底下又分成許多類（腳本輸出的 `attachment/<種類>`），佔最多的是系統提示（[System Prompt](/llm/knowledge-cards/system-prompt/)）的快照（`prompt_snapshot`，58 MiB）、skill 清單（`skill_listing`，24 MiB）與指示檔內容（`instructions`，14 MiB，這台機器上是 `CLAUDE.md`、`AGENTS.md` 與 memory 索引）。清理後留下的 670 份 subagent 紀錄幾乎每一份都帶著這些內容，各寫一到兩次，所以份數越多，這些內容佔的容量越大。快照、清單與指示檔合計約 96 MiB，佔 subagent 紀錄的一成多；其餘大部分是工具輸出與模型回應。
 
-subagent 各自重讀同一批檔案佔的量，這次只量了規則檔：最大的專案要求 agent 寫檔之前先讀完規則檔，這類讀取結果在 `message` 與 `toolUseResult` 兩個欄位合計約 24 MiB（不含 `api-request-blob` 裡的副本），佔 868 MiB 不到 3%。要縮小 subagent 紀錄時，重讀規則檔在這個專案只是其中很小的一項。
+subagent 各自重讀同一批檔案佔的量，這次只量了規則檔：最大的專案要求 agent 寫檔之前先讀完規則檔，這類讀取結果在 `message` 與 `toolUseResult` 兩個欄位合計約 24 MiB（不含 `api-request-blob` 裡的副本），佔 868 MiB 不到 3%。要縮小 subagent 紀錄時，重讀規則檔在這個專案只是其中很小的一項。指示檔在每個 session 的載入量與縮減做法在 [規則檔 AGENTS.md 的瘦身紀錄：逼近讀取上限的成因、分冊的按需載入、agent 失敗歸因與修法擴張](/work-log/agents-md-slimming-and-failure-attribution/)。
 
 ## Claude Code 紀錄的清理與保留天數
 

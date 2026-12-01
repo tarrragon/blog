@@ -61,6 +61,8 @@ du -shx ~/Library/* 2>/dev/null | sort -rh | head -12
 
 `-x` 讓 `du` 不跨越檔案系統邊界，避免把掛載進來的唯讀卷（例如 iOS 模擬器 runtime）重複計入；`~/.[!.]*` 這個寫法只展開以單一點開頭的隱藏檔，排除掉 `.` 和 `..` 兩個會被一般 `.*` 誤抓進來、算出整個家目錄大小的假項目。
 
+清單裡的 `~/.claude`、`~/.codex` 與 `~/.gemini` 是終端機 coding agent 存放資料的隱藏資料夾，裡面的組成與清理代價在 [AI coding agent 在家目錄的磁碟用量排查：Claude Code、Codex、Antigravity CLI 的資料組成與清理的結果和代價](/work-log/ai-coding-agent-home-directory-disk-usage/)。
+
 ## 這次找到的佔用大戶與處理
 
 定位出來的大戶集中在開發工具鏈與閒置的本地資料，多數可逆、刪了之後需要時會自動重建或可重新下載。下面的項目與數字都是這台機器的實測，換一台機器組成會完全不同；值得帶走的是每一項背後的判讀問題，不是這份清單本身。具體刪除指令因工具而異（Android Studio GUI、`rm -rf`、`ollama rm`），本文只做診斷與定位；開發工具鏈的各類佔用依「刪除之後由誰重建」分類的判斷依據與檢查指令，在 [開發機的定期空間清理](../macos_developer_periodic_cleanup/)。以下逐項說明判讀依據。
