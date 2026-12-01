@@ -42,7 +42,7 @@ tags: ["work-log", "debug", "工具"]
 
 - [一行查詢放哪、一個測試留不留：結構改動後的兩次「還需要存在嗎」](flutter_query_ownership_and_structurally_immune_test/) — 查詢的責任歸屬（掛回資料擁有者）與被結構免疫掉的贅測
 - [規則檔 AGENTS.md 的瘦身紀錄：逼近讀取上限的成因、分冊的按需載入、agent 失敗歸因與修法擴張](agents-md-slimming-and-failure-attribution/) — 規則檔接近工具的讀取上限、越補越長而 agent 仍然犯錯，或修規則時同一段越改越長時，判斷該從大小、載入、規則文字還是動筆前的對齊處理
-- [AI coding agent 在家目錄的磁碟用量排查：Claude Code、Codex、Antigravity CLI 的紀錄組成與清理設定](ai-coding-agent-home-directory-disk-usage/) — `~/.claude`、`~/.codex`、`~/.gemini` 各自的大小分布、紀錄檔裡的重複寫入與 base64、Claude Code 的保留天數設定、`agy` 的清理子指令，以及依資料夾裡佔最多的項目判斷清理的結果與代價
+- [AI coding agent 在家目錄的磁碟用量排查：Claude Code、Codex、Antigravity CLI 的資料組成與清理的結果和代價](ai-coding-agent-home-directory-disk-usage/) — `~/.claude`、`~/.codex`、`~/.gemini` 各自的大小分布、Claude Code 紀錄檔裡的重複寫入與 base64、清理單位與列清單的腳本、保留天數設定、Codex 的紀錄保留與日誌、`agy` 的清理子指令，以及依資料夾裡佔最多的項目判斷清理的結果與代價
 
 **硬體與裝置辨識** — 五篇的共同起點是一句話：**裝置的身分要從硬體那一側判定，不從程式那一側推論**。順著它展開的五個問題各成一篇——身分記在哪、判錯身分之後會發生什麼、判錯的設定存進去之後怎麼恢復、篩錯的代價該由誰承擔、以及怎麼取得身分。一批出自同一次 Android POS 一體機的印表機設定排查：
 
