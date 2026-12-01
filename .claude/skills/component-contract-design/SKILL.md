@@ -4,7 +4,7 @@ description: "從規格狀態表、設計畫布或既有程式碼推導元件目
 license: MIT
 metadata:
   portable: true
-  version: 3.28.0
+  version: 3.29.0
   category: ui-design
 ---
 
@@ -35,14 +35,14 @@ metadata:
 | 2 | 抽出元件與容器 | `references/step-2-extract-components.md` | 元件候選表、容器候選表 |
 | 3 | 逐欄填契約 | `references/step-3-fill-contract.md` | 填滿的元件契約欄位表與排列不變式 |
 | 4 | 驗收契約是否齊全（〈契約齊全的定義〉） | `references/step-4-verify-completeness.md` | 齊全判定；未齊全的元件不得被畫面票引用 |
-| 5 | 建票與派發 | `references/step-5-write-tickets.md` | 元件票、畫面票、遷移票、決策票 |
+| 5 | 建票與派發 | `references/step-5-write-tickets.md` | 元件票、畫面票、遷移票與刪除票、決策票；幾個 agent 共用一個工作樹平行執行時的提交、共用檔案與測試分工 |
 
 下列各份隨時可查、不屬任何一步：
 
 - `references/appendix-examples.md`：各步的範例與正例、卡住時的症狀處置。
 - `references/addresses.md`：正文出現簡稱而不知它在哪。
 - `references/design-system-token-layer.md`：前置「design token 層」齊不齊的判定（每一類都有具名值、名字依用途或階命名、單一定義位置、有檢查擋新的寫死值）、哪些值寫成 token、分層的條件、加新主題（暗色、品牌）之前留意同一個 semantic token 在不同位置要不同的值、來源格式（平台原生寫法或 DTCG 檔）、Web 端的限制、Flutter 端的限制（`static const` 色值與 `ThemeExtension`）、拿掉陰影或改用框線表達深度之前留意只靠陰影劃邊界的元件、擋寫死值的檢查與它的正對照、寫給實作 agent 的樣式限制（含批次換色票）。
-- `references/mobile-platform-notes.md`：元件在手機 APP（Flutter、iOS、Android）上實作時，該檔的寫法與數字實測時的配置（配置不同時在自己的設備上量），每一個鋪滿螢幕或貼著下緣的容器要寫的系統列樣式（疊加層沒有自己的宣告就沿用下面那一層、沒給值的欄位不會被重設、targetSdk 35 以上的 APP 在 Android 15 以上的裝置上底色欄位不生效、系統列的底色是 APP 畫在底下的顏色）、外觀小於命中區下限時用透明區補足並扣掉容器間距、會換內容的文字固定行高、鍵盤開著時返回鍵的行為、清單列裡中文字串的排版成本寫進內容政策與實機效能驗收、截圖證據在共用層改動之後作廢、模擬器驗不到的狀態與三鍵導覽和手勢導覽各量一次。
+- `references/mobile-platform-notes.md`：元件在手機 APP（Flutter、iOS、Android）上實作時，該檔的寫法與數字實測時的配置（配置不同時在自己的設備上量），每一個鋪滿螢幕或貼著下緣的容器要寫的系統列樣式（疊加層沒有自己的宣告就沿用下面那一層、沒給值的欄位不會被重設、底色欄位在什麼條件下生效、導覽列底下墊哪一層底）、疊加層叫出鍵盤時頁面框架不跟著縮、外觀小於命中區下限時用透明區補足並扣掉容器間距、會換內容的文字固定行高、鍵盤開著時返回鍵的行為、清單列裡中文字串的排版成本寫進內容政策與實機效能驗收、截圖證據在共用層改動之後作廢、模擬器驗不到的狀態與三鍵導覽和手勢導覽各量一次。
 - `references/web-platform-notes.md`：元件以 HTML／CSS 實作時，契約齊全而畫面不符的層疊成因（範圍重設的特定性、宿主頁面的樣式、只替部分規則提高優先度、subgrid 與獨立格式化脈絡）、step 3 組合規則與測試契約要多寫的內容、路徑 C 的計算後樣式快照、元件票在正式頁面上的驗收、改動範圍與影響範圍分開寫。
 
 **時序**：本 skill 在 `version-bootstrap` skill 地基波的第 3 塊（UX 審查）之後、第 4 塊（元件庫實作）之前執行，互動反應規格是它的輸入。規劃波前段的 L3 章節得先只含元件清單與禁用對照；契約由本程序補齊，不在規劃波內補。

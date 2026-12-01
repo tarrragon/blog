@@ -1,10 +1,10 @@
 ---
 name: flutter-device-verification
-description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖。"
+description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖、資料庫遷移前備份、overflow 溢位、flutter attach。"
 license: MIT
 metadata:
   portable: true
-  version: 1.5.0
+  version: 1.6.0
   category: testing
 ---
 
@@ -15,7 +15,7 @@ metadata:
 適用：審查的人或使用者要截圖證據；同一組畫面要拍亮暗兩版或多台設備；改了共用元件之後要整組重拍。
 在 Android 實機上以 profile mode 量效能（`integration_test` 加 `flutter drive --profile`）時，資料保全（`flutter drive` 結束時會解除安裝 APP 連同資料）、手機與主機的狀態、量測本身的陷阱與還原，讀 `references/profile-measurement.md`。這條路不走下面的〈前置〉與流程（那些是截圖驗證用的，例如只能用 debug 模式啟動），只沿用〈前置〉裡 `adb devices` 列出手機狀態是 `device` 那一項檢查。
 
-驗相機掃描（條碼、QR code）的辨識率與掃描之後的流程時，對準條碼要由使用者在實機上做；啟動 APP 之前的使用者資料備份、使用者掃、agent 在背景讀 log 的讀取序列、用 `eval` 讀狀態、短暫出現的畫面輪詢之後自動截圖，以及不寫入資料叫出寫入之後才出現的畫面，讀 `references/camera-scanning.md`。跟相機無關的短暫畫面（只出現一下子的提示）與寫入之後才出現的提示列（SnackBar），也照那一份的〈短暫出現的畫面：輪詢狀態，出現時自動截圖〉與〈不寫入資料，叫出寫入之後才出現的畫面〉做，不為了截圖去寫入資料。
+驗相機掃描（條碼、QR code）的辨識率與掃描之後的流程時，對準條碼要由使用者在實機上做；啟動 APP 之前的使用者資料備份、使用者掃、agent 在背景讀 log 的讀取序列、用 `eval` 讀狀態、短暫出現的畫面輪詢之後自動截圖，以及不寫入資料叫出寫入之後才出現的畫面，讀 `references/camera-scanning.md`。跟相機無關的短暫畫面（只出現一下子的提示；停留太短時連拍，分不清時用 `eval` 查元素的位置與大小）與寫入之後才出現的提示列（SnackBar），也照那一份的〈短暫出現的畫面：輪詢狀態，出現時自動截圖〉與〈不寫入資料，叫出寫入之後才出現的畫面〉做，不為了截圖去寫入資料。
 
 不適用：版面與狀態能用 widget 測試或 golden 測試驗的（那是自動測試的範圍，寫測試）；結果只顯示在系統元件上、APP 讀不到（輸入法的候選字列、自動校正的提示），或只能由人感受（震動）的行為（請使用者在實機上做，在紀錄寫明是使用者驗的）。螢幕鍵盤打開時的畫面可以拍，做法見 `references/device-pitfalls.md`〈症狀與處置〉。
 
@@ -39,7 +39,7 @@ metadata:
 
 同一批要拍兩台設備（Android 實機與 iOS 模擬器）時，每台各開一個子目錄 `<暫存目錄>/<設備名>/`（例如 `android/`、`ios/`），放那台的 `flutter.pid`、`flutter.log`、`env.sh`、`device-original.txt`：下面指令裡這四個檔所在的 `<暫存目錄>`，換成那台的子目錄，每次操作哪一台就 `source` 哪一台的 `env.sh`。`states.md`、`shots.log` 與截圖目錄放在 `<暫存目錄>` 本身，兩台共用。
 
-**1. 啟動 APP，取得 VM service 位址，寫好 `env.sh`。** 驗相機掃描時，這一步之前先照 `references/camera-scanning.md`〈開始之前：使用者的資料〉判斷要不要備份使用者的資料：`flutter run` 安裝失敗、設備上又已經裝了這個 APP 時會先解除安裝，資料跟著刪掉。`flutter run` 不會自己結束，要在背景執行，留下 pid 給之後的熱重啟用：
+**1. 啟動 APP，取得 VM service 位址，寫好 `env.sh`。** 驗相機掃描時，這一步之前先照 `references/camera-scanning.md`〈開始之前：使用者的資料〉判斷要不要備份使用者的資料：`flutter run` 安裝失敗、設備上又已經裝了這個 APP 時會先解除安裝，資料跟著刪掉。這次的建置會遷移資料庫、或要在設備上跑大量寫入的測試時，同樣在這一步之前照 `references/device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份；建置之前的主機磁碟照同一份的〈主機的磁碟〉看。`flutter run` 不會自己結束，要在背景執行，留下 pid 給之後的熱重啟用：
 
 ```bash
 cd <APP 專案根目錄> && flutter run -d <設備 ID> --pid-file <暫存目錄>/flutter.pid > <暫存目錄>/flutter.log 2>&1
@@ -81,9 +81,9 @@ source <暫存目錄>/env.sh; mkdir -p "$S"
 | android | 書庫 | 多選模式未選定 | 暗 | 1.0 | 三鍵 | shots/android-書庫-多選未選定-暗-1.0-三鍵.png | 待拍 |
 ```
 
-截圖路徑照 `<設備>-<畫面>-<狀態>-<亮暗>-<字級>-<導覽>.png` 取名，一行一個路徑，iOS 的導覽欄填「—」：同一個路徑只屬於一行，`SHOT` 覆寫時蓋掉的只是這一行自己的舊圖。結果欄在「交付與收尾」那一步回填。貼著螢幕下緣的畫面在三鍵導覽與手勢導覽下各列一行（`component-contract-design` 的 `references/mobile-platform-notes.md`〈驗收的證據〉）。這份清單是「交付與收尾」那一步回填的分母。這一批要切換深色模式、字級或 Android 導覽方式時，先 `source` `env.sh`，再讀原值，寫進 `<暫存目錄>/device-original.txt`（指令在 `references/device-pitfalls.md`〈設備設定的還原〉）。每一批開拍前都截一張顯示資料筆數的畫面（`$D shot $S/count-before.png`），把計數寫在 `states.md` 下方，「還原設備設定並確認」那一步拿它比對：誤點寫入鍵多半發生在以為自己沒點寫入鍵的時候，所以不看這一批打不打算點。契約裡有寫「未量」的欄位時（例如下方面板的返回鍵行為），每一個欄位在 `states.md` 列一行，拍的時候量。
+截圖路徑照 `<設備>-<畫面>-<狀態>-<亮暗>-<字級>-<導覽>.png` 取名，一行一個路徑，iOS 的導覽欄填「—」：同一個路徑只屬於一行，`SHOT` 覆寫時蓋掉的只是這一行自己的舊圖。結果欄在「交付與收尾」那一步回填。貼著螢幕下緣的畫面在三鍵導覽與手勢導覽下各列一行（`component-contract-design` 的 `references/mobile-platform-notes.md`〈驗收的證據〉）。這份清單是「交付與收尾」那一步回填的分母。這一批要切換深色模式、字級或 Android 導覽方式時，先 `source` `env.sh`，再讀原值，寫進 `<暫存目錄>/device-original.txt`（指令在 `references/device-pitfalls.md`〈設備設定的還原〉）。每一批開拍前都截一張顯示資料筆數的畫面（`$D shot $S/count-before.png`），把計數寫在 `states.md` 下方，「還原設備設定並確認」那一步拿它比對：誤點寫入鍵多半發生在以為自己沒點寫入鍵的時候，所以不看這一批打不打算點。契約裡有標「（未量）」的值時（例如下方面板的返回鍵行為），每一個欄位在 `states.md` 列一行，拍的時候量；量時間的欄位（逾時）不在這裡量，debug 版的時間不能用，照 `references/profile-measurement.md`。
 
-**3. 操作與截圖。** `scripts/drive.sh` 讀 `env.sh` 裡的 `FLUTTER_APP_DIR`、`FLUTTER_VM_WS`、`ANDROID_SERIAL` 或 `IOS_UDID`、`ADB`。`SHOT` 不寫進 `env.sh`，只寫在單一指令的前面：export 之後每個動作都會截圖、覆寫同一張圖。`SHOT_LOG` 寫在 `env.sh` 裡：`drive.sh` 每截成功一張，就在這個檔附加一行拍攝的日期與時間、截圖路徑，以及拍攝當下 APP 的 commit 和工作樹雜湊（未提交的改動與未追蹤檔的內容）；做「交付與收尾」那一步時，從這裡抄版本與時間。`drive.sh` 算雜湊時讀的是磁碟上的程式，不是 APP 已經載入的程式：存了檔還沒熱重啟（hot restart）就拍，雜湊是新值而畫面是舊的，所以改了程式碼之後照「改程式碼之後熱重啟」那一步確認熱重啟成功，再拍。`D` 代表這支腳本的完整路徑，它不在 PATH 上；`S` 是放截圖的目錄。第一次點按之前，先讀 `references/device-pitfalls.md`〈會寫入資料的點按〉：
+**3. 操作與截圖。** 要拍鍵盤或疊加層開著的狀態時，先照 `references/device-pitfalls.md`〈症狀與處置〉的 overflow 那一列熱重啟，操作之前與之後各數一次 log（沒有改程式碼，不必照下一步記改動）。`scripts/drive.sh` 讀 `env.sh` 裡的 `FLUTTER_APP_DIR`、`FLUTTER_VM_WS`、`ANDROID_SERIAL` 或 `IOS_UDID`、`ADB`。`SHOT` 不寫進 `env.sh`，只寫在單一指令的前面：export 之後每個動作都會截圖、覆寫同一張圖。`SHOT_LOG` 寫在 `env.sh` 裡：`drive.sh` 每截成功一張，就在這個檔附加一行拍攝的日期與時間、截圖路徑，以及拍攝當下 APP 的 commit 和工作樹雜湊（未提交的改動與未追蹤檔的內容）；做「交付與收尾」那一步時，從這裡抄版本與時間。`drive.sh` 算雜湊時讀的是磁碟上的程式，不是 APP 已經載入的程式：存了檔還沒熱重啟（hot restart）就拍，雜湊是新值而畫面是舊的，所以改了程式碼之後照「改程式碼之後熱重啟」那一步確認熱重啟成功，再拍。`D` 代表這支腳本的完整路徑，它不在 PATH 上；`S` 是放截圖的目錄。第一次點按之前，先讀 `references/device-pitfalls.md`〈會寫入資料的點按〉：
 
 ```bash
 source <暫存目錄>/env.sh            # 每次呼叫都先 source
@@ -103,14 +103,14 @@ $D eval '<Dart 運算式>'              # 在 APP 的函式庫求值、印出結
 
 座標是邏輯座標：截圖的像素座標除以 `$D dpr` 印出的裝置像素比。座標從截圖上量，不用猜：看圖的工具可能已經把圖縮小，讀到的位置不是原圖像素，所以先在原圖上畫格線再讀，例如 `ffmpeg -i $S/a.png -vf "drawgrid=w=100:h=100:t=2:c=red@0.6" $S/a-grid.png`（每格 100 像素），或用「看圖」那一步的裁切指令把候選位置周圍裁出來確認。換算之後再點。版面一變（多了一列、字級改了），座標就要重量。
 
-**4. 改程式碼之後熱重啟。** 對 `flutter run` 的程序送 USR2 訊號，它收到之後熱重啟（USR1 是熱重載）。熱重啟要一點時間才完成（iPhone 16 模擬器、Flutter 3.41 實測約 3 秒），所以送之前記下 `Restarted application` 與編譯錯誤（`<檔案>:<行>:<欄>: Error:`）的行數，送之後每秒查一次、最多查 10 秒（實測值的三倍多，較大的 APP 熱重啟要比較久），`Restarted application` 的行數增加才算成功：
+**4. 改程式碼之後熱重啟。** 這次的改動含 schema 版本或 migration 時，先照 `references/device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份。對 `flutter run` 的程序送 USR2 訊號，它收到之後熱重啟（USR1 是熱重載）。熱重啟要一點時間才完成（iPhone 16 模擬器、Flutter 3.41 實測約 3 秒），所以送之前記下 `Restarted application` 與編譯錯誤（`<檔案>:<行>:<欄>: Error:`）的行數，送之後每秒查一次、最多查 10 秒（實測值的三倍多，較大的 APP 熱重啟要比較久），`Restarted application` 的行數增加才算成功：
 
 ```bash
 L=<暫存目錄>/flutter.log; n=$(grep -c 'Restarted application' $L); e=$(grep -c ': Error:' $L); kill -USR2 $(cat <暫存目錄>/flutter.pid)
 for i in $(seq 10); do [ "$(grep -c 'Restarted application' $L)" -gt "$n" ] && echo restarted && break; [ "$(grep -c ': Error:' $L)" -gt "$e" ] && echo compile-error && break; sleep 1; done
 ```
 
-印出 `compile-error` 時，讀 `flutter.log` 最後的 `Error:` 那幾行，修好程式再送一次；兩個都沒印出時，查 `references/device-pitfalls.md`〈症狀與處置〉「改了程式碼、熱重啟之後畫面沒變」那一列。下面這幾種改動熱重啟不會反映到畫面上：改了原生碼或 `android/`、`ios/` 底下的設定；`pubspec.yaml` 加或拿掉含原生端的套件；改了 `--dart-define` 的值或建置設定檔；拿掉了系統列樣式的欄位或整個宣告（改值會反映，拿掉的欄位不會被重設）。前兩種改的是工作樹裡的檔，雜湊會變；`--dart-define` 的值不在工作樹裡，被 gitignore 的設定檔也不算進雜湊，這兩種雜湊不會變，只能靠下面那一行改動紀錄分出前後。這幾種改完結束 `flutter run`（`kill $(cat <暫存目錄>/flutter.pid)`），從「啟動 APP」那一步重來，改寫 `env.sh` 的位址。熱重啟後 APP 回到首頁，從首頁重新操作到要拍的狀態。
+印出 `compile-error` 時，讀 `flutter.log` 最後的 `Error:` 那幾行，修好程式再送一次；兩個都沒印出時，查 `references/device-pitfalls.md`〈症狀與處置〉「改了程式碼、熱重啟之後畫面沒變」那一列。下面這幾種改動熱重啟不會反映到畫面上：改了原生碼或 `android/`、`ios/` 底下的設定；`pubspec.yaml` 加或拿掉含原生端的套件；改了 `--dart-define` 的值或建置設定檔；拿掉了系統列樣式的欄位或整個宣告（改值會反映，拿掉的欄位不會被重設）。前兩種改的是工作樹裡的檔，雜湊會變；`--dart-define` 的值不在工作樹裡，被 gitignore 的設定檔也不算進雜湊，這兩種雜湊不會變，只能靠下面那一行改動紀錄分出前後。這幾種改完結束 `flutter run`（`kill $(cat <暫存目錄>/flutter.pid)`），從「啟動 APP」那一步重來，改寫 `env.sh` 的位址。熱重啟後 APP 回到首頁，從首頁重新操作到要拍的狀態。要驗的步驟需要 force-stop 或重開 APP 時，先重新 `flutter run`，理由與做法在 `references/device-pitfalls.md`〈症狀與處置〉「修好的行為在重開 APP 之後又回到舊的」那一列。
 
 每次改完程式碼、熱重啟或重新執行成功之後，照 `component-contract-design` 的 `references/mobile-platform-notes.md`〈驗收的證據〉決定要重拍哪些行：改到系統列宣告或共用層時是全部的行，只改了單一畫面內部的版面或文字時是那一個畫面的行。然後在 `states.md` 下方記一行，格式是：
 
@@ -120,7 +120,7 @@ for i in $(seq 10); do [ "$(grep -c 'Restarted application' $L)" -gt "$n" ] && e
 
 並把受影響的那幾行的結果欄標成待重拍。
 
-**5. 看圖。** 一組截圖（至少兩張）用 `<skill 目錄>/scripts/montage.sh <輸出> <截圖...>` 拼成總覽（預設每列 7 張、每張縮成 270×585；平板或橫式截圖改環境變數 `COLS`、`W`、`H`，`W:H` 照截圖的寬高比，例如 `COLS=4 W=585 H=270 <skill 目錄>/scripts/montage.sh <輸出> <截圖...>`），先看整體有沒有跑版、狀態對不對：把每張圖對照 `states.md` 那一行要的狀態，以及設計稿或元件契約（有的話）寫的樣子。總覽縮得很小，導覽列、1px 線、按鍵下緣這類細節，回原圖用 `ffmpeg -i <原圖> -vf crop=<寬>:<高>:<x>:<y> <輸出>` 裁出那一塊放大看。貼著螢幕下緣的狀態，每一張都裁出導覽列那一塊，看圖示看不看得清楚、有沒有半透明底、按鍵有沒有蓋住文字：白底面板上的淺色導覽列圖示，在總覽圖上看不出來。
+**5. 看圖。** 一組截圖（至少兩張）用 `<skill 目錄>/scripts/montage.sh <輸出> <截圖...>` 拼成總覽（預設每列 7 張、每張縮成 270×585；平板或橫式截圖改環境變數 `COLS`、`W`、`H`，`W:H` 照截圖的寬高比，例如 `COLS=4 W=585 H=270 <skill 目錄>/scripts/montage.sh <輸出> <截圖...>`），先看整體有沒有跑版、狀態對不對：把每張圖對照 `states.md` 那一行要的狀態，以及設計稿或元件契約（有的話）寫的樣子。總覽縮得很小，導覽列、1px 線、按鍵下緣這類細節，回原圖用 `ffmpeg -i <原圖> -vf crop=<寬>:<高>:<x>:<y> <輸出>` 裁出那一塊放大看。貼著螢幕下緣的狀態，每一張都裁出導覽列那一塊，看圖示看不看得清楚、底下墊的那一層跟元件契約「導覽列的底」那一列（`component-contract-design` 的 `references/mobile-platform-notes.md`，沒有契約時跳過）寫的相不相同、按鍵有沒有蓋住文字：白底面板上的淺色導覽列圖示，在總覽圖上看不出來。鍵盤或疊加層開著的狀態，溢出可能被蓋住而截圖上看不到，每一行看圖結果寫出前後兩次的 `overflowed` 次數與 log 檔名，變大時另附那一行；「操作與截圖」那一步沒數的標未驗。
 
 **6. 還原設備設定並確認。** 這一批改過的每一項設定都還原：改回 `device-original.txt` 裡的原值，再用讀原值的同一條指令讀一次，結果要等於原值。改了而檔裡沒有原值的，停下來問使用者原值，不猜。這一批沒改的設定不動。再截一次「列出要拍的狀態」那一步拍過的計數畫面（`$D shot $S/count-after.png`），計數跟開拍前不同時，照 `references/device-pitfalls.md`〈會寫入資料的點按〉的誤寫處置做；驗相機掃描時，先照 `references/camera-scanning.md`〈開始之前：使用者的資料〉分出是誰寫的，使用者自己寫的不刪。
 
@@ -132,7 +132,7 @@ for i in $(seq 10); do [ "$(grep -c 'Restarted application' $L)" -gt "$n" ] && e
 
 另外寫出設備、Android 或 iOS 的系統版本、APP 的 targetSdk、系統的亮暗、字級與 Android 導覽方式，「還原設備設定並確認」那一步每一項設定的原值與還原後讀到的值，開拍前與收尾時那兩張計數畫面的路徑與計數，以及前置加過 `vm_service` 依賴時寫出加了它。版本的讀法：Android 系統版本 `"${ADB:-adb}" -s "$ANDROID_SERIAL" shell getprop ro.build.version.release`，APP 的 targetSdk `"${ADB:-adb}" -s "$ANDROID_SERIAL" shell dumpsys package <applicationId> | grep -o 'targetSdk=[0-9]*'`（`applicationId` 在 APP 的 `android/app/build.gradle` 或 `build.gradle.kts`），iOS 模擬器的系統版本看 `xcrun simctl list devices booted` 的 `-- iOS x.y --` 那一行。
 
-交付的紀錄寫完、這一批不再拍之後，結束 APP：`kill $(cat <暫存目錄>/flutter.pid)`。驗相機掃描時，另照 `references/camera-scanning.md`〈開始之前：使用者的資料〉的收尾兩件事（要不要裝回原版本、清掉手機上的備份副本），以及〈交付紀錄怎麼標〉的標籤。前置加過 `vm_service` 依賴時，把 `git -C <APP 專案根目錄> diff -- pubspec.yaml pubspec.lock` 給使用者，問要不要還原這兩個檔。
+交付的紀錄寫完、這一批不再拍之後，結束 APP：`kill $(cat <暫存目錄>/flutter.pid)`（用 `flutter attach` 接回過的，另外 `"${ADB:-adb}" -s "$ANDROID_SERIAL" shell am force-stop <applicationId>`）。驗相機掃描時，另照 `references/camera-scanning.md`〈開始之前：使用者的資料〉的收尾兩件事（要不要裝回原版本、清掉手機上的備份副本），以及〈交付紀錄怎麼標〉的標籤。遷移或大量寫入之前做過備份時，照 `references/device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉的收尾做。前置加過 `vm_service` 依賴時，把 `git -C <APP 專案根目錄> diff -- pubspec.yaml pubspec.lock` 給使用者，問要不要還原這兩個檔。
 
 ## 不照做會出的錯
 
@@ -145,6 +145,7 @@ for i in $(seq 10); do [ "$(grep -c 'Restarted application' $L)" -gt "$n" ] && e
 | 每張截圖在拍攝當下記下程式版本（`SHOT_LOG`），交給審查的人時寫明哪些是哪一版拍的 | 審查的人分不出哪些截圖還有效，只能要求全部重拍；等到交付時才一次查版本的話，每張圖拿到的都是交付當下的同一個值，熱重啟前與熱重啟後拍的圖分不出來 |
 | `states.md` 的每一行都回填成已拍、未驗（模擬器：成因）、未拍（原因）或使用者驗 | 審查的人把沒拍到的狀態讀成沒問題；拍攝的人把漏拍的狀態標成平台限制 |
 | Android 拍攝期間每一步送喚醒鍵（`drive.sh` 已經做），螢幕鎖上時請使用者解鎖 | 腳本操作不算系統觸控，螢幕照樣逾時關閉；之後的截圖全黑，實測（Samsung SM-S9010、Android 16）debug 連線也跟著中斷 |
+| 會遷移資料庫或大量寫入的建置與測試，第一次執行之前照 `references/device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份 | 使用者的資料改了之後回不去 |
 
 症狀對處置的完整表（截圖全黑、連線中斷、type 求值失敗或寫錯輸入框、熱重啟之後畫面沒變、建置失敗等）在 `references/device-pitfalls.md`〈症狀與處置〉。
 

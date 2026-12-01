@@ -142,6 +142,12 @@ Future<void> main(List<String> args) async {
     await service.dispose();
     exit(1);
   }
-  print(r is InstanceRef ? r.valueAsString : r);
+  if (r is InstanceRef && (r.valueAsStringIsTruncated ?? false)) {
+    // VM service 的 evaluate 只回字串的前 128 字元，完整值要另外取
+    final full = await service.getObject(isolate.id!, r.id!) as Instance;
+    print(full.valueAsString);
+  } else {
+    print(r is InstanceRef ? r.valueAsString : r);
+  }
   await service.dispose();
 }

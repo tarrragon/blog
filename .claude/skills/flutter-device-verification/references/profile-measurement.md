@@ -79,7 +79,7 @@ EOF
 
 - **螢幕要全程亮著**：螢幕關掉時 APP 進背景；做了「進背景就暫停」的 APP 會照設計停下來，量測就停住、等到逾時。先讀原本的設定 `adb shell settings get global stay_on_while_plugged_in`，把讀到的值寫進 `<量測目錄>/device-original.txt`（context 被壓縮之後，對話裡的值會讀不到）；量測期間 `adb shell svc power stayon usb`（接著 USB 時保持亮著），量完用 `adb shell settings put global stay_on_while_plugged_in <檔裡記下的原值>` 改回（實測的那支手機原本是 0，只是那支手機的值）。
 - **量測期間不要碰手機**：系統手勢（下拉通知、回主畫面）會讓 APP 進背景，量測就停住。畫面上的點按會被測試框架攔下，log 印出 `Some possible finders for the widgets at Offset`（實測）；Flutter 的 `TestWidgetsFlutterBinding.shouldPropagateDevicePointerEvents` 預設是 false，API 文件寫明這時裝置上的觸控被丟掉、不送進 APP。開始前請使用者放著手機。
-- **主機磁碟**：這個專案增量建置 profile 版約再用 1 GB；自己的專案在建置前後各看一次可用空間，就知道要留多少。不要清 Gradle 快取（`~/.gradle/caches`）或專案的 `build/` 來騰空間：它們是每次建置都要用的工作區，清掉之後下一次建置會整個建回來（實測清掉轉換快取騰出 4.2 GB，下一次建置用掉約 4 GB）。空間不夠時請使用者清專案以外佔用磁碟的檔案。
+- **主機磁碟**：這個專案增量建置 profile 版約再用 1 GB；自己的專案在建置前後各看一次可用空間，就知道要留多少。不要清 Gradle 快取（`~/.gradle/caches`）或專案的 `build/` 來騰空間：它們是每次建置都要用的工作區，清掉之後下一次建置會整個建回來（實測清掉轉換快取騰出 4.2 GB，下一次建置用掉約 4 GB）。空間不夠時請使用者清專案以外佔用磁碟的檔案。刪檔之後可用空間要等一陣子才出現、同時跑幾套整套測試怎麼決定，見 `device-pitfalls.md`〈主機的磁碟〉。
 
 ## 跑量測
 

@@ -1,6 +1,6 @@
 # 相機掃描的實機驗證：使用者掃、agent 看 log，短暫的畫面自動截圖
 
-> **何時讀**：要在 Android 實機上驗證相機掃描（條碼、QR code）的辨識率、掃描之後的流程，或掃描頁上只出現一下子的畫面（提示、說明列），而對準條碼這個動作只能由人拿著設備做的時候。SKILL.md「啟動 APP」那一步之前就要讀〈開始之前：使用者的資料〉。〈短暫出現的畫面：輪詢狀態，出現時自動截圖〉與〈不寫入資料，叫出寫入之後才出現的畫面〉兩節跟相機無關，驗任何短暫出現的畫面、或寫入之後才出現的提示列（SnackBar）時也照做。截圖與熱重啟的基本流程照 SKILL.md；本檔寫的是相機掃描多出來的分工與做法。
+> **何時讀**：要在 Android 實機上驗證相機掃描（條碼、QR code）的辨識率、掃描之後的流程，或掃描頁上只出現一下子的畫面（提示、說明列），而對準條碼這個動作只能由人拿著設備做的時候。SKILL.md「啟動 APP」那一步之前就要讀〈開始之前：使用者的資料〉。〈短暫出現的畫面：輪詢狀態，出現時自動截圖〉與〈不寫入資料，叫出寫入之後才出現的畫面〉兩節跟相機無關，驗任何短暫出現的畫面（含連拍、用 `eval` 查元素的位置與大小）、或寫入之後才出現的提示列（SnackBar）時也照做。截圖與熱重啟的基本流程照 SKILL.md；本檔寫的是相機掃描多出來的分工與做法。
 >
 > **不適用**：iOS 實機。`drive.sh shot` 在 iOS 只支援模擬器（`simctl`），模擬器沒有相機；本檔的做法也只在 Android（Samsung SM-S9010）上實測過，mobile_scanner 在 iOS 上的回報行為也跟 Android 不同（見〈用讀取序列模擬採用規則〉末段）。
 
@@ -16,7 +16,7 @@
 2. **判斷要不要備份**：跑 `"${ADB:-adb}" -s "$ANDROID_SERIAL" shell pm path "$APP_ID" > <暫存目錄>/measure/pm-path.txt; echo "exit=$?" >> <暫存目錄>/measure/pm-path.txt`，再把套件名換成 `android`、輸出換成 `<暫存目錄>/measure/pm-path-android.txt` 跑一次當正對照（一定有輸出）。正對照有輸出、`pm-path.txt` 沒有路徑時，設備上沒裝這個 APP，跳過第 3 步；有路徑時，裡面可能是使用者的資料，做第 3 步。執行者自認「這是測試機」不算跳過的理由。
 3. **備份**：照 `profile-measurement.md`〈跑之前：資料保全〉做〈記下使用者原本裝的版本〉（含 `run-as` 檢查；回 `package not debuggable` 時停下來問使用者）到〈在手機上也放一份還原檔〉這五步，後兩步產生的內容清單與手機上的還原檔是還原時要用的。〈清掉 APP 的資料〉與〈放入 APP 要讀的檔案〉不做：掃描驗證不跑 `flutter drive`，也不在使用者的資料上換資料。
 
-啟動之後，照 SKILL.md 第 1 步等到印出 `ready`，再跑 `grep -c 'Uninstalling old version' <暫存目錄>/flutter.log`，把印出的數字記進交付紀錄。不是 0 時停下來：`flutter run` 已經解除安裝舊版，資料跟著刪了；照 `profile-measurement.md`〈跑完之後：還原〉的〈把還原檔放回去〉與〈逐行比對內容〉放回備份，再跟使用者確認。是 0 時，照 SKILL.md「列出要拍的狀態」那一步截 `count-before.png`，記下資料筆數；這一批只截這一次，後面各節不重截。
+啟動之後，照 SKILL.md 第 1 步等到印出 `ready`，再跑 `grep -c 'Uninstalling old version' <暫存目錄>/flutter.log`，把印出的數字記進交付紀錄。不是 0 時停下來：`flutter run` 已經解除安裝舊版，資料跟著刪了。這次的建置會遷移資料庫時，改照 `device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉的「要還原時」那一項；其餘照 `profile-measurement.md`〈跑完之後：還原〉的〈把還原檔放回去〉與〈逐行比對內容〉放回備份，再跟使用者確認。是 0 時，照 SKILL.md「列出要拍的狀態」那一步截 `count-before.png`，記下資料筆數；這一批只截這一次，後面各節不重截。
 
 agent 每次做會寫入資料的操作（點寫入鍵、`eval` 呼叫會寫入的函式）之前與之後，各跑一次 `wc -l < <暫存目錄>/flutter.log`，兩個行數與操作內容寫進 `<暫存目錄>/write-ops.txt`。收尾時截一次 `count-after.png` 比對；有做第 3 步時，另外照〈跑完之後：還原〉〈逐行比對內容〉的做法拉一份副本跑 `content-queries.sql`，跟 `content-list.txt` 比對，因為計數抓不到修改既有的資料與一增一刪。計數或內容變了時，拿 log 裡寫入紀錄（`add`、`update`、`delete` 這類字樣）的行號對照 `write-ops.txt` 的區間分出是誰寫的；APP 沒有記寫入的 log 時，把差異與 `write-ops.txt` 列給使用者，直接問：
 
@@ -106,7 +106,29 @@ for i in $(seq 240); do
 done | tee <暫存目錄>/poll-<截圖檔名>.log
 ```
 
-`<截圖檔名>` 填 `states.md` 截圖路徑欄去掉開頭的 `shots/` 與結尾的 `.png`（`$S` 已經是截圖目錄）。用 agent shell 工具的背景執行跑這個迴圈，再請使用者照順序操作。迴圈印出 `timeout` 時，畫面在五到六分鐘內沒有出現：先在前景再跑一次條件運算式，確認它在畫面出現時會變成 `true`，再請使用者重做那一步；標成「未拍」時附 `poll-<截圖檔名>.log` 的路徑與重跑時印出的值。`eval` 不等換頁動畫（`drive.sh` 對 `eval` 不加 `WAIT`），一次約 1.1 秒（Samsung SM-S9010 實測，含每次重新啟動 `drive.dart`、連上 VM service 與送喚醒鍵），加上 0.3 秒的間隔，迴圈上限 240 次約五到六分鐘。`SHOT_DELAY=0` 拿掉 `drive.sh shot` 截圖前固定等的 1.2 秒。從條件成立到截下畫面，最多隔一次輪詢（約 1.4 秒）加上 screencap 本身的時間（未量）；畫面停留比這段短的狀態，輪詢可能錯過，改在狀態裡加一個計數欄位記下出現過幾次（改程式碼之前照〈分工〉那一段先問使用者）。截到之後照 SKILL.md「看圖」那一步裁出那一塊確認。
+`<截圖檔名>` 填 `states.md` 截圖路徑欄去掉開頭的 `shots/` 與結尾的 `.png`（`$S` 已經是截圖目錄）。用 agent shell 工具的背景執行跑這個迴圈，再請使用者照順序操作。迴圈印出 `timeout` 時，畫面在五到六分鐘內沒有出現：先在前景再跑一次條件運算式，確認它在畫面出現時會變成 `true`，再請使用者重做那一步；標成「未拍」時附 `poll-<截圖檔名>.log` 的路徑與重跑時印出的值。`eval` 不等換頁動畫（`drive.sh` 對 `eval` 不加 `WAIT`），一次約 1.1 秒（Samsung SM-S9010 實測，含每次重新啟動 `drive.dart`、連上 VM service 與送喚醒鍵），加上 0.3 秒的間隔，迴圈上限 240 次約五到六分鐘。`SHOT_DELAY=0` 拿掉 `drive.sh shot` 截圖前固定等的 1.2 秒。從條件成立到截下畫面，最多隔一次輪詢（約 1.4 秒）加上 screencap 本身的時間（約 0.3 秒，見下一段）；畫面停留比這段短的狀態，輪詢可能錯過，改用下一段的連拍，或在狀態裡加一個計數欄位記下出現過幾次（改程式碼之前照〈分工〉那一段先問使用者）。截到之後照 SKILL.md「看圖」那一步裁出那一塊確認。
+
+**停留比一次輪詢加截圖（約 1.7 秒）還短的畫面**（轉場中途、只閃一下的提示）：輪詢可能錯過，改成連拍。用 agent shell 工具的背景執行跑下面的迴圈，再做那個動作（agent 用 `drive.sh`，或請使用者操作）；迴圈直接呼叫 `screencap`，不經 `drive.sh shot`（它截圖前固定等待、而且每張都要啟動一次 `drive.dart`）。`<狀態>` 填這次要拍的狀態名，不同狀態不混在同一個目錄：
+
+```bash
+source <暫存目錄>/env.sh; mkdir -p "$S/burst-<狀態>"
+for i in $(seq <N>); do "${ADB:-adb}" -s "$ANDROID_SERIAL" exec-out screencap -p > "$S/burst-<狀態>/$(printf %03d "$i")-$(date +%H%M%S).png"; done
+find "$S/burst-<狀態>" -type f | wc -l   # 要等於 N，空目錄也會讓下一行沒有輸出
+find "$S/burst-<狀態>" -type f -exec sh -c 'file -b "$1" | grep -q "^PNG" || echo "$1"' _ {} \;   # 列出不是 PNG 的檔（空檔、錯誤訊息）：不交給 montage.sh，一張就會讓它整批失敗
+```
+
+iOS 模擬器把 `do` 與 `done` 之間換成 `xcrun simctl io "$IOS_UDID" screenshot "$S/burst-<狀態>/$(printf %03d "$i")-$(date +%H%M%S).png" >/dev/null`（間隔沒有量過）。
+
+`<N>` 照 `device-pitfalls.md`〈主機的磁碟〉算，N×0.3 秒要蓋過那個動作，N、可用空間與單張大小（先拍一張看）寫進交付紀錄；一張都沒拍到那個狀態時標「未拍」，附目錄、張數與間隔。實測（Samsung SM-S9010）每張約 0.3 秒，所以兩張之間隔約 0.3 秒，停留比這更短的狀態可能整段發生在兩張之間、哪一張都沒拍到。拍完用 SKILL.md「看圖」那一步的 `montage.sh` 把整批拼成總覽，找出拍到那個狀態的幾張。連拍不經 `drive.sh`，`shots.log` 沒有這幾張的版本，交付紀錄寫出那一張的檔名、間隔，以及拍的當下 `git -C <APP 專案根目錄> rev-parse --short HEAD` 與 `git status --porcelain` 的結果。
+
+**截圖分不清時，查元素的位置與大小**：截到的是轉場中途、或元素被半透明的層蓋住，看不出它在不在、在哪裡時，用 `drive.sh eval` 跑一個走訪 element 樹的 closure，依 key 找到那個 widget，印出它在螢幕上的位置與大小：
+
+```bash
+source <暫存目錄>/env.sh
+$D eval '(){ var n = <String>[]; void v(Element e){ if (e.widget.key == const ValueKey<String>("<key>")) { final b = e.renderObject as RenderBox; n.add("${ModalRoute.of(e)?.isCurrent} ${b.localToGlobal(Offset.zero)} ${b.size}"); } e.visitChildren(v);} WidgetsBinding.instance.rootElement!.visitChildren(v); return n.join(" | ");}()'
+```
+
+`<key>` 換成那個 widget 在程式碼裡 `ValueKey<String>` 的字串（沒有 key 時，照〈分工〉那一段先問使用者能不能加一個）。外層用單引號，Dart 的字串用雙引號，shell 就不會展開字串插值與 `!`。印出的每一個符合的 widget 是三項：它所在的路由是不是最上層（`true`、`false`，不在路由裡印 `null`）、邏輯座標左上角、寬高，以 ` | ` 分隔（`isCurrent` 在 widget 測試驗過，沒有在實機上跑；巢狀 Navigator 時只相對它自己那一個）。被蓋住的頁面也還在樹裡，同一個 key 可能出現不只一次，取 `true` 的那一個；疊著對話框時最上層是對話框，底下的頁面會印 `false`。印出空字串時，先在那個 widget 確定在畫面上的時候跑同一條，印得出座標，空字串才採用成「這一刻樹裡沒有它」；key 打錯、型別不是 `ValueKey<String>` 時也印空字串。求值失敗而訊息提到型別轉換時，那個 widget 的 renderObject 不是 `RenderBox`（例如 sliver），改取它裡面的 box。
 
 辨識事件也可以當觸發：條件是 log 裡出現某個字樣時（例如讀到非書籍條碼），迴圈改成每兩秒查一次標記之後的新行，出現時截圖。這種畫面在事件之後停留幾秒，查 log 的間隔可以比輪詢狀態長。迴圈開始之前另記一個標記，存成 `event-mark.txt`（不覆寫讀取序列用的 `log-mark.txt`）：沿用掃描之前記的標記時，之前已經出現過的同一個事件會讓迴圈第一圈就截圖，截到的不是事件之後的那一刻：
 
