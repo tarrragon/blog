@@ -2,6 +2,8 @@
 
 新到舊。版號規則與兩個住址（本檔與 `SKILL.md` frontmatter 的 `metadata.version`）見專案的 skill 同步規範。
 
+**Version**: 3.34.0 — SKILL.md〈與相鄰資產的交界〉的 `ux-design-evaluation` 那一列：候選列的判斷寫出由審查畫面的人照那份 reference 判斷（原句以檔案當判斷的主詞），括號摘要補上關係標示寫成值對映參數、列出三個值的顯示文字。
+
 **Version**: 3.33.0 — `step-3-fill-contract.md`〈逾時是停止等待…〉的 Why 實例改正：第一處寫入是書的標籤面板移除標籤，不是搜尋框的篩選條件（篩選條件只改記憶體裡的狀態）；Consequence 依寫入前有沒有檢查現值分成重複寫入與跟動作對不上的錯誤兩種。同一節取消不了那一列的「寫入入口」改成「寫入控制項」並就地定義：術語探針有一份把「寫入入口」讀成所有寫入都要經過的單一函式或端點，站上也有文章用它指單一寫入路徑。
 
 **Version**: 3.32.0 — 跟 `ux-design-evaluation` 1.20.0 的 `references/candidate-selection-rows.md` 分工。SKILL.md〈與相鄰資產的交界〉的 `ux-design-evaluation` 那一列加一句：供使用者挑選的候選清單，列上顯示哪些區分屬性、候選跟既有對象的關係怎麼標由那一份判斷，本 skill 填候選列的 slot 契約、內容政策與測試契約時引用它列出的值，不重新判斷。`step-3-fill-contract.md` 沒有改：那一份已經很長，元件契約欄位表的 slot 契約、內容政策、測試契約三列的通用問句已經涵蓋候選列，缺的是要填哪些屬性，這一項由畫面級的審查交出。

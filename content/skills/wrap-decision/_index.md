@@ -23,23 +23,23 @@ tags: ["skills", "wrap-decision", "決策框架", "工程方法論"]
 
 ### 場景 2：已熟悉原則、想直接解決當前任務
 
-| 觸發情境                                          | reference                                                                                            |
-| ------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| 要快速跑一輪 WRAP                                 | [pm-checklist](/skills/wrap-decision/pm-checklist/)                                                  |
-| 需要每階段詳細技巧                                | [detailed-techniques](/skills/wrap-decision/detailed-techniques/)                                    |
-| 要設計絆腳索、失敗門檻或重新評估時機              | [tripwire-catalog](/skills/wrap-decision/tripwire-catalog/)                                          |
-| 要做深度查詢、反向驗證或多輪研究                  | [iterative-research](/skills/wrap-decision/iterative-research/)                                      |
-| 要檢查規則設計是否產生家長主義（paternalism）悖論 | [anti-paternalism](/skills/wrap-decision/anti-paternalism/)                                          |
-| 高成本決策要做完整事前驗屍（premortem）           | [premortem-workflow](/skills/wrap-decision/premortem-workflow/)                                      |
-| 任務啟動前只想保留最低品質閘門                    | [claim-quick-wrap](/skills/wrap-decision/claim-quick-wrap/)                                          |
-| 要把 WRAP 接進任務系統、規則庫或自動化提醒        | [integration-patterns](/skills/wrap-decision/integration-patterns/)                                  |
-| 要對齊觸發條件清單                                | [triggers-alignment](/skills/wrap-decision/integration-patterns-triggers-alignment/)                 |
-| 要把 W/A/P 簡化成任務啟動三問                     | [simplified-three-questions](/skills/wrap-decision/integration-patterns-simplified-three-questions/) |
-| 要防止偽擴增選項（pseudo-Widen）與假選項          | [pseudo-widen-guard](/skills/wrap-decision/integration-patterns-pseudo-widen-guard/)                 |
-| 要做來源逐項核對                                  | [source-verification](/skills/wrap-decision/integration-patterns-source-verification/)               |
-| 要處理個人化建議的資料充足度                      | [personalized-advice](/skills/wrap-decision/integration-patterns-personalized-advice/)               |
-| 要整理 WRAP 與專案規則庫分工                      | [rules-map](/skills/wrap-decision/integration-patterns-rules-map/)                                   |
-| 要把案例抽成可重用決策教訓                        | [case-studies](/skills/wrap-decision/integration-patterns-case-studies/)                             |
+| 觸發情境                                                   | reference                                                                                            |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 要快速跑一輪 WRAP                                          | [pm-checklist](/skills/wrap-decision/pm-checklist/)                                                  |
+| 需要每階段詳細技巧                                         | [detailed-techniques](/skills/wrap-decision/detailed-techniques/)                                    |
+| 要設計絆腳索、失敗門檻或重新評估時機                       | [tripwire-catalog](/skills/wrap-decision/tripwire-catalog/)                                          |
+| 要做深度查詢、反向驗證或多輪研究                           | [iterative-research](/skills/wrap-decision/iterative-research/)                                      |
+| 要檢查規則設計是否產生家長主義（paternalism）悖論          | [anti-paternalism](/skills/wrap-decision/anti-paternalism/)                                          |
+| 高成本決策要做完整事前驗屍（premortem）                    | [premortem-workflow](/skills/wrap-decision/premortem-workflow/)                                      |
+| 任務啟動前只想保留最低品質閘門                             | [claim-quick-wrap](/skills/wrap-decision/claim-quick-wrap/)                                          |
+| 要把 WRAP 接進任務系統、規則庫或自動化提醒                 | [integration-patterns](/skills/wrap-decision/integration-patterns/)                                  |
+| 要對齊觸發條件清單                                         | [triggers-alignment](/skills/wrap-decision/integration-patterns-triggers-alignment/)                 |
+| 要把 W/A/P 簡化成任務啟動三問                              | [simplified-three-questions](/skills/wrap-decision/integration-patterns-simplified-three-questions/) |
+| 要防止偽擴增選項（pseudo-Widen）與假選項                   | [pseudo-widen-guard](/skills/wrap-decision/integration-patterns-pseudo-widen-guard/)                 |
+| 要做來源逐項核對，或程式要內建由產品以外的一方定義的代碼表 | [source-verification](/skills/wrap-decision/integration-patterns-source-verification/)               |
+| 要處理個人化建議的資料充足度                               | [personalized-advice](/skills/wrap-decision/integration-patterns-personalized-advice/)               |
+| 要整理 WRAP 與專案規則庫分工                               | [rules-map](/skills/wrap-decision/integration-patterns-rules-map/)                                   |
+| 要把案例抽成可重用決策教訓                                 | [case-studies](/skills/wrap-decision/integration-patterns-case-studies/)                             |
 
 每份 reference 自包含：讀任一份不需要回頭讀其他 reference。
 

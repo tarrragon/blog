@@ -2,7 +2,9 @@
 
 新到舊。版號規則與兩個住址（本檔與 `SKILL.md` frontmatter 的 `metadata.version`）見專案的 skill 同步規範。
 
-**Version**: 1.22.0 — `interaction-feedback.md`〈按鈕級回饋〉與 `interaction-feedback-checklist.md` 的「寫入入口」改成「寫入控制項」（4 處），跟 `component-contract-design` step-3 與逾時文章同一個名字：術語探針有一份把「寫入入口」讀成所有寫入都要經過的那一個函式或端點（後端文章也用這個詞指單一寫入路徑），這裡指的是畫面上會寫入同一筆資料的按鍵與欄位。規則沒有改。
+**Version**: 1.23.0 — 審查 1.20.0 到 1.22.0 之後的修訂。SKILL.md：互動回饋那一列路由補上佔位值的症狀（算出來的數字不隨輸入變、一直是 0）並指向 `interaction-feedback-checklist.md`（1.21.0 那一條寫佔位值在路由表，實際只在快速自檢，這次補上）；description 補症狀詞（候選看不出差別、數字一直是 0）；〈與相鄰資產的交界〉的 `component-contract-design` 那一列補候選列的分工。`candidate-selection-rows.md`：判斷原則的「唯一的差異」改成「值不同的屬性都沒有顯示」；紀錄的「候選組數」改成「候選數」；關係表改成比 ISBN 集合（一筆書目可能帶好幾個 ISBN），集合完全相同才是同版、沒有交集是其他版、部分重疊判無法判定（平裝與精裝並列、套書 ISBN 相同時只看「有一個相同」會判錯），標示出來的套書 ISBN 與作廢的 ISBN 比對前排除；「各版本共有的資料」寫出成員（作者、主題分類）；檔案當判定主詞的句子改成審查者。「寫入控制項」在 `interaction-feedback.md` 與檢查清單第一次出現處，照 `component-contract-design` step-3 的定義寫出範圍（會對這筆資料發出同一種寫入的控制項：這顆鍵、列表的滑動動作、詳細頁的按鍵）。檢查清單的佔位值那一項寫出依據在 `interaction-feedback.md`〈核心原則〉，不在組標頭指向的 component-semantics。1.22.0 那一條去掉本 repo 專屬的名詞，並註明 step-3 從 3.33.0 起才是同一個名字。
+
+**Version**: 1.22.0 — `interaction-feedback.md`〈按鈕級回饋〉與 `interaction-feedback-checklist.md` 的「寫入入口」改成「寫入控制項」（4 處），跟 `component-contract-design` step-3（3.33.0 起）同一個名字：術語探針有一份把「寫入入口」讀成所有寫入都要經過的那一個函式或端點（後端的寫法也用這個詞指單一寫入路徑），這裡指的是畫面上會寫入同一筆資料的按鍵與欄位。規則沒有改。
 
 **Version**: 1.21.0 — `SKILL.md` description 的觸發詞加「候選清單、版本選擇、佔位值」：1.20.0 新增的候選列與佔位值兩項只寫在路由表，路由表在 skill 載入之後才讀得到，描述症狀的對話（候選看不出差別、數字一直是 0）比對不到 description。
 

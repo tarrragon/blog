@@ -22,15 +22,15 @@ WRAP core skill  ->  integration patterns  ->  project-specific implementation
 
 ## 檔案清單
 
-| 檔案                                                                                                 | 內容                                                 |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| [triggers-alignment](/skills/wrap-decision/integration-patterns-triggers-alignment/)                 | 觸發條件在文字規則、機器設定與自動提醒之間的同步模式 |
-| [simplified-three-questions](/skills/wrap-decision/integration-patterns-simplified-three-questions/) | 任務啟動時的 W/A/P 三問模板                          |
-| [pseudo-widen-guard](/skills/wrap-decision/integration-patterns-pseudo-widen-guard/)                 | 偽擴增選項（pseudo-Widen）防護與假設層級多元性檢查   |
-| [source-verification](/skills/wrap-decision/integration-patterns-source-verification/)               | 清單類答案的逐項來源核對流程                         |
-| [personalized-advice](/skills/wrap-decision/integration-patterns-personalized-advice/)               | 個人化建議場景的 Step 0 落地方式                     |
-| [rules-map](/skills/wrap-decision/integration-patterns-rules-map/)                                   | 規則庫與 WRAP 的分工模板                             |
-| [case-studies](/skills/wrap-decision/integration-patterns-case-studies/)                             | 案例庫的收錄欄位與抽象化方式                         |
+| 檔案                                                                                                 | 內容                                                                     |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| [triggers-alignment](/skills/wrap-decision/integration-patterns-triggers-alignment/)                 | 觸發條件在文字規則、機器設定與自動提醒之間的同步模式                     |
+| [simplified-three-questions](/skills/wrap-decision/integration-patterns-simplified-three-questions/) | 任務啟動時的 W/A/P 三問模板                                              |
+| [pseudo-widen-guard](/skills/wrap-decision/integration-patterns-pseudo-widen-guard/)                 | 偽擴增選項（pseudo-Widen）防護與假設層級多元性檢查                       |
+| [source-verification](/skills/wrap-decision/integration-patterns-source-verification/)               | 清單類答案的逐項來源核對流程；程式內建的代碼表的核對、測試與發布者的授權 |
+| [personalized-advice](/skills/wrap-decision/integration-patterns-personalized-advice/)               | 個人化建議場景的 Step 0 落地方式                                         |
+| [rules-map](/skills/wrap-decision/integration-patterns-rules-map/)                                   | 規則庫與 WRAP 的分工模板                                                 |
+| [case-studies](/skills/wrap-decision/integration-patterns-case-studies/)                             | 案例庫的收錄欄位與抽象化方式                                             |
 
 ---
 
