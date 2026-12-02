@@ -1,10 +1,10 @@
 ---
 name: ux-design-evaluation
-description: "UX / UI 設計的系統性評估：把「使用者被困住」類缺口從實機測試提前到設計階段。六維度各有照步驟填、不需經驗判斷的表格——畫面狀態矩陣、gate fallback、輸入機制、錯誤恢復、導航、互動回饋，空白格即缺口。觸發詞：UX 設計、狀態矩陣、退出路徑、死胡同、gate、IME、錯誤訊息、retry、降級、deep link、back 行為、spinner、SnackBar、選中態、溢出。Do NOT use for 元件級契約（用 component-contract-design）。"
+description: "UX / UI 設計的系統性評估：把「使用者被困住」類缺口從實機測試提前到設計階段。六維度各有照步驟填、不需經驗判斷的表格——畫面狀態矩陣、gate fallback、輸入機制、錯誤恢復、導航、互動回饋，空白格即缺口。觸發詞：UX 設計、狀態矩陣、退出路徑、死胡同、gate、IME、錯誤訊息、retry、降級、deep link、back 行為、spinner、SnackBar、逾時、離頁後的復原、選中態、溢出。Do NOT use for 元件級契約（用 component-contract-design）。"
 license: MIT
 metadata:
   portable: true
-  version: 1.18.0
+  version: 1.19.0
   category: ux-design
 ---
 

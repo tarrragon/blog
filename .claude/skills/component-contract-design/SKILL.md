@@ -1,10 +1,10 @@
 ---
 name: component-contract-design
-description: "從規格狀態表、設計畫布或既有程式碼推導元件目錄，逐元件填齊元件契約欄位表（語意、變體、狀態、操作機制、尺寸、內容政策、slot、組合、無障礙、套用時點、回饋契約、測試、反例），盤點容器元件與排列不變式，產出讓畫面票只需選件與排位的元件庫規格；也定義建 design token 層的人要交付什麼才算齊（哪些值取名、primitive 與 semantic 分層、手寫 CSS 或 DTCG 來源檔、擋寫死值的檢查與正對照、加暗色或品牌主題與拿掉陰影之前要留意什麼），以及 Web 端（HTML／CSS）契約齊全而畫面不符時要多寫的組合規則與驗收。觸發詞：元件契約、元件庫設計、元件目錄、容器元件、按鈕重疊、文字溢位、拆解設計稿、接手既有元件庫、design system、design token 分層、DTCG、token 檢查、暗色主題、主題切換、陰影改框線、ThemeExtension、CSS 元件、宿主樣式。Do NOT use for 接手時的 token 盤點萃取順序（用 foundation-design）或畫面級狀態矩陣（用 ux-design-evaluation）。"
+description: "從規格狀態表、設計畫布或既有程式碼推導元件目錄，逐元件填齊元件契約欄位表（語意、變體、狀態、操作機制、尺寸、內容政策、slot、組合、無障礙、套用時點、回饋契約、測試、反例），盤點容器元件與排列不變式，產出讓畫面票只需選件與排位的元件庫規格；也定義建 design token 層的人要交付什麼才算齊（哪些值取名、primitive 與 semantic 分層、手寫 CSS 或 DTCG 來源檔、擋寫死值的檢查與正對照、加暗色或品牌主題與拿掉陰影之前要留意什麼），以及 Web 端（HTML／CSS）契約齊全而畫面不符時要多寫的組合規則與驗收。觸發詞：元件契約、元件庫設計、元件目錄、容器元件、按鈕重疊、文字溢位、拆解設計稿、接手既有元件庫、design system、design token 分層、DTCG、token 檢查、暗色主題、主題切換、陰影改框線、ThemeExtension、CSS 元件、宿主樣式、逾時處置、取消不了的寫入、多值欄位、分隔字串、chip。Do NOT use for 接手時的 token 盤點萃取順序（用 foundation-design）或畫面級狀態矩陣（用 ux-design-evaluation）。"
 license: MIT
 metadata:
   portable: true
-  version: 3.30.0
+  version: 3.31.0
   category: ui-design
 ---
 
