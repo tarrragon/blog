@@ -1552,6 +1552,11 @@
    "module": "devops"
   },
   {
+   "name": "Delimited String Round-Trip",
+   "card": "backend/knowledge-cards/delimited-string-round-trip",
+   "module": "backend"
+  },
+  {
    "name": "Delivery Mode",
    "card": "backend/knowledge-cards/delivery-mode",
    "module": "backend"
@@ -6740,6 +6745,11 @@
    "name": "分部報告",
    "card": "business/knowledge-cards/segment-reporting",
    "module": "business"
+  },
+  {
+   "name": "分隔字串往返",
+   "card": "backend/knowledge-cards/delimited-string-round-trip",
+   "module": "backend"
   },
   {
    "name": "分音器",
