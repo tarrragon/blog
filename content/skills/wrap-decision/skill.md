@@ -6,7 +6,7 @@ tags: ["skill", "writing", "methodology"]
 name: wrap-decision
 license: MIT
 metadata:
-  version: 2.24.0
+  version: 2.25.0
   category: writing-methodology
 ---
 
