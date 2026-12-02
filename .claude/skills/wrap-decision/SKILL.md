@@ -3,7 +3,7 @@ name: wrap-decision
 description: "WRAP 決策框架 — 認知偏誤防護、選項擴增與資料充足度閘門。用於防護自動駕駛、假選項、證據不足下的倉促決策。內含完整 premortem 流程（失敗原因並行深挖 + 綜合報告），適用版本規劃、提案評估、發版前等高成本決策。Use when: 被困住或連續失敗 2+、準備宣告限制性結論前、偏離核心目標、根因分析、代理人失敗歸因、提案評估、重大架構或規則決策、個人化建議（健康/醫療/金錢/法律）前、Context 沉重時、需要對計畫做事前風險推演時。Triggers: stuck, blocked, loop, no progress, 分析, debug, 限制性解法, 個人化建議, 具體推薦, premortem, 事前驗屍, 事前假設失敗, 壓力測試計畫, 這計畫會怎麼死, 找出盲點。"
 metadata:
   portable: true
-  version: 2.20.0
+  version: 2.21.0
 
 ---
 
@@ -150,7 +150,7 @@ metadata:
 
 ### 清單類答案的來源核對
 
-**LLM 列清單易產生幻覺**（會「補齊」看起來合理的項目）。清單類答案須逐項對 source 核對，禁止整批信任：找權威 source（官方 docs、Context7），每項對照，找不到 → 標記候選幻覺；單項細節比整體清單可信。完整分類與流程見 `references/source-verification.md`。
+**LLM 列清單易產生幻覺**（會「補齊」看起來合理的項目）。清單類答案須逐項對 source 核對，禁止整批信任：找權威 source（官方 docs、Context7），每項對照，找不到 → 標記候選幻覺；單項細節比整體清單可信。程式內建、取自外部標準的參考資料（分類表、代碼表、種子資料）也算清單：名稱錯而格式與數量合理，結構測試照樣全過。完整分類、流程與內建資料的核對要求見 `references/source-verification.md`。
 
 ### R.2 事實宣稱驗證（ANA → IMP 派發前強化）
 

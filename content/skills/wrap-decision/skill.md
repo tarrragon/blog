@@ -6,7 +6,7 @@ tags: ["skill", "writing", "methodology"]
 name: wrap-decision
 license: MIT
 metadata:
-  version: 2.20.0
+  version: 2.21.0
   category: writing-methodology
 ---
 
@@ -153,7 +153,7 @@ metadata:
 
 ### 清單類答案的來源核對
 
-**LLM 列清單易產生幻覺**（會「補齊」看起來合理的項目）。清單類答案須逐項對 source 核對，禁止整批信任：找權威 source（官方 docs、Context7），每項對照，找不到 → 標記候選幻覺；單項細節比整體清單可信。完整分類與流程見 `references/source-verification.md`。
+**LLM 列清單易產生幻覺**（會「補齊」看起來合理的項目）。清單類答案須逐項對 source 核對，禁止整批信任：找權威 source（官方 docs、Context7），每項對照，找不到 → 標記候選幻覺；單項細節比整體清單可信。程式內建、取自外部標準的參考資料（分類表、代碼表、種子資料）也算清單：名稱錯而格式與數量合理，結構測試照樣全過。完整分類、流程與內建資料的核對要求見 `references/source-verification.md`。
 
 ### R.2 事實宣稱驗證（ANA → IMP 派發前強化）
 
