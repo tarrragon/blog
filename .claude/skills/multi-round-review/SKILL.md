@@ -4,7 +4,7 @@ description: "寫多篇章節後做多輪 agent reviewer audit 的標準流程�
 license: MIT
 metadata:
   portable: true
-  version: 2.58.0
+  version: 2.59.0
   category: writing-methodology
 ---
 
@@ -155,7 +155,7 @@ Round 1-3 是硬底線、直接跑不問（例外見〈基本原則〉「至少�
 | 派 Round 3 之前；拆章 / 併章 / 大幅改寫之後                           | `references/round-3-self-application.md` | 3-A 到 3-I 各一節、〈預期 finding 類型〉、〈重組後遺症 frame（拆章 / 併章 / 大幅改寫之後專用）〉                        |
 | 規劃任何一輪之前對照〈反模式〉；每一輪整合完、派下一輪之前查〈大綱稽核〉的觸發（規則類文件是〈設計稽核〉，在照 finding 修之前查）；Round 3 跑完、判定要不要 Round 4 時 | `references/planning-and-stopping.md`    | 〈Round N 規劃判讀〉（含〈大綱稽核〉〈設計稽核〉〈停止訊號〉）、〈收尾清單〉、〈反模式〉                                                                          |
 | 寫 reviewer 的 prompt 時                                              | `references/reviewer-prompt.md`          | 〈每個 frame 的產出契約〉、〈Reviewer prompt 結構〉                                                                     |
-| 拿到 finding 清單準備修時；修完要驗證時                               | `references/integrating-findings.md`     | 〈整合 finding 跟 fix 工作流〉、〈修法的反模式〉、〈register 違規的異源複核操作〉、〈判斷兩個維度該不該合併：隔離實驗〉 |
+| 拿到 finding 清單準備修時；修完要驗證時；修正交給其他執行者或分步做完、要宣告 finding 已解決之前 | `references/integrating-findings.md`     | 〈整合 finding 跟 fix 工作流〉（含〈宣告 finding 已解決之前，逐條核對現行內容〉）、〈修法的反模式〉、〈register 違規的異源複核操作〉、〈判斷兩個維度該不該合併：隔離實驗〉 |
 
 ## 跟既有 skill 的關係
 
