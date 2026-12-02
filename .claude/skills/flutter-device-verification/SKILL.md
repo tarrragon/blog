@@ -1,10 +1,10 @@
 ---
 name: flutter-device-verification
-description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖、資料庫遷移前備份、overflow 溢位、flutter attach。"
+description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖、資料庫遷移前備份、匯出匯入往返比對、真實資料測寫入、按復原鍵、uiautomator dump、overflow 溢位、flutter attach。"
 license: MIT
 metadata:
   portable: true
-  version: 1.6.0
+  version: 1.7.0
   category: testing
 ---
 
@@ -16,6 +16,8 @@ metadata:
 在 Android 實機上以 profile mode 量效能（`integration_test` 加 `flutter drive --profile`）時，資料保全（`flutter drive` 結束時會解除安裝 APP 連同資料）、手機與主機的狀態、量測本身的陷阱與還原，讀 `references/profile-measurement.md`。這條路不走下面的〈前置〉與流程（那些是截圖驗證用的，例如只能用 debug 模式啟動），只沿用〈前置〉裡 `adb devices` 列出手機狀態是 `device` 那一項檢查。
 
 驗相機掃描（條碼、QR code）的辨識率與掃描之後的流程時，對準條碼要由使用者在實機上做；啟動 APP 之前的使用者資料備份、使用者掃、agent 在背景讀 log 的讀取序列、用 `eval` 讀狀態、短暫出現的畫面輪詢之後自動截圖，以及不寫入資料叫出寫入之後才出現的畫面，讀 `references/camera-scanning.md`。跟相機無關的短暫畫面（只出現一下子的提示；停留太短時連拍，分不清時用 `eval` 查元素的位置與大小）與寫入之後才出現的提示列（SnackBar），也照那一份的〈短暫出現的畫面：輪詢狀態，出現時自動截圖〉與〈不寫入資料，叫出寫入之後才出現的畫面〉做，不為了截圖去寫入資料。
+
+改版會重建或遷移資料庫、而 APP 有匯出與匯入功能時，交付之前用使用者的真實資料走一次往返（舊版匯出、新版匯入空的資料庫、逐表比對），讀 `references/device-pitfalls.md`〈改版會重建或遷移資料庫時，用使用者的真實資料做往返驗證〉。使用者要求在他自己的資料上測會寫入的功能（合併、拆分、歸還），或要按提示列上的「復原」時，讀同一份的〈在使用者的真實資料上測會寫入的功能〉（先拉基準、每項做完比對、從基準還原、觸發與按鍵寫在同一次呼叫）。
 
 不適用：版面與狀態能用 widget 測試或 golden 測試驗的（那是自動測試的範圍，寫測試）；結果只顯示在系統元件上、APP 讀不到（輸入法的候選字列、自動校正的提示），或只能由人感受（震動）的行為（請使用者在實機上做，在紀錄寫明是使用者驗的）。螢幕鍵盤打開時的畫面可以拍，做法見 `references/device-pitfalls.md`〈症狀與處置〉。
 
@@ -146,6 +148,7 @@ for i in $(seq 10); do [ "$(grep -c 'Restarted application' $L)" -gt "$n" ] && e
 | `states.md` 的每一行都回填成已拍、未驗（模擬器：成因）、未拍（原因）或使用者驗 | 審查的人把沒拍到的狀態讀成沒問題；拍攝的人把漏拍的狀態標成平台限制 |
 | Android 拍攝期間每一步送喚醒鍵（`drive.sh` 已經做），螢幕鎖上時請使用者解鎖 | 腳本操作不算系統觸控，螢幕照樣逾時關閉；之後的截圖全黑，實測（Samsung SM-S9010、Android 16）debug 連線也跟著中斷 |
 | 會遷移資料庫或大量寫入的建置與測試，第一次執行之前照 `references/device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份 | 使用者的資料改了之後回不去 |
+| 觸發寫入與按提示列上的「復原」寫在同一次 shell 呼叫，鍵的位置用 `uiautomator dump` 讀（`references/device-pitfalls.md`〈在使用者的真實資料上測會寫入的功能〉） | 中間截圖、讀圖的一輪比提示列的停留時間長，「復原」錯過了，只能從基準還原 |
 
 症狀對處置的完整表（截圖全黑、連線中斷、type 求值失敗或寫錯輸入框、熱重啟之後畫面沒變、建置失敗等）在 `references/device-pitfalls.md`〈症狀與處置〉。
 

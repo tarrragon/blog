@@ -22,7 +22,8 @@
 | -------------------------------- | ------------------------------ | --------------------------------------- |
 | 按鈕無視覺回饋                   | 重複點擊、重複觸發 callback    | 補第一層點擊確認                       |
 | 非同步不禁用按鈕                 | 重複提交（重複扣款 / 寫入）    | loading 自動帶 disabled + 後端冪等     |
-| loading 結束不恢復按鈕           | 以為介面當掉                   | 完成 / 失敗 / 逾時三個出口都恢復       |
+| loading 結束不恢復按鈕           | 以為介面當掉                   | 完成 / 失敗兩個出口都恢復；逾時時取消得了的操作取消後恢復，取消不了的不報失敗、按鈕維持不可按到操作結束 |
+| 取消不了的操作逾時就恢復並報失敗 | 再按一次，同一筆寫入做兩次     | 逾時改成「仍在處理」、按鈕仍不可按，結束時再照結果恢復 |
 | 只有 loading 無結果通知          | 不確定是否成功                 | 補第三層                               |
 | 同步按鈕無防連點                 | 導航堆疊混亂（push 多次）      | leading debounce 或導航鎖              |
 | 每個操作都全螢幕 loading         | 打斷心流                       | 指示只覆蓋被等待的區域                 |
@@ -40,7 +41,7 @@
 | 關鍵回饋文字被版面壓成省略號     | 回饋存在、使用者拿到零資訊     | 最小寬度保障、縮格式優於 ellipsis      |
 | 佔位 handler 上線（toast / log） | 可點的假按鈕、被讀成壞掉       | 隱藏或 disabled + 說明、release 前掃描 |
 
-前 8 行對應 `interaction-feedback.md`〈按鈕級回饋〉與 `interaction-feedback-waiting-and-notification.md`〈時間門檻與回饋策略〉〈Spinner vs Skeleton〉；中段 6 行對應 `interaction-feedback-waiting-and-notification.md`〈畫面級回饋〉〈結果通知的形式選擇〉；末 4 行對應 `interaction-feedback-component-semantics.md`〈八項判斷標準〉。
+前 9 行對應 `interaction-feedback.md`〈按鈕級回饋〉與 `interaction-feedback-waiting-and-notification.md`〈時間門檻與回饋策略〉〈Spinner vs Skeleton〉；中段 6 行對應 `interaction-feedback-waiting-and-notification.md`〈畫面級回饋〉〈結果通知的形式選擇〉；末 4 行對應 `interaction-feedback-component-semantics.md`〈八項判斷標準〉。
 
 ## 檢查清單
 
@@ -66,6 +67,7 @@
 - [ ] 通知形式對照二軸 + 操作頻率？
 - [ ] 批次操作結果有彙整、無 SnackBar 成串 / Dialog 堆疊？
 - [ ] 使用者離開時還在跑的背景工作：完成通知最晚在離開確定的那一刻登記（沒有 pop 的離開另有後備）、完成時不自動打開分享面板這類其他 APP 的介面（改放在通知的 action，產物所在的頁面也有同一個動作）、通知顯示在完成當下的那一頁（見 `interaction-feedback-waiting-and-notification.md`〈結果通知的形式選擇〉的粗體段「背景工作還在跑時使用者離開這一頁」）？
+- [ ] 附動作的提示列（「復原」「分享」）在使用者離開原頁面之後按下，動作照樣執行：回呼只用顯示提示列時先取好的物件或 APP 層級的服務，不讀原頁面的 context、狀態與可能已經 dispose 的物件，驗收時離頁之後按過一次（見同一個粗體段的「提示列上的動作不依賴原頁面的 context 與狀態」）？
 - [ ] 跨 context（extension / 多 process）的結果通知有端對端驗證？
 - [ ] 批次 / 遍歷操作的完成宣告有窮盡證據（總數對照 / 終止標記）？
 - [ ] 描述畫面所在情境（在哪個網站、哪一頁）的常駐說明已經刪掉，改由主要動作的形態表達（離線、降級這類系統狀態照形式表用 Banner）？
