@@ -6,7 +6,7 @@ tags: ["skill", "writing", "methodology"]
 name: wrap-decision
 license: MIT
 metadata:
-  version: 2.23.0
+  version: 2.24.0
   category: writing-methodology
 ---
 
@@ -244,17 +244,17 @@ WRAP 每階段之間是切割點，強迫問「是否繼續」：Step 0 完成�
 
 ### 通用（可跨專案複用）
 
-| 文件                                | 內容                                                                                                                                |
-| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| `references/detailed-techniques.md` | 每階段詳細操作+範例+引用；含 Step 0 詳細操作、與 requirement-protocol 的分工邊界、二元處置取捨論證與實證、與其他決策類 Skill 的關係 |
-| `references/pm-checklist.md`        | 快速/完整模式檢查清單 + 決策品質自測                                                                                                |
-| `references/tripwire-catalog.md`    | 絆腳索完整目錄、自動駕駛失敗模式、切割機制、命名效應                                                                                |
-| `references/iterative-research.md`  | 4 輪迭代查詢方法論 + 反向驗證 8 種類型範本                                                                                          |
-| `references/anti-paternalism.md`    | 悖論識別檢查清單 + 自我暴露偏好實踐                                                                                                 |
-| `references/claim-quick-wrap.md`    | 任務啟動簡化三問、快速模式壓縮版                                                                                                    |
-| `references/premortem-workflow.md`  | 完整 premortem 五步流程，P 階段高成本決策展開版                                                                                     |
-| `references/pseudo-widen-guard.md`  | 假設層級多元性規格：偽 Widen 判別、三層質疑、PC-063 案例                                                                            |
-| `references/source-verification.md` | 清單答案來源核對規格：幻覺模式分類、逐項核對流程；內建代碼表的核對、測試與內建進公開散布的程式之前查發布者授權                      |
+| 文件                                | 內容                                                                                                                                         |
+| ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `references/detailed-techniques.md` | 每階段詳細操作+範例+引用；含 Step 0 詳細操作、與 requirement-protocol 的分工邊界、二元處置取捨論證與實證、與其他決策類 Skill 的關係          |
+| `references/pm-checklist.md`        | 快速/完整模式檢查清單 + 決策品質自測                                                                                                         |
+| `references/tripwire-catalog.md`    | 絆腳索完整目錄、自動駕駛失敗模式、切割機制、命名效應                                                                                         |
+| `references/iterative-research.md`  | 4 輪迭代查詢方法論 + 反向驗證 8 種類型範本                                                                                                   |
+| `references/anti-paternalism.md`    | 悖論識別檢查清單 + 自我暴露偏好實踐                                                                                                          |
+| `references/claim-quick-wrap.md`    | 任務啟動簡化三問、快速模式壓縮版                                                                                                             |
+| `references/premortem-workflow.md`  | 完整 premortem 五步流程，P 階段高成本決策展開版                                                                                              |
+| `references/pseudo-widen-guard.md`  | 假設層級多元性規格：偽 Widen 判別、三層質疑、PC-063 案例                                                                                     |
+| `references/source-verification.md` | 清單答案來源核對規格：幻覺模式分類、逐項核對流程；內建代碼表的核對、測試，以及內建代碼表放在公開散布的程式裡或程式改變散布方式時查發布者授權 |
 
 ---
 

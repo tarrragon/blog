@@ -3,7 +3,7 @@ name: wrap-decision
 description: "WRAP 決策框架 — 認知偏誤防護、選項擴增與資料充足度閘門。用於防護自動駕駛、假選項、證據不足下的倉促決策。內含完整 premortem 流程（失敗原因並行深挖 + 綜合報告），適用版本規劃、提案評估、發版前等高成本決策。Use when: 被困住或連續失敗 2+、準備宣告限制性結論前、偏離核心目標、根因分析、代理人失敗歸因、提案評估、重大架構或規則決策、個人化建議（健康/醫療/金錢/法律）前、Context 沉重時、需要對計畫做事前風險推演時。Triggers: stuck, blocked, loop, no progress, 分析, debug, 限制性解法, 個人化建議, 具體推薦, premortem, 事前驗屍, 事前假設失敗, 壓力測試計畫, 這計畫會怎麼死, 找出盲點, 內建代碼表, 種子資料, seed data, reference data, 分類表, 國家代碼, 幣別代碼, 內建資料授權。"
 metadata:
   portable: true
-  version: 2.23.0
+  version: 2.24.0
 
 ---
 
@@ -251,7 +251,7 @@ WRAP 每階段之間是切割點，強迫問「是否繼續」：Step 0 完成�
 | `references/claim-quick-wrap.md` | 任務啟動簡化三問、快速模式壓縮版 |
 | `references/premortem-workflow.md` | 完整 premortem 五步流程，P 階段高成本決策展開版 |
 | `references/pseudo-widen-guard.md` | 假設層級多元性規格：偽 Widen 判別、三層質疑、PC-063 案例 |
-| `references/source-verification.md` | 清單答案來源核對規格：幻覺模式分類、逐項核對流程；內建代碼表的核對、測試與內建進公開散布的程式之前查發布者授權 |
+| `references/source-verification.md` | 清單答案來源核對規格：幻覺模式分類、逐項核對流程；內建代碼表的核對、測試，以及內建代碼表放在公開散布的程式裡或程式改變散布方式時查發布者授權 |
 
 ---
 

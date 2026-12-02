@@ -1,10 +1,10 @@
 ---
 name: flutter-device-verification
-description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖、資料庫遷移前備份、匯出匯入往返比對、真實資料測寫入、按復原鍵、uiautomator dump、系統檔案選擇器、標籤欄位輸入、zsh 切詞、overflow 溢位、flutter attach。"
+description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖、資料庫遷移前備份、匯出匯入往返比對、真實資料測寫入、按復原鍵、uiautomator dump、系統檔案選擇器、標籤（chip）輸入欄、標籤欄位、chip 輸入、多值欄位、zsh 切詞、overflow 溢位、flutter attach。"
 license: MIT
 metadata:
   portable: true
-  version: 2.1.0
+  version: 2.2.0
   category: testing
 ---
 
@@ -98,7 +98,7 @@ $D longpress 72 213                 # 按住 700ms；放開之後再等 0.8 秒
 $D drag 200 700 200 250             # 從 (200, 700) 拖到 (200, 250)：往上拖，清單往下捲；重複拖到相鄰兩張截圖的清單內容相同，就是捲到底
 $D shot $S/sheet.png                # 只截圖：面板或對話框開著時用這個
 $D back                             # 關掉最上層的頁面、面板或對話框（maybePop）；這不是系統返回鍵，驗系統返回鍵的行為時改送 "${ADB:-adb}" -s "$ANDROID_SERIAL" shell input keyevent KEYCODE_BACK
-$D type '<文字>'                    # 取代目前有焦點的輸入框的內容；先 tap 輸入框讓它取得焦點；文字含空白時加引號；不按確認鍵，標籤（chip）欄位見 device-pitfalls.md〈症狀與處置〉
+$D type '<文字>'                    # 取代目前有焦點的輸入框的內容；先 tap 輸入框讓它取得焦點；文字含空白時加引號；不按確認鍵，標籤（chip）輸入欄見 device-pitfalls.md〈症狀與處置〉
 $D wake                             # 只送喚醒鍵（Android）
 $D eval '<Dart 運算式>'              # 在 APP 的函式庫求值、印出結果（只留最後一行）；ctx 是 back 用的那一個 Navigator 的 context；不等動畫；外層用單引號，bash 才不展開 $。讀狀態與呼叫 APP 的函式用（會寫入資料的函式不用 eval 呼叫，照 device-pitfalls.md〈會寫入資料的點按〉），見 references/camera-scanning.md
 ```
@@ -151,7 +151,7 @@ for i in $(seq 10); do [ "$(grep -c 'Restarted application' $L)" -gt "$n" ] && e
 | 觸發寫入與按提示列上的「復原」寫在同一次 shell 呼叫，鍵的位置用 `uiautomator dump` 讀（`references/user-data-safety.md`〈在使用者的真實資料上測會寫入的功能〉） | 中間截圖、讀圖的一輪比提示列的停留時間長，「復原」錯過了，只能從基準還原 |
 | 系統的檔案選擇器開著時，改用 `uiautomator dump` 讀座標、`adb shell input tap` 點，不用 `drive.sh tap`（`references/device-pitfalls.md`〈症狀與處置〉） | 選擇器不在 APP 的 widget 樹裡，`drive.sh tap` 點不到它；那一下觸控可能送進選擇器底下的 APP 畫面，按到同一個座標上的鍵（推論） |
 
-症狀對處置的完整表（截圖全黑、連線中斷、type 求值失敗或寫錯輸入框、`type` 在標籤欄位沒有新增 chip、系統檔案選擇器點不到、zsh 不切變數、熱重啟之後畫面沒變、建置失敗等）在 `references/device-pitfalls.md`〈症狀與處置〉。
+症狀對處置的完整表（截圖全黑、連線中斷、type 求值失敗或寫錯輸入框、`type` 在標籤（chip）輸入欄沒有新增 chip、系統檔案選擇器點不到、zsh 不切變數、熱重啟之後畫面沒變、建置失敗等）在 `references/device-pitfalls.md`〈症狀與處置〉。
 
 ## 相關 skill
 

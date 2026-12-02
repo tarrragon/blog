@@ -16,7 +16,7 @@
 2. **判斷要不要備份**：照 `user-data-safety.md`〈判斷要不要備份〉做（含正對照）。判成要備份時做「備份」那一步。
 3. **備份**：照 `user-data-safety.md`〈備份使用者的資料〉的各步做（含 `run-as` 檢查；回 `package not debuggable` 時停下來問使用者），後兩步產生的內容清單與手機上的還原檔是還原時要用的。同一份檔裡的〈清掉 APP 的資料〉不做：掃描驗證不跑 `flutter drive`，也不在使用者的資料上換資料。
 
-啟動之後，照 SKILL.md 第 1 步等到印出 `ready`，再跑 `grep -c 'Uninstalling old version' <暫存目錄>/flutter.log`，把印出的數字記進交付紀錄。不是 0 時停下來：`flutter run` 已經解除安裝舊版，資料跟著刪了。這次的建置會遷移資料庫時，改照 `user-data-safety.md`〈會遷移資料庫或大量寫入的建置與測試之前〉的「要還原時」那一項；其餘照同一份的〈還原使用者的資料〉的「把還原檔放回去」與「逐行比對內容」放回備份，再跟使用者確認。是 0 時，照 SKILL.md「列出要拍的狀態」那一步截 `count-before.png`，記下資料筆數；這一批只截這一次，後面各節不重截。
+啟動之後，照 SKILL.md「啟動 APP」那一步等到印出 `ready`，再跑 `grep -c 'Uninstalling old version' <暫存目錄>/flutter.log`，把印出的數字記進交付紀錄。不是 0 時停下來：`flutter run` 已經解除安裝舊版，資料跟著刪了。這次的建置會遷移資料庫時，改照 `user-data-safety.md`〈會遷移資料庫或大量寫入的建置與測試之前〉的「要還原時」那一項；其餘照同一份的〈還原使用者的資料〉的「把還原檔放回去」與「逐行比對內容」放回備份，再跟使用者確認。是 0 時，照 SKILL.md「列出要拍的狀態」那一步截 `count-before.png`，記下資料筆數；這一批只截這一次，後面各節不重截。
 
 agent 每次做會寫入資料的操作（點寫入鍵、`eval` 呼叫會寫入的函式）之前與之後，各跑一次 `wc -l < <暫存目錄>/flutter.log`，兩個行數與操作內容寫進 `<暫存目錄>/write-ops.txt`。收尾時截一次 `count-after.png` 比對；有做「備份」那一步時，另外照 `user-data-safety.md`〈還原使用者的資料〉「逐行比對內容」的做法拉一份副本跑 `content-queries.sql`，跟 `content-list.txt` 比對，因為計數抓不到修改既有的資料與一增一刪。計數或內容變了時，拿 log 裡寫入紀錄（`add`、`update`、`delete` 這類字樣）的行號對照 `write-ops.txt` 的區間分出是誰寫的；APP 沒有記寫入的 log 時，把差異與 `write-ops.txt` 列給使用者，直接問：
 

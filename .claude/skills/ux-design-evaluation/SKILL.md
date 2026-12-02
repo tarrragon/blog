@@ -1,10 +1,10 @@
 ---
 name: ux-design-evaluation
-description: "UX / UI 設計的系統性評估：把「使用者被困住」類缺口從實機測試提前到設計階段。六維度各有照步驟填、不需經驗判斷的表格——畫面狀態矩陣、gate fallback、輸入機制、錯誤恢復、導航、互動回饋，空白格即缺口。觸發詞：UX 設計、狀態矩陣、退出路徑、死胡同、gate、IME、錯誤訊息、retry、降級、deep link、back 行為、spinner、SnackBar、逾時、離頁後的復原、選中態、溢出、候選清單、候選看不出差別、版本選擇、佔位值、數字一直是 0。Do NOT use for 元件級契約（用 component-contract-design）。"
+description: "UX / UI 設計的系統性評估：把「使用者被困住」類缺口從實機測試提前到設計階段。六維度各有照步驟填、不需經驗判斷的表格——畫面狀態矩陣、gate fallback、輸入機制、錯誤恢復、導航、互動回饋，空白格即缺口。觸發詞：UX 設計、狀態矩陣、退出路徑、死胡同、gate、IME、錯誤訊息、retry、降級、deep link、back 行為、spinner、SnackBar、逾時、離頁後的復原、選中態、溢出、候選清單、候選看不出差別、版本選擇、合併重複項、字級放大截斷、佔位值、數字一直是 0。Do NOT use for 元件級契約（用 component-contract-design）。"
 license: MIT
 metadata:
   portable: true
-  version: 1.23.0
+  version: 1.24.0
   category: ux-design
 ---
 
@@ -63,7 +63,7 @@ UX / UI 設計的系統性評估方法。這個 skill 的出發點是一類反�
 | 撰寫錯誤訊息、設計重試機制、使用者卡在錯誤迴圈、錯誤畫面的行動過重（重載 / 重裝）、部分功能不可用的降級呈現                                                                                                     | `references/error-recovery.md`       |
 | 選擇導航模式（stack / tab / drawer）、go vs push 的選擇、back 行為不符預期、hash SPA 的頁面辨識、deep link 設計                                                                                                 | `references/navigation-patterns.md`  |
 | 按鈕按了沒反應、重複提交、佔位 handler 假按鈕、宣告完成但資料不全、按鈕預告的數量跟實際處理的不同、loading 該不該顯示、spinner vs skeleton、通知該用 SnackBar 還是 Dialog、要不要放一句情境提示、離開頁面之後背景工作的完成通知沒出現、離開頁面之後按提示列的「復原」沒有作用、畫面上算出來的數字（相似度、分數）不隨輸入變、一直是 0 | `references/interaction-feedback.md`（按鈕流程與狀態）+ `references/interaction-feedback-waiting-and-notification.md`（時間門檻、spinner/skeleton、通知形式）；佔位值的判斷方法在 `references/interaction-feedback-checklist.md` 檢查清單的佔位值那一項 |
-| 使用者要從幾個候選裡挑一個（搜尋結果、補充資料時查回的候選）、候選列看起來都一樣、選到別的版本 | `references/candidate-selection-rows.md` |
+| 使用者要從幾個候選裡挑一個（搜尋結果、補充資料時查回的候選、合併重複項時要保留的那一筆）、候選列看起來都一樣、選到別的版本、字級放大之後候選列被截斷 | `references/candidate-selection-rows.md` |
 | 點到的是狀態圖示卻沒反應、切換鈕標籤被讀成現態、選中看不到字、文字被壓成省略號、按鍵標籤縮短後被讀成篩選條件、清單被截斷卻看不出能捲 | `references/interaction-feedback-component-semantics.md`（按鍵標籤在〈5. 關鍵回饋文字要有版面保障〉的粗體段「按鍵標籤裡說明動作的字不套用『先縮短格式』」） |
 
 每份 reference 自包含：不讀 SKILL.md 與其他 reference 也能獨立套用；`interaction-feedback` 家族四檔互相具名指路，見各檔檔頭。
