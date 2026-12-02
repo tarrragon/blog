@@ -66,7 +66,7 @@ tester
 
 ## `flutter drive` 結束時解除安裝 APP
 
-`flutter drive` 跑完之後，`adb shell pm list packages | grep <applicationId>` 找不到 APP：`flutter drive` 在結束時解除安裝 APP，APP 的資料庫跟著刪掉。這次有一次在中途停掉 `flutter drive`，APP 沒有被解除安裝；這只觀察到一次，保住資料的做法仍是每一次量測之前備份。`flutter drive --help` 列出的 `--keep-app-running` 只說明測試之後要不要停掉 APP，沒有寫到解除安裝，所以這次沒有拿它當保住資料的做法。
+`flutter drive` 跑完之後，`adb shell pm list packages | grep <applicationId>` 找不到 APP：`flutter drive` 在結束時解除安裝 APP，APP 的資料庫跟著刪掉。這次有一次在中途停掉 `flutter drive`，APP 沒有被解除安裝；這只觀察到一次，保住資料的做法仍是每一次量測之前備份。`flutter drive` 帶 `--keep-app-running` 時，測試結束之後 flutter 工具不停止 APP，也不解除安裝它（Flutter 3.41.3 flutter_tools 的 `commands/drive.dart` 在這個選項成立時跳過 `drive/drive_service.dart` 的 `stop`，解除安裝寫在 `stop` 裡；看原始碼，沒有實測）。這個選項只涵蓋測試正常結束的那一條路，而且要每一次執行都記得帶，所以這次沒有拿它代替備份。被解除安裝的是哪一個套件名稱、名稱在建置之前從哪裡決定，寫在 [在裝著使用者 APP 的 Android 手機上跑 Flutter integration test：另一個套件名稱的測試版隔離的範圍、各個 flutter 指令對準的套件名稱、只用 flutter build 加 adb 的流程，以及執行前後的保護與腳本的寫法](/work-log/flutter-separate-package-test-build-and-flutter-drive-uninstall/)。
 
 手機上有使用者真實的書庫時，量測之前先備份，量測之後還原並確認。這次用的備份步驟：
 
