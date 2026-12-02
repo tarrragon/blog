@@ -4,7 +4,7 @@ description: "UX / UI 設計的系統性評估：把「使用者被困住」類�
 license: MIT
 metadata:
   portable: true
-  version: 1.19.0
+  version: 1.20.0
   category: ux-design
 ---
 
@@ -63,6 +63,7 @@ UX / UI 設計的系統性評估方法。這個 skill 的出發點是一類反�
 | 撰寫錯誤訊息、設計重試機制、使用者卡在錯誤迴圈、錯誤畫面的行動過重（重載 / 重裝）、部分功能不可用的降級呈現                                                                                                     | `references/error-recovery.md`       |
 | 選擇導航模式（stack / tab / drawer）、go vs push 的選擇、back 行為不符預期、hash SPA 的頁面辨識、deep link 設計                                                                                                 | `references/navigation-patterns.md`  |
 | 按鈕按了沒反應、重複提交、佔位 handler 假按鈕、宣告完成但資料不全、按鈕預告的數量跟實際處理的不同、loading 該不該顯示、spinner vs skeleton、通知該用 SnackBar 還是 Dialog、要不要放一句情境提示、離開頁面之後背景工作的完成通知沒出現、離開頁面之後按提示列的「復原」沒有作用 | `references/interaction-feedback.md`（按鈕流程與狀態）+ `references/interaction-feedback-waiting-and-notification.md`（時間門檻、spinner/skeleton、通知形式） |
+| 使用者要從幾個候選裡挑一個（搜尋結果、補充資料時查回的候選）、候選列看起來都一樣、選到別的版本 | `references/candidate-selection-rows.md` |
 | 點到的是狀態圖示卻沒反應、切換鈕標籤被讀成現態、選中看不到字、文字被壓成省略號、按鍵標籤縮短後被讀成篩選條件、清單被截斷卻看不出能捲 | `references/interaction-feedback-component-semantics.md`（按鍵標籤在〈5. 關鍵回饋文字要有版面保障〉的粗體段「按鍵標籤裡說明動作的字不套用『先縮短格式』」） |
 
 每份 reference 自包含：不讀 SKILL.md 與其他 reference 也能獨立套用；`interaction-feedback` 家族四檔互相具名指路，見各檔檔頭。
@@ -89,6 +90,8 @@ UX / UI 設計的系統性評估方法。這個 skill 的出發點是一類反�
 - [ ] 關鍵回饋文字有版面保障（窄幕驗收）？
 - [ ] 靠顏色區分的語意，顏色之外另有訊號或文字？
 - [ ] 無佔位 handler（dev toast / log-only）殘留？
+- [ ] 畫面上由計算得出的值（相似度、分數、進度）沒有佔位值：兩組輸入得到不同的值，測試斷言值隨輸入變化、不只斷言格式？
+- [ ] 供使用者挑選的候選清單：拿實際查詢跑過，每一列顯示讓候選彼此不同的屬性？
 - [ ] 長頁面：退出路徑與主要工具（搜尋、排序、篩選）在捲到中段時仍一步到得了？
 - [ ] 描述畫面所在情境（在哪個網站、哪一頁）的常駐說明已經刪掉，改由主要動作的形態表達（離線、降級這類系統狀態照形式表用 Banner）？
 - [ ] 動作前預告的數量跟動作實際處理的範圍同一個口徑（處理全部時是來源總數，只處理已載入的元素時寫明「已載入的 N 筆」，讀不到總數時不寫數字）？
@@ -110,7 +113,8 @@ ux-design-evaluation/
     ├── interaction-feedback.md           # 回饋三層模型、按鈕級回饋（按鈕流程與狀態）（入口，同組見下）
     ├── interaction-feedback-waiting-and-notification.md  # 時間門檻、畫面級回饋、spinner vs skeleton、通知形式選擇
     ├── interaction-feedback-component-semantics.md        # 元件語意與版面：切換標籤、可點性、選中態、截斷、版面保障
-    └── interaction-feedback-checklist.md                  # 互動回饋反模式速查、檢查清單、參考來源（三檔共用）
+    ├── interaction-feedback-checklist.md                  # 互動回饋反模式速查、檢查清單、參考來源（三檔共用）
+    └── candidate-selection-rows.md       # 候選清單：每一列帶出區分候選的屬性、候選跟既有對象的關係標示
 ```
 
 ---
@@ -166,6 +170,6 @@ Q 產出是否停留在「要有回饋」這類抽象敘述？
 
 ---
 
-**Last Updated**: 2026-12-01
+**Last Updated**: 2026-12-02
 
 版本紀錄在同目錄的 `CHANGELOG.md`。

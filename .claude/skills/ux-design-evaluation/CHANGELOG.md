@@ -2,6 +2,8 @@
 
 新到舊。版號規則與兩個住址（本檔與 `SKILL.md` frontmatter 的 `metadata.version`）見專案的 skill 同步規範。
 
+**Version**: 1.20.0 — 來源是一個 Flutter APP 的實機驗證。新增 `references/candidate-selection-rows.md`：使用者要在幾個候選之間挑一個時，每一列顯示讓候選彼此不同的屬性（同一本書查回好幾個版本，列上只有書名與作者時分不出版本、挑到別的版本而把它的書名寫成別名）；判斷方法是拿實際查詢跑一次、找出每組候選裡值不同的屬性；為既有對象找資料時，能用識別碼判斷就標出同一個、不是同一個、無法判定三種關係，選定之後寫入的欄位依關係決定；交給 `component-contract-design` 的 slot、內容政策與測試契約的值。`interaction-feedback-checklist.md`：反模式表加「佔位值上線」一列（計算寫好了沒接上，呼叫端傳常數），檢查清單在佔位 handler 之後加一項，寫出判斷方法（兩組輸入得到不同的值）與測試斷言值、不只斷言格式；表下的對應說明改寫。SKILL.md：觸發路由加一列、跨維度快速自檢加兩項、Directory Index 加一行。
+
 **Version**: 1.19.0 — 審查 1.18.0 之後的修訂，跟 `component-contract-design` 3.31.0 對齊。`interaction-feedback.md`〈按鈕級回饋〉「結束後必須恢復 idle」：說不出取消依據時照取消不了處置；取消不了的，逾時不報失敗，同一筆資料的每一個寫入入口不可按、進行中的狀態放在 APP 層級，做不到時要有再按不會重複寫入的依據；冪等鍵附原文；逾時時只停止等待、不呼叫會切斷回應的取消；補退出路徑。六種按鈕狀態的 Loading 列寫出取消不了時的處置。`interaction-feedback-checklist.md`：反模式表兩列與檢查清單的非同步項、等待狀態可取消項同步；表下的計數改成中段 7 行並補段名。`interaction-feedback-waiting-and-notification.md`：connecting timeout 那一句補取消不了的處置；提示列動作那一項寫出 SnackBar、前提（原頁面沒有包自己的 `ScaffoldMessenger`、下一頁有 `Scaffold`）與改寫過的實例。SKILL.md description 加觸發詞（逾時、離頁後的復原）。
 
 **Version**: 1.18.0 — 來源是一個 Flutter APP 的元件庫遷移與實機驗證。`interaction-feedback-waiting-and-notification.md`〈結果通知的形式選擇〉的粗體段「背景工作還在跑時使用者離開這一頁」加一項「提示列上的動作不依賴原頁面的 context 與狀態」：附動作的提示列在離頁之後還按得到，回呼不讀原頁面的 context、狀態與可能已經 dispose 的物件，動作要用的物件在顯示提示列時先取好或交給 APP 層級的服務，驗收時離頁之後按一次。`interaction-feedback-checklist.md` 加一項。逾時的處置跟 `component-contract-design` step 3〈逾時是停止等待，不是操作失敗〉對齊：`interaction-feedback.md`〈按鈕級回饋〉的「結束後必須恢復 idle」那一項，原本寫「逾時後恢復 + 錯誤訊息」，改成先分取消得了與取消不了（取消得了的逾時後取消、恢復並報錯；取消不了的不報失敗，按鈕維持不可按到操作結束或改成「仍在處理」）；`interaction-feedback-checklist.md` 反模式速查「loading 結束不恢復按鈕」的修正欄同樣改寫，另加一列「取消不了的操作逾時就恢復並報失敗」，表下的對應說明改成前 9 行。SKILL.md 觸發路由的互動回饋那一列補上「離開頁面之後按提示列的『復原』沒有作用」。

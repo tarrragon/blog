@@ -40,8 +40,9 @@
 | 狀態圖示與動作按鈕同形混排       | 點指示沒反應、被讀成壞掉       | 指示改非按鈕形態、移出動作列           |
 | 關鍵回饋文字被版面壓成省略號     | 回饋存在、使用者拿到零資訊     | 最小寬度保障、縮格式優於 ellipsis      |
 | 佔位 handler 上線（toast / log） | 可點的假按鈕、被讀成壞掉       | 隱藏或 disabled + 說明、release 前掃描 |
+| 佔位值上線（計算寫好了沒接上，呼叫端傳常數，例如相似度一律 0%） | 使用者依一個不隨輸入變的數字做選擇，數字不帶任何資訊 | 接上計算；接上之前不顯示這個值；測試斷言值隨輸入變化 |
 
-前 9 行對應 `interaction-feedback.md`〈按鈕級回饋〉與 `interaction-feedback-waiting-and-notification.md`〈時間門檻與回饋策略〉〈Spinner vs Skeleton〉；中段 7 行對應 `interaction-feedback-waiting-and-notification.md`〈畫面級回饋〉〈結果通知的形式選擇〉與〈時間門檻與回饋策略〉的「完成宣告要有窮盡證據」；末 4 行對應 `interaction-feedback-component-semantics.md`〈八項判斷標準〉。
+前 9 行對應 `interaction-feedback.md`〈按鈕級回饋〉與 `interaction-feedback-waiting-and-notification.md`〈時間門檻與回饋策略〉〈Spinner vs Skeleton〉；中段 7 行對應 `interaction-feedback-waiting-and-notification.md`〈畫面級回饋〉〈結果通知的形式選擇〉與〈時間門檻與回饋策略〉的「完成宣告要有窮盡證據」；從「切換鈕的名詞標籤」到「佔位 handler 上線」的 4 行對應 `interaction-feedback-component-semantics.md`〈八項判斷標準〉；最後一行「佔位值上線」對應 `interaction-feedback.md`〈核心原則〉的「誠實」（指示與實際狀態一致），判斷方法寫在下方檢查清單「語意與版面」的佔位值那一項。
 
 ## 檢查清單
 
@@ -83,6 +84,7 @@
 - [ ] 版面擠壓的診斷分過層（換算錯 vs 分配錯）、沒把 sizing 套件當空間分配的保證、設計層空間競爭規格已路由至 `component-contract-design`〈空間不足策略〉欄？
 - [ ] 靠顏色區分的語意，顏色之外另有訊號或文字？
 - [ ] 無佔位 handler（dev toast / log-only）殘留（統一佔位標記 + release 前 grep 掃描）、未接線功能已隱藏或 disabled + 說明？
+- [ ] 畫面上由計算得出的值（相似度、分數、進度、筆數、狀態標記）沒有佔位值：拿兩組應該得到不同結果的輸入各走一次，記下兩組輸入與畫面上的兩個值，值跟著輸入改變；兩組輸入得到同一個值時，查呼叫端是不是傳了常數、沒有呼叫計算。測試斷言值隨輸入變化（兩組輸入得到不同的值，或已知輸入得到預期的值），不只斷言格式（帶百分比符號、是數字），因為只斷言格式的測試對常數 0 照樣通過。計算還沒接上時不顯示這個值。這一項跟上一項佔位 handler 同一類（介面看起來接好了，底下沒接），差在佔位的是顯示的值而不是動作；佔位標記的 grep 掃不到它，常數 0 是合法的值，程式碼裡沒有標記。
 
 ## 參考來源
 
