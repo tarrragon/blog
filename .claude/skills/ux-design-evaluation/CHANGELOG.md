@@ -2,6 +2,8 @@
 
 新到舊。版號規則與兩個住址（本檔與 `SKILL.md` frontmatter 的 `metadata.version`）見專案的 skill 同步規範。
 
+**Version**: 1.22.0 — `interaction-feedback.md`〈按鈕級回饋〉與 `interaction-feedback-checklist.md` 的「寫入入口」改成「寫入控制項」（4 處），跟 `component-contract-design` step-3 與逾時文章同一個名字：術語探針有一份把「寫入入口」讀成所有寫入都要經過的那一個函式或端點（後端文章也用這個詞指單一寫入路徑），這裡指的是畫面上會寫入同一筆資料的按鍵與欄位。規則沒有改。
+
 **Version**: 1.21.0 — `SKILL.md` description 的觸發詞加「候選清單、版本選擇、佔位值」：1.20.0 新增的候選列與佔位值兩項只寫在路由表，路由表在 skill 載入之後才讀得到，描述症狀的對話（候選看不出差別、數字一直是 0）比對不到 description。
 
 **Version**: 1.20.0 — 來源是一個 Flutter APP 的實機驗證。新增 `references/candidate-selection-rows.md`：使用者要在幾個候選之間挑一個時，每一列顯示讓候選彼此不同的屬性（同一本書查回好幾個版本，列上只有書名與作者時分不出版本、挑到別的版本而把它的書名寫成別名）；判斷方法是拿實際查詢跑一次、找出每組候選裡值不同的屬性；為既有對象找資料時，能用識別碼判斷就標出同一個、不是同一個、無法判定三種關係，選定之後寫入的欄位依關係決定；交給 `component-contract-design` 的 slot、內容政策與測試契約的值。`interaction-feedback-checklist.md`：反模式表加「佔位值上線」一列（計算寫好了沒接上，呼叫端傳常數），檢查清單在佔位 handler 之後加一項，寫出判斷方法（兩組輸入得到不同的值）與測試斷言值、不只斷言格式；表下的對應說明改寫。SKILL.md：觸發路由加一列、跨維度快速自檢加兩項、Directory Index 加一行。
