@@ -10,7 +10,7 @@
 
 ## 跑之前：資料保全
 
-`flutter drive` 跑完時會把 APP 解除安裝，APP 的資料跟著刪掉（實測）。測試失敗或中途停掉 `flutter drive` 時會不會解除安裝，沒有可依賴的實測（中途停掉的那一次 APP 還在，只觀察到一次），一律照會被解除安裝準備。`flutter drive --help` 列出的 `--keep-app-running` 只說明測試之後要不要停掉 APP，沒有寫到解除安裝，不拿它當保住資料的做法。
+`flutter drive` 跑完時會把 APP 解除安裝，APP 的資料跟著刪掉（實測）。測試失敗或中途停掉 `flutter drive` 時會不會解除安裝，沒有可依賴的實測（中途停掉的那一次 APP 還在，只觀察到一次），一律照會被解除安裝準備。`flutter drive --keep-app-running` 讓 flutter 工具在測試之後不呼叫 `stop`，APP 不停止也不解除安裝（Flutter 3.41.3 flutter_tools 的 `commands/drive.dart` 與 `drive/drive_service.dart`；看原始碼，沒有實測）。它只管測試正常結束的那一條路，flutter 工具中途出錯、被中斷時會不會解除安裝沒有查證，而且這個選項要每一次都記得帶，所以仍然先照〈跑之前：資料保全〉備份，不拿它代替備份。在 `build.gradle` 加 `applicationIdSuffix`、再跑 `flutter drive -P …` 也保不住：flutter 工具在建置前就決定要解除安裝的套件名稱，可能是使用者的 APP（實測，見 `user-data-safety.md`〈另外裝一個套件名稱的測試版，不動使用者的 APP〉）。
 
 1. **判斷要不要備份，要的話備份**：照 `user-data-safety.md`〈判斷要不要備份〉判斷，要備份時照〈備份使用者的資料〉的各步做。那些步驟每個 session 只做一次：第二次以後的量測照本檔的〈第二次以後的量測〉做，不重跑（重跑時 `>` 會用已經被解除安裝的 APP 的空結果，蓋掉第一次記下的版本與清單）。
 2. **清掉 APP 的資料**（量測會寫入資料時）：會寫入的量測（匯入）要從已知的起點開始，不在使用者的資料上跑，照 `user-data-safety.md`〈清掉 APP 的資料〉做。

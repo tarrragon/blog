@@ -1,10 +1,10 @@
 ---
 name: flutter-device-verification
-description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖、資料庫遷移前備份、匯出匯入往返比對、真實資料測寫入、按復原鍵、uiautomator dump、系統檔案選擇器、標籤（chip）輸入欄、標籤欄位、chip 輸入、多值欄位、zsh 切詞、overflow 溢位、flutter attach。"
+description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖、資料庫遷移前備份、匯出匯入往返比對、真實資料測寫入、按復原鍵、uiautomator dump、系統檔案選擇器、標籤（chip）輸入欄、標籤欄位、chip 輸入、多值欄位、zsh 切詞、overflow 溢位、flutter attach、測試版套件名稱、applicationIdSuffix、不動使用者的 APP。"
 license: MIT
 metadata:
   portable: true
-  version: 2.2.0
+  version: 2.3.0
   category: testing
 ---
 
@@ -14,6 +14,8 @@ metadata:
 
 適用：審查的人或使用者要截圖證據；同一組畫面要拍亮暗兩版或多台設備；改了共用元件之後要整組重拍。
 在 Android 實機上以 profile mode 量效能（`integration_test` 加 `flutter drive --profile`）時，資料保全（`flutter drive` 結束時會解除安裝 APP 連同資料）、手機與主機的狀態、量測本身的陷阱與還原，讀 `references/profile-measurement.md`。這條路不走下面的〈前置〉與流程（那些是截圖驗證用的，例如只能用 debug 模式啟動），只沿用〈前置〉裡 `adb devices` 列出手機狀態是 `device` 那一項檢查。
+
+要在裝著使用者 APP 的手機上跑測試、又不動使用者的資料時，把測試建成另一個套件名稱的測試版，讀 `references/user-data-safety.md`〈另外裝一個套件名稱的測試版，不動使用者的 APP〉：測試版只用 `flutter build apk` 建置，安裝、啟動與解除安裝都用 adb 指令。改用 `flutter drive` 跑測試版時，flutter 工具在建置前就從 `build/` 裡上一次留下的 APK 或 manifest 決定套件名稱，結束時解除安裝的可能是使用者的 APP（實測）。這條路收不到 `flutter drive` 才收得到的 timeline，量效能仍走上一段的 `profile-measurement.md`。
 
 驗相機掃描（條碼、QR code）的辨識率與掃描之後的流程時，對準條碼要由使用者在實機上做；啟動 APP 之前的使用者資料備份、使用者掃、agent 在背景讀 log 的讀取序列、用 `eval` 讀狀態、短暫出現的畫面輪詢之後自動截圖，以及不寫入資料叫出寫入之後才出現的畫面，讀 `references/camera-scanning.md`。跟相機無關的短暫畫面（只出現一下子的提示；停留太短時連拍，分不清時用 `eval` 查元素的位置與大小）與寫入之後才出現的提示列（SnackBar），也照那一份的〈短暫出現的畫面：輪詢狀態，出現時自動截圖〉與〈不寫入資料，叫出寫入之後才出現的畫面〉做，不為了截圖去寫入資料。
 

@@ -1,8 +1,8 @@
 ---
 name: chrome-extension-playwright-testing
-description: 不經使用者瀏覽器，用 Playwright 驗證 Chrome 擴充功能（MV3）：全新載入建置、讓 content script 注入本機頁、讀與停 service worker、用假 chrome API 渲染 popup 與擴充功能頁各狀態、瀏覽器的關閉與殘留。觸發：測擴充功能、popup 或擴充功能頁截圖、亮暗模式截圖、content script 驗證。
+description: 不經使用者瀏覽器，用 Playwright 驗證 Chrome 擴充功能（MV3）：全新載入建置、讓 content script 注入本機頁、讀與停 service worker、接住擴充功能頁觸發的下載、用假 chrome API 渲染 popup 與擴充功能頁各狀態、瀏覽器的關閉與殘留；專案用 Puppeteer 時指定 Chrome for Testing 在 headless 載入。觸發：測擴充功能、popup 或擴充功能頁截圖、亮暗模式截圖、content script 驗證、Puppeteer 載入擴充功能、headless 載入擴充功能、匯出檔下載。
 metadata:
-  version: 1.2.0
+  version: 1.3.0
   portable: true
 ---
 
@@ -12,7 +12,7 @@ metadata:
 
 | 要驗的 | 做法 | 讀哪一份 |
 |--------|------|---------|
-| content script 有沒有注入、訊息有沒有往返、service worker 的行為、哪一版程式在跑 | 以 `--load-extension` 全新載入一份建置的副本 | `references/loading-and-markers.md` |
+| content script 有沒有注入、訊息有沒有往返、service worker 的行為、哪一版程式在跑、擴充功能頁上按鍵觸發的下載（匯出檔）；專案用 Puppeteer 時也在這裡 | 以 `--load-extension` 全新載入一份建置的副本 | `references/loading-and-markers.md` |
 | popup 與其他擴充功能頁（清單頁、設定頁）在每個狀態長什麼樣、改版前後元素有沒有少、版面有沒有溢出、捲動後的樣子、亮色與暗色模式各長什麼樣 | `file://` 開啟頁面，注入假的 `chrome` 物件切狀態 | `references/popup-state-rendering.md` |
 
 ## 共通規則
@@ -37,7 +37,7 @@ metadata:
 
 - **看不到 `chrome.runtime.reload()` 之後的結果**：以 `--load-extension` 載入的擴充功能，一呼叫 `chrome.runtime.reload()` 就整個消失，service worker 不再出現、content script 不再注入。要驗重新載入之後的行為（例如開發版自動重新載入），只能驗到「觸發了重新載入」，之後的部分在使用者的瀏覽器上驗。
 - **登入狀態與真實網站的 DOM 拿不到**：依賴網站登入或網站 DOM 結構的流程（從真實頁面提取資料），本機測試頁替代不了，在使用者的瀏覽器上驗。
-- **只在 Playwright 附的 Chromium 上做過**：換 Chrome for Testing 或 Chromium 大版本更新時，先重跑 `references/loading-and-markers.md` 的正對照，確認載入方式仍然可用。品牌版 Google Chrome 與 Edge 的新版本不接受 `--load-extension`（Playwright 文件〈Chrome extensions〉寫明這兩者移除了側載參數），不必試。
+- **只在 Playwright 下載的 Chromium（Chrome for Testing）上做過**：用 Playwright 驅動實測過；用 Puppeteer 22.15 指定同一個執行檔（chromium-1217）實測過載入、開擴充功能頁與接住下載。換 Chrome for Testing 或 Chromium 大版本更新時，先重跑 `references/loading-and-markers.md` 的正對照，確認載入方式仍然可用。品牌版 Google Chrome 與 Edge 的新版本不接受 `--load-extension`（Playwright 文件〈Chrome extensions〉寫明這兩者移除了側載參數），不必試。
 
 改動生效時機與開發版自動重新載入在 `chrome-extension-dev-loop` skill。
 

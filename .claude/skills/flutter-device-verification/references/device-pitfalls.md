@@ -40,6 +40,12 @@
 - **每圈都截圖的迴圈寫上限**：連拍用 `for i in $(seq <N>)`，N 乘上每張截圖的大小要小於可用空間的一半，不寫沒有結束條件的迴圈。條件成立才截一張的輪詢只受次數上限管，不受這個限制。
 - **同時跑幾套整套測試由可用空間決定**：每一套各自編譯一份建置產物。沒有量過一套的增量時，同時只跑一套。
 - **建置之前看一次可用空間**：`df -h <APP 專案根目錄>`，跟這個專案一次建置用掉的量比（profile 版增量建置約 1 GB，見 `profile-measurement.md`〈跑之前：手機與主機的狀態〉的主機磁碟那一項；整套測試的增量另外量）。
+- **要清出空間時，列出可以重建的大項與各自的檢查，給使用者選**：`~/.gradle/caches/` 與 `<APP 專案根目錄>/build/` 清掉之後要整個重建，先問使用者能不能刪。其他可以重建或重新下載的大項（實測 macOS 主機）各有一項刪之前的檢查，檢查不通過的那一項不列為可刪，寫出原因：
+  - `~/.dartServer/.analysis-driver`（Dart 分析伺服器的快取，刪掉之後編輯器開專案時重新分析）：跑 `pgrep -fl '[d]art.*language-server|[a]nalysis_server'`，有輸出代表編輯器的 Dart 分析程序正在用它，請使用者關掉編輯器、再跑一次沒有輸出才列為可刪。這條 pattern 的正對照：編輯器開著 Dart 專案時跑一次，要列得出那個程序。
+  - Android SDK 的 `ndk/<版本>/` 裡沒用到的版本：`ls <Android SDK>/ndk/` 列出裝了哪些版本；對主機上每一份 Flutter SDK（PATH 上的 `flutter` 所在的 SDK，以及 `~/fvm/versions/` 這類版本管理工具底下的每一份）跑 `grep -n 'val ndkVersion' <Flutter SDK>/packages/flutter_tools/gradle/src/main/kotlin/FlutterExtension.kt` 讀出它預設的版本（檔案不存在的舊版 SDK，這一項判不出來，不刪）；再對這台主機上的 Android 專案跑 `grep -rn ndkVersion <專案>/android --include='build.gradle*'`，確認沒有專案寫死別的版本（同一條指令先對一個已知寫了 `ndkVersion` 的檔跑一次當正對照）。兩邊都沒用到的版本才列為可刪；判錯的代價是之後建置時重新下載那一版。
+  - `~/.gradle/.tmp/`（下載到一半留下的暫存檔）：Gradle daemon 可能正在寫，只列一天以前的檔：`find ~/.gradle/.tmp -mindepth 1 -maxdepth 1 -mmin +1440 > <暫存目錄>/gradle-tmp-old.txt`（`-mmin +1440` 是超過 24 小時；`-mtime +1` 在 macOS 是超過 24 小時、在 Linux 是至少 48 小時，所以不用它）。清單給使用者看過，刪的時候用清單上的字面路徑，不重跑 `find` 的條件：兩次執行之間剛滿一天的檔，使用者沒看過。
+
+  各項的大小用 `du -sh` 量給使用者看，使用者選定的才刪。
 - **刪檔之後等一下再看**：刪掉的檔佔的空間不一定立刻出現在可用空間裡（macOS 主機上遇過一次約 1 GB 過了約 20 秒才出現；有本機快照時可能一直不回來）。等 60 秒之後連續兩次（隔 20 秒）相同才採用，不要因為第一次的值不夠就再刪別的檔。
 
 ## 設備設定的還原

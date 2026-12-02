@@ -1,6 +1,6 @@
 # 使用者資料的備份、還原，以及在真實資料上的驗證
 
-> **何時讀**：Android 實機上已經裝著這個 APP（裡面可能是使用者的資料），而這次的工作可能刪掉或改掉那些資料時。適用的情境包括：以 profile mode 跑 `flutter drive` 量效能（跑完會解除安裝 APP，見 `profile-measurement.md`）；驗相機掃描（使用者可能按寫入鍵，見 `camera-scanning.md`）；這次的建置會遷移資料庫、或要在設備上跑大量寫入的測試（〈會遷移資料庫或大量寫入的建置與測試之前〉）；改版會重建或遷移資料庫、而 APP 有匯出與匯入功能（〈改版會重建或遷移資料庫時，用使用者的真實資料做往返驗證〉）；使用者要求在他自己的資料上測會寫入的功能，或 agent 要按提示列上的「復原」（〈在使用者的真實資料上測會寫入的功能〉）。
+> **何時讀**：Android 實機上已經裝著這個 APP（裡面可能是使用者的資料），而這次的工作可能刪掉或改掉那些資料時。適用的情境包括：以 profile mode 跑 `flutter drive` 量效能（跑完會解除安裝 APP，見 `profile-measurement.md`）；驗相機掃描（使用者可能按寫入鍵，見 `camera-scanning.md`）；這次的建置會遷移資料庫、或要在設備上跑大量寫入的測試（〈會遷移資料庫或大量寫入的建置與測試之前〉）；改版會重建或遷移資料庫、而 APP 有匯出與匯入功能（〈改版會重建或遷移資料庫時，用使用者的真實資料做往返驗證〉）；使用者要求在他自己的資料上測會寫入的功能，或 agent 要按提示列上的「復原」（〈在使用者的真實資料上測會寫入的功能〉）；要在裝著使用者 APP 的手機上跑測試，另外裝一個套件名稱的測試版（〈另外裝一個套件名稱的測試版，不動使用者的 APP〉）。
 >
 > 〈開始之前：設備與變數〉〈判斷要不要備份〉〈備份使用者的資料〉〈清掉 APP 的資料〉〈還原使用者的資料〉是每一種情境共用的步驟；用到它們的那一節寫出要做哪幾步、另外多做什麼。
 >
@@ -27,7 +27,7 @@ EOF
 
 **還原集**指〈還原使用者的資料〉放回與比對時用的那一組檔：電腦上的目錄、它的雜湊檔、權限檔、內容清單，以及手機上的還原檔目錄。預設是 `backup/`、`backup.sha256`、`backup-perms.txt`、`content-list.txt` 與 `/data/local/tmp/<applicationId>-measure/`；改用 `backup-2/`、`baseline-<n>/` 或 `before-reinstall/` 時，事件紀錄寫一行「還原集：」加上這五項，〈還原使用者的資料〉照最後一行還原集做，沒有這一行時用預設的那一組。
 
-**手機的事件紀錄**：`<量測目錄>/device-events.txt` 在做完〈備份使用者的資料〉時建立，第一行寫備份完成的時間，以及備份之前這個 session 有沒有在這支手機上裝過建置。之後這個 session 對這支手機做下列任何一件事，當場追加一行（時間與動作）：裝上任何建置（裝回使用者原本的版本記成「裝回原版」）（`flutter run`、`flutter install`、`flutter drive`、`flutter test integration_test`、`adb install`）、log 印出 `Uninstalling old version` 或發現 APP 被解除安裝、做〈清掉 APP 的資料〉的第二次執行、做〈還原使用者的資料〉的「把還原檔放回去」、改用另一份還原集。〈清掉 APP 的資料〉的第一次執行與〈還原使用者的資料〉的「裝回使用者原本的版本」讀這份檔判斷，不靠對話裡的記憶：context 被壓縮之後對話裡的動作讀不到，判錯的那一邊是刪掉使用者的資料或把這次裝的版本留在手機上。檔案不存在、是空的、或讀不出判斷要的事件時，照那兩處寫的保守的一邊做（第一次執行照樣比對雜湊，「裝回」照樣裝回）。
+**手機的事件紀錄**：`<量測目錄>/device-events.txt` 在做完〈備份使用者的資料〉時建立，第一行寫備份完成的時間，以及備份之前這個 session 有沒有在這支手機上裝過建置。之後這個 session 對這支手機做下列任何一件事，當場追加一行（時間與動作）：裝上任何建置（裝回使用者原本的版本記成「裝回原版」；裝的是〈另外裝一個套件名稱的測試版，不動使用者的 APP〉的測試版時，寫出它的套件名稱）（`flutter run`、`flutter install`、`flutter drive`、`flutter test integration_test`、`adb install`）、log 印出 `Uninstalling old version` 或發現 APP 被解除安裝、做〈清掉 APP 的資料〉的第二次執行、做〈還原使用者的資料〉的「把還原檔放回去」、改用另一份還原集。〈清掉 APP 的資料〉的第一次執行與〈還原使用者的資料〉的「裝回使用者原本的版本」讀這份檔判斷，不靠對話裡的記憶：context 被壓縮之後對話裡的動作讀不到，判錯的那一邊是刪掉使用者的資料或把這次裝的版本留在手機上。檔案不存在、是空的、或讀不出判斷要的事件時，照那兩處寫的保守的一邊做（第一次執行照樣比對雜湊，「裝回」照樣裝回）。
 
 `adb shell` 把後面的引數用空白串起來交給手機的 sh 再解析一次，本機 shell 先吃掉的引號與跳脫到了手機上就不見了。所以含引號、括號或萬用字元的遠端指令，整串用雙引號包起來交給 `adb shell`，裡面的引號與跳脫照手機端要看到的樣子寫（本檔的指令都這樣寫）。
 
@@ -111,7 +111,7 @@ source <暫存目錄>/measure/env.sh
 
 要做下面哪幾步，由用到這一節的那一節指定。各步寫的 `backup/`、`backup.sha256`、`backup-perms.txt`、`content-list.txt` 與 `/data/local/tmp/"$APP_ID"-measure/`，指的是目前的還原集（〈開始之前：設備與變數〉）：事件紀錄最後一行還原集換成別的目錄時，照那一組做，否則放回的是第一份備份，抹掉使用者選擇保留的資料。開始之前先跑 `"${ADB:-adb}" devices`，確認 `$ANDROID_SERIAL` 的狀態仍是 `device`。手機不在時（被拔掉、沒電），下面每一條都會回 `device not found`，`exec-out … >` 還會把錯誤訊息寫進檔案：等使用者接回再做；接不回來時，把還沒還原的項目（資料、`/data/local/tmp/` 裡的副本、手機上這次裝的版本；量效能時另有螢幕常亮的設定）與要跑的指令寫進給使用者的最後一則總結。
 
-1. **裝回使用者原本的版本**：這個 session 在這支手機上裝過任何建置（`flutter run`、`flutter install`、`flutter drive`、`flutter test integration_test`、`adb install`），或 APP 已經被解除安裝時，一律裝回；兩者都沒有時跳過，回報寫出跳過的依據。判斷讀 `device-events.txt`：最後一筆裝建置的事件是「裝回原版」、之後沒有再裝其他建置時跳過；紀錄不存在或讀不出時照裝回做。裝回可能先解除安裝 APP，手機上的資料跟著刪掉：照本節依序做下一步「把還原檔放回去」時不必另外處理；只裝回、不放回備份時（使用者選了不還原資料，或要保留備份之後寫進去的資料），裝回之前先重跑 `run-as … find` 列出手機上現在的全部檔案，存成 `before-reinstall/app-files.txt` 與 `db-files.txt`（驗證期間新建的檔，例如新書的封面圖，只在這份清單裡；照舊清單拉會漏掉它，裝回時被刪，比對照樣相同），再照〈備份使用者的資料〉「停掉 APP，逐檔拉回並和手機上的原檔比對」的拉法把這些檔拉到 `<量測目錄>/before-reinstall/`（附屬檔照〈備份使用者的資料〉開頭的改名規則寫成 `before-reinstall.sha256`、`device-before-reinstall.sha256`、`before-reinstall-perms.txt`，內容清單寫成 `content-list-before-reinstall.txt`），事件紀錄寫一行還原集，推到手機上的 `/data/local/tmp/"$APP_ID"-measure/before-reinstall/`（放在還原檔目錄底下，「清掉手機上的副本」列出時一起列到），裝回之後照「把還原檔放回去」從那裡放回、權限照 `before-reinstall-perms.txt` 改回，再照「逐行比對內容」跟這一份的雜湊與內容清單比；舊版 APP 讀不讀得了這份資料（資料庫被遷移過時），先問使用者。不拿 `dumpsys package` 的版本號判斷：debug 版、量測版與使用者原本的版本可能是同一組 `versionName` 與 `versionCode`，判成相同而跳過時，使用者手機上留著這次裝的版本。APP 被解除安裝時要裝；APP 還在時，手機上留著的是這次裝的版本：`flutter drive` 裝的量測版（Dart 入口是量測檔、profile 版，使用者打開它跑的是量測本身（推論）），或 `flutter run`、`flutter install` 裝的 debug 版。照 `app-version.txt` 建出同一版：用 `git worktree add <暫存目錄>/orig <commit>` 另建一份工作樹再建置，不在使用者的工作樹裡切 commit（切過去會帶著使用者沒提交的改動，或被擋下）。debug 版是在那份工作樹裡 `flutter build apk --debug` 再 `flutter install --debug -d "$ANDROID_SERIAL"`（只安裝、不啟動；這兩條沒有在本檔的配置實測，`flutter install` 可能先解除安裝舊版，所以重裝排在放回資料之前）。用 `adb shell pm path "$APP_ID"` 確認裝上了（`pm list packages | grep` 是部分比對，會命中名字相近的其他套件）。重裝之後先不要開 APP，做完下一步再開：APP 一開就會建一個新的空資料庫。回報裡寫出實際裝回的是哪一版。
+1. **裝回使用者原本的版本**：這個 session 在這支手機上對 `$APP_ID` 裝過任何建置（`flutter run`、`flutter install`、`flutter drive`、`flutter test integration_test`、`adb install`；另一個套件名稱的測試版不算），或 APP 已經被解除安裝時，一律裝回；兩者都沒有時跳過，回報寫出跳過的依據。判斷讀 `device-events.txt`：最後一筆裝建置的事件是「裝回原版」、之後沒有再裝其他建置時跳過；紀錄不存在或讀不出時照裝回做。裝回可能先解除安裝 APP，手機上的資料跟著刪掉：照本節依序做下一步「把還原檔放回去」時不必另外處理；只裝回、不放回備份時（使用者選了不還原資料，或要保留備份之後寫進去的資料），裝回之前先重跑 `run-as … find` 列出手機上現在的全部檔案，存成 `before-reinstall/app-files.txt` 與 `db-files.txt`（驗證期間新建的檔，例如新書的封面圖，只在這份清單裡；照舊清單拉會漏掉它，裝回時被刪，比對照樣相同），再照〈備份使用者的資料〉「停掉 APP，逐檔拉回並和手機上的原檔比對」的拉法把這些檔拉到 `<量測目錄>/before-reinstall/`（附屬檔照〈備份使用者的資料〉開頭的改名規則寫成 `before-reinstall.sha256`、`device-before-reinstall.sha256`、`before-reinstall-perms.txt`，內容清單寫成 `content-list-before-reinstall.txt`），事件紀錄寫一行還原集，推到手機上的 `/data/local/tmp/"$APP_ID"-measure/before-reinstall/`（放在還原檔目錄底下，「清掉手機上的副本」列出時一起列到），裝回之後照「把還原檔放回去」從那裡放回、權限照 `before-reinstall-perms.txt` 改回，再照「逐行比對內容」跟這一份的雜湊與內容清單比；舊版 APP 讀不讀得了這份資料（資料庫被遷移過時），先問使用者。不拿 `dumpsys package` 的版本號判斷：debug 版、量測版與使用者原本的版本可能是同一組 `versionName` 與 `versionCode`，判成相同而跳過時，使用者手機上留著這次裝的版本。APP 被解除安裝時要裝；APP 還在時，手機上留著的是這次裝的版本：`flutter drive` 裝的量測版（Dart 入口是量測檔、profile 版，使用者打開它跑的是量測本身（推論）），或 `flutter run`、`flutter install` 裝的 debug 版。照 `app-version.txt` 建出同一版：用 `git worktree add <暫存目錄>/orig <commit>` 另建一份工作樹再建置，不在使用者的工作樹裡切 commit（切過去會帶著使用者沒提交的改動，或被擋下）。debug 版是在那份工作樹裡 `flutter build apk --debug` 再 `flutter install --debug -d "$ANDROID_SERIAL"`（只安裝、不啟動；這兩條沒有在本檔的配置實測，`flutter install` 可能先解除安裝舊版，所以重裝排在放回資料之前）。用 `adb shell pm path "$APP_ID"` 確認裝上了（`pm list packages | grep` 是部分比對，會命中名字相近的其他套件）。重裝之後先不要開 APP，做完下一步再開：APP 一開就會建一個新的空資料庫。回報裡寫出實際裝回的是哪一版。
 2. **把還原檔放回去**：先 `adb shell am force-stop "$APP_ID"`。一次執行列出 `$APP_DIR` 底下現有的全部檔案，跟 `app-files.txt` 比對；下一次執行，用列出的絕對路徑刪掉兩種檔：資料庫目錄裡檔名以主檔名開頭、卻不在 `db-files.txt` 裡的檔（量測或測試留下的 `-wal`、`-shm`、`-journal`，SQLite 會把它們當成這個資料庫的 WAL 或待回滾的 journal 讀進去），以及這次新建、不在 `app-files.txt` 裡的檔（列給使用者看過再刪）。目錄不存在時沒有檔案要刪，跳過。再用 `adb shell "run-as $APP_ID mkdir -p <資料目錄>"`，把 `/data/local/tmp/"$APP_ID"-measure/` 的還原檔照相對路徑 `cp` 回 `$APP_DIR`，權限照 `backup-perms.txt` 改回（實測的 APP 是目錄 `771`、資料庫檔 `600`，只是那支 APP 的值）。
 3. **逐行比對內容**：把還原後的資料拉回電腦，存到 `backup/` 以外的目錄（`adb exec-out run-as "$APP_ID" cat "$APP_DIR/<相對路徑>" > <量測目錄>/restored/<相對路徑>`，備份集的每個檔各跑一次；寫進 `backup/` 會用可能有問題的還原結果蓋掉唯一一份好的備份）。APP 還沒開過，所以 `restored/` 的雜湊要逐檔等於 `backup.sha256`；再複製一份，用 `sqlite3 -readonly` 對副本跑 `content-queries.sql`，跟 `content-list.txt` 逐行比對。兩項都相同才算還原完成，在給使用者的回報裡寫出比對結果。不同時，先確認 `backup/` 的雜湊仍然等於 `backup.sha256`，從 `backup/` 重新 `adb push` 到 `/data/local/tmp/"$APP_ID"-measure/`，重做「把還原檔放回去」，再比對一次；仍然不同就停下來，請使用者先不要打開 APP，把不同的檔與兩份清單的 diff 給使用者。
 4. **清掉手機上的副本**：一次執行列出 `/data/local/tmp/"$APP_ID"-measure/` 裡的檔（使用者資料的還原檔、合成資料、匯入檔），問過使用者之後，下一次執行用列出的字面路徑刪。這些檔留在手機上，任何能用 adb 的人都讀得到使用者的資料。
@@ -189,3 +189,68 @@ source <暫存目錄>/measure/env.sh
 
    `<動作鍵的字>` 從 APP 的字串資源取目前語系的那一個（「復原」）。`drive.sh tap` 接受邏輯座標，`adb shell input tap` 接受實體像素，`bounds` 已經是實體像素，不再乘裝置像素比；`read x y <<<` 在 bash 與 zsh 都會把兩個數字分開（zsh 不切變數，見 `device-pitfalls.md`〈症狀與處置〉）。時間成本：`drive.sh tap` 先送喚醒鍵、啟動一次 `dart` 求值，再等 `$WAIT`（預設 0.8 秒）；`uiautomator dump` 本身要幾秒（沒有逐次計時）。這幾段加總要小於提示列的停留時間，所以中間不加任何等待或截圖；加總是否來得及，先拿一次不寫入的點按，對同一段指令用 `time { …; }` 計時一次再用；計時超過停留時間時，這一項不由 agent 按「復原」，請使用者在手機上按，或改測 APP 裡的反向操作。印出 `tap` 那一行之後截一張圖，確認提示列消失、畫面回到寫入前，再照「每項做完拉一份跟基準比對」比對；印出「dump 裡沒有」或沒有印出 `tap` 時（提示列已經消失、字不對、dump 失敗），不再補按，照「復原失敗或要撤銷時從基準還原」還原。`/data/local/tmp/<applicationId>-ui.xml` 含畫面上的文字（使用者的資料），在「收尾」那一步列出。
 5. **收尾**：最後一項比對相同之後，照〈會遷移資料庫或大量寫入的建置與測試之前〉的「收尾」做：列出 `/data/local/tmp/<applicationId>-measure/`（含另拉的基準子目錄）與 `/data/local/tmp/<applicationId>-ui.xml`，問過再用字面路徑刪（沒得到回答時，路徑與刪除指令寫進給使用者的最後一則總結）；問使用者要不要裝回 `app-version.txt` 那一版；受測的建置遷移過資料庫時，另問要不要從基準還原成遷移前的資料。
+
+## 另外裝一個套件名稱的測試版，不動使用者的 APP
+
+要在裝著使用者 APP 的手機上跑會寫入資料、或結束時會解除安裝 APP 的測試（`integration_test`），又不想動到使用者的資料時，把測試建成另一個套件名稱（applicationId）的 APP，這一節叫它**測試版**。兩個 APP 各有自己的私有資料目錄（`/data/user/0/<套件名稱>/`）；公開儲存空間（例如 `Download/`）裡的檔，以及 APP 連到的雲端後端，兩個 APP 都讀寫得到，這一節不涵蓋。
+
+本節用兩個名稱：`$APP_ID` 是使用者 APP 的套件名稱（〈開始之前：設備與變數〉的 `env.sh`）；**測試版的套件名稱**是「建置並確認套件名稱」那一步 `aapt2` 印出的字面值，之後每一步都照抄那個字面值，不自己拼。
+
+**測試版只用 `flutter build apk` 建置，安裝、啟動、停止與解除安裝都用 adb 指令、寫測試版的套件名稱。** flutter 工具的其他指令可能停止、覆蓋或解除安裝使用者的 APP（依 Flutter 3.41.3 的 flutter_tools 原始碼，路徑相對於 `packages/flutter_tools/lib/src/`）：
+
+- `flutter drive`：沒有帶 `--use-application-binary` 時，在建置之前就決定套件名稱。`build/app/outputs/flutter-apk/app-<模式>.apk`（有 flavor 時是 `app-<flavor>-<模式>.apk`）已經存在時讀這個舊 APK 的套件名稱，不存在時讀 `AndroidManifest.xml` 的 `package` 或 `build.gradle` 的 `namespace`（`android/application_package.dart`）；測試結束時，flutter 工具用這個名稱停止並解除安裝 APP（`drive/drive_service.dart` 的 `stop`；帶 `--keep-app-running` 時不呼叫 `stop`）。實測（Samsung SM-S9010、Android 16）：`build/` 裡留著上一次不帶 `-P` 建的 APK 時，跑 `flutter drive -P e2e=true`，裝上並跑完的是測試版，結束時手機的 log 記下 `cmd package 'uninstall' '<$APP_ID 的值>'`，使用者的 APP 連同資料被解除安裝。帶 `--use-application-binary <APK>` 時名稱取自那個 APK、不建置（`flutter_application_package.dart`），交給它測試版的 APK 時結束時解除安裝的是測試版；這條沒有實測，本節不用。
+- `flutter test integration_test`：不接受 `-P`，只建得出 `$APP_ID` 的建置；在設備上跑時用同一套方式決定套件名稱，結束時同樣停止並解除安裝（`test/integration_test_device.dart`；看原始碼，沒有實測）。`build/` 裡是 `$APP_ID` 的 APK 或沒有 APK 時，被解除安裝的是使用者的 APP。
+- `flutter run`：結束時不解除安裝。安裝與安裝失敗時的解除安裝重裝，對準建置之後從新 APK 重讀的名稱（`android/android_device.dart` 的 `startApp`），所以帶 `-P e2e=true` 時動到的是測試版；結束時停止 APP 用的是建置前決定的名稱（`resident_runner.dart`），`build/` 裡是 `$APP_ID` 的 APK、或沒有 APK 而名稱取自 manifest 時，被 force-stop 的是使用者的 APP（資料還在）。看原始碼，沒有實測。
+- `flutter install`：不建置，不讀 `-P`，依模式（預設 release，`--debug` 時 debug）取 `build/` 裡對應的 APK，沒有這個檔時取 manifest 或 `namespace` 的名稱；手機上已經有這個名稱的 APP 時先解除安裝它再安裝，APK 不存在時解除安裝之後安裝失敗（`commands/install.dart`、`runner/flutter_command.dart` 的 `addBuildModeFlags`、`android/android_device.dart` 的 `_installApp`）。對應模式的 APK 是 `$APP_ID` 的建置或不存在時（跑完本節的流程之後通常沒有 `app-release.apk`），使用者的 APP 連同資料被解除安裝。看原始碼，沒有實測。
+- 不帶 `-P` 的 `flutter run`：覆蓋安裝失敗時不看原因，接著解除安裝使用者的 APP 再重裝（`android/android_device.dart` 的 `installApp`；看原始碼，沒有實測）。手機上那一份是另一把金鑰簽的（商店版、設定了正式簽章的 release 版、別台主機建的 debug 版），或它的 versionCode 比這次建的高（安裝沒有帶允許降版的選項），覆蓋安裝都會失敗。
+
+1. **改建置設定（先問使用者）**：在使用者專案的 `android/app/build.gradle`（或 `build.gradle.kts`）的 `defaultConfig` 裡加下面這一段，帶 gradle 屬性時才加後綴，平常的建置不受影響。改之前先問使用者，收尾時再問要不要還原。屬性名 `e2e` 與後綴 `.e2e` 是自取的，改名時後面指令裡的 `-P e2e=true` 一起改。專案用了依套件名稱註冊的設定（例如 `google-services.json`）時，加了後綴的建置可能失敗，停下來問使用者。
+
+   ```groovy
+   if (project.hasProperty("e2e")) {
+       applicationIdSuffix = ".e2e"   // build.gradle.kts 的寫法相同
+   }
+   ```
+
+2. **備份並記下使用者 APP 的安裝狀態（必做）**：照〈開始之前：設備與變數〉建好 `env.sh`，照〈判斷要不要備份〉與〈備份使用者的資料〉備份，再記下安裝狀態：
+
+   ```bash
+   source <暫存目錄>/measure/env.sh
+   adb shell "dumpsys package ${APP_ID:?} | grep -E 'firstInstallTime|lastUpdateTime|versionCode'" > <量測目錄>/user-app-before.txt
+   grep -c firstInstallTime= <量測目錄>/user-app-before.txt
+   ```
+
+   最後一行印出 0 時，使用者的 APP 沒裝或 `$APP_ID` 錯了，修好再跑。備份不能省：上面列的 `flutter drive`、`flutter test integration_test`、`flutter install` 只要有一條在這支手機上被執行，使用者的 APP 就可能被解除安裝，那時備份是唯一的退路。`run-as` 讀不到使用者的資料時（裝的是商店版或 release 版），照〈備份使用者的資料〉的「記下使用者原本裝的版本」停下來問使用者，不往下做。
+
+3. **建置並確認套件名稱**：
+
+   ```bash
+   cd <APP 專案根目錄> && flutter build apk --debug -P e2e=true --target=integration_test/<測試檔>.dart
+   <Android SDK>/build-tools/<版本>/aapt2 dump packagename build/app/outputs/flutter-apk/app-debug.apk
+   <Android SDK>/build-tools/<版本>/aapt2 dump badging build/app/outputs/flutter-apk/app-debug.apk | grep launchable-activity
+   ```
+
+   `<測試檔>` 是要跑的 integration test，`<Android SDK>` 是 SDK 的目錄（macOS 預設 `~/Library/Android/sdk`），`<版本>` 取 `build-tools/` 底下任一個有 `aapt2` 的版本。`flutter build` 只在主機上建置、不連設備，不帶 `-d`。第二行印出的套件名稱跟 `$APP_ID` 不同、而且含 `.e2e`，才往下做；跟 `$APP_ID` 相同代表 `-P` 沒有套用，不安裝這個 APK。buildType 或 flavor 也帶後綴時，印出來的名稱會多一段（例如 `.e2e.debug`），之後照印出的字面值用；專案有 flavor 時建置另外帶 `--flavor <名稱>`，APK 的檔名是 `app-<名稱>-debug.apk`。第三行的 `name='…'` 是啟動用的 activity。
+
+4. **安裝與啟動只對測試版下指令**：
+
+   ```bash
+   adb install -r -t <APK 的絕對路徑>                        # 上一步用 aapt2 查過的那一個檔
+   adb reverse tcp:<port> tcp:<port>                          # 測試要把結果送回主機時
+   adb shell am start -n <測試版的套件名稱>/<launchable-activity 的 name>
+   ```
+
+   這一次安裝照〈開始之前：設備與變數〉的事件紀錄記一行，寫出測試版的套件名稱；〈還原使用者的資料〉判斷「裝過建置」時，只算對 `$APP_ID` 的安裝。`am start` 之後，integration test 的 `main` 直接開始跑測試（實測），不需要 `flutter drive`；`flutter drive` 收結果用的 `reportData` 這時沒有人收，測試的結果由測試自己送出。實測的做法：主機上開一個 HTTP 服務，`<port>` 取主機上沒被佔用的埠，建置時用 `--dart-define=<變數名>=<port>` 傳給測試，`adb reverse` 之後測試連 `127.0.0.1:<port>` 送結果。主機收到測試的最後一筆結果才算跑完；主機在自己設定的時限內沒收到下一筆（時限依測試每一步要花的時間定，寫在腳本裡），或 `adb shell pidof <測試版的套件名稱>` 沒有輸出（測試的程序已經結束），算失敗，讀 `adb logcat -d` 找原因。
+
+5. **收尾與核對**：
+
+   ```bash
+   adb uninstall <測試版的套件名稱>
+   adb reverse --remove tcp:<port>
+   adb shell "dumpsys package ${APP_ID:?} | grep -E 'firstInstallTime|lastUpdateTime|versionCode'" > <量測目錄>/user-app-after.txt
+   diff <量測目錄>/user-app-before.txt <量測目錄>/user-app-after.txt && adb shell pm path "${APP_ID:?}"
+   ```
+
+   `diff` 沒有輸出、`pm path` 印出路徑，才算使用者的 APP 沒被動到。`diff` 有輸出或 `pm path` 沒有輸出時，使用者的 APP 被重裝或解除安裝了，照〈還原使用者的資料〉還原，並寫進給使用者的總結。「建置並確認套件名稱」那一步的 APK 這時是測試版，它改變的是下一次讀它的 flutter 指令對準哪個套件：`flutter install --debug` 裝上的是測試版；不帶 `-P` 的 `flutter drive` 與 `flutter test integration_test` 把 `$APP_ID` 的建置覆蓋安裝在使用者的 APP 上（覆蓋成功時資料還在；簽章或版本不合時先解除安裝再重裝），結束時解除安裝的是測試版。刪掉這個 APK 或重建成 `$APP_ID` 的建置之後，這兩個指令結束時解除安裝的就是使用者的 APP；帶 `-P` 時只有 `build/` 裡剛好是測試版 APK 才對準測試版，而指令不檢查那一份是誰留下的。所以處理這個 APK 保不住使用者的 APP，保住它的是這支手機上不跑沒有帶 `--use-application-binary` 的 `flutter drive`、`flutter test integration_test`（它沒有這個選項）與 `flutter install`（給使用者的總結寫出這一條）。收尾時跑一次不帶 `-P` 的 `flutter build apk --debug`（APP 平常帶 flavor 或建置設定檔時照帶），讓 `build/` 裡回到這個專案平常的建置；不刪檔：有 flavor 時 flutter 工具讀的檔名不同，照固定檔名刪會刪錯檔。「改建置設定」那一步的改動，問使用者要不要還原。
+
+寫成腳本時，會改變設備上的套件或畫面的 adb 指令（`install`、`uninstall`、`am start`、`am force-stop`、`pm clear`，以及依座標的點按）集中在同一個函式。函式自己持有 `$APP_ID` 與預期的後綴，只接受以 `$APP_ID.e2e` 開頭、而且不等於 `$APP_ID` 的名稱，其他名稱一律中止腳本（例如 `case "$1" in "${APP_ID:?}") echo "拒絕：$1"; return 1;; "${APP_ID:?}".e2e|"${APP_ID:?}".e2e.*) ;; *) echo "拒絕：$1"; return 1;; esac`）；判斷的依據不取自 `aapt2` 印出的名稱，因為 `-P` 沒套用時那個名稱就是 `$APP_ID`。依座標點按之前，先確認前景是測試版：測試版閃退回到桌面之後，座標點按會落在使用者的 APP 或其他 APP 上。`adb shell dumpsys window | grep mCurrentFocus` 印出 `mCurrentFocus=Window{<雜湊> u0 <套件名稱>/<activity 類別名>}`。activity 類別名帶著 `$APP_ID` 的前綴，拿 `$APP_ID` 做子字串比對時兩個 APP 在前景都會命中；拿測試版名稱做子字串比對時，以它開頭的其他套件（另一個 `.e2e.debug` 建置）也會通過。所以用 `sed -n 's/.*Window{[^ ]* [^ ]* \([^/]*\)\/.*/\1/p'` 取出 `/` 前面那一段，跟測試版的套件名稱完整比對。多螢幕的手機可能印出好幾組（沒有實測），取出的不是剛好一行時中止，不點按。腳本裡的 `flutter` 指令只有 `build`。分散寫的話，改腳本的人可能在別處加一條 `flutter drive`，或對 `$APP_ID` 下指令，審查的人要逐行找才看得到。
