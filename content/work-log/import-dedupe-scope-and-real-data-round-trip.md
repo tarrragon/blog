@@ -17,7 +17,7 @@ tags: ["import", "deduplication", "backup", "restore", "round-trip", "testing", 
 - 修法，以及匯入中途停止再繼續（續做，resume）時怎麼沿用只比 id 的規則。
 - 往返驗證的做法：動手之前的備份、新版資料庫逐表比對、新舊匯出檔逐本比對，以及怎麼先分出差異發生在匯出還是匯入，再把它分成寫法不同、值被新版改寫、匯出格式不含、匯入遺失、新版多出來與兩張表寫得不一致。
 
-文末把這些整理成判斷標準。讀者已經會用 id、ISBN、書名作者做重複比對；這篇不談 Flutter 與 SQLite 的 API，以及這個 APP 的其他功能。大量匯入的寫入耗時在 [Flutter drift 匯入大量書籍時的寫入耗時排查：手機上 SQLite 在背景 isolate 的逐條往返、一次送出的語句記錄器，以及依提交時間調整批次大小](/work-log/flutter-drift-batch-write-isolate-round-trip/)。手機上資料庫的備份與還原步驟在 [Flutter 實機效能量測的排查：integration_test 的打字、無障礙樹、頁面監聽與背景等待，以及 flutter drive 解除安裝 APP 時的資料保全](/work-log/flutter-integration-test-profile-measurement-pitfalls/) 的〈`flutter drive` 結束時解除安裝 APP〉；同一次改版裡，APP 內建的圖書分類樹對照權威來源的核對在 [內建參考資料的核對：圖書分類樹的類名逐項對照官方類表，以及已經用過的類號怎麼升級](/work-log/builtin-reference-data-verified-against-authority/)。
+文末把這些整理成判斷標準。讀者已經會用 id、ISBN、書名作者做重複比對；這篇不談 Flutter 與 SQLite 的 API，以及這個 APP 的其他功能。大量匯入的寫入耗時在 [Flutter drift 匯入大量書籍時的寫入耗時排查：手機上 SQLite 在背景 isolate 的逐條往返、一次送出的語句記錄器，以及依提交時間調整批次大小](/work-log/flutter-drift-batch-write-isolate-round-trip/)。手機上資料庫的備份與還原步驟在 [Flutter 實機效能量測的排查：integration_test 的打字、無障礙樹、頁面監聽與背景等待，以及 flutter drive 解除安裝 APP 時的資料保全](/work-log/flutter-integration-test-profile-measurement-pitfalls/) 的〈`flutter drive` 結束時解除安裝 APP〉；同一次改版裡，APP 內建的圖書分類樹對照權威來源的核對在 [內建代碼表的核對：圖書分類樹的類名逐項對照官方類表，以及已經用過的類號怎麼升級](/work-log/builtin-reference-data-verified-against-authority/)。
 
 ## 匯入時重複判定的兩種比對對象：書庫原本的書與同一個檔案裡的其他紀錄
 
@@ -82,7 +82,7 @@ tags: ["import", "deduplication", "backup", "restore", "round-trip", "testing", 
 
 逐表比對看的是寫進資料庫的內容；匯出檔還帶著資料庫比對範圍以外的欄位（原樣保存欄位、時間的寫法），所以再用新版把書庫匯出成 JSON，拿它跟舊版的匯出檔逐本比對。寫法不同而值相同的差異在匯出檔裡書的時間欄位（舊版不帶時區，新版是 UTC、以 `Z` 結尾，換算到同一個時區之後是同一個時刻）與空的原樣保存欄位（pass-through：APP 不解讀、原樣存下再原樣匯出的資料；舊版寫 `{}`，新版不寫這個欄位）。這兩種差異在比對之前先正規化成同一種寫法，比的是值。值不同的只有那 2 本書的主要標籤：舊版的匯出檔裡，它們有兩個自訂標籤都標成主要標籤，新版的匯出檔裡只剩一個。
 
-往返驗證只涵蓋匯入時會寫進資料庫的資料。APP 內建的參考資料（圖書分類樹）也寫在匯出檔裡，而匯入時整段不寫入，新版用自己內建的那一份，所以分類樹本身（節點與類名）不在往返的路徑上；書歸在哪個類號則記在書與標籤的關聯裡，匯入時會寫入，在上面逐表比對的範圍內。逐表比對確認的是類號相同；新版改了某個類號的類名時，類號相同的書，意思可能已經不同，這屬於分類樹升級時的取捨，比對結果看不出來。分類樹跟權威來源的核對在 [內建參考資料的核對：圖書分類樹的類名逐項對照官方類表，以及已經用過的類號怎麼升級](/work-log/builtin-reference-data-verified-against-authority/)。
+往返驗證只涵蓋匯入時會寫進資料庫的資料。APP 內建的代碼表（圖書分類樹）也寫在匯出檔裡，而匯入時整段不寫入，新版用自己內建的那一份，所以分類樹本身（節點與類名）不在往返的路徑上；書歸在哪個類號則記在書與標籤的關聯裡，匯入時會寫入，在上面逐表比對的範圍內。逐表比對確認的是類號相同；新版改了某個類號的類名時，類號相同的書，意思可能已經不同，這屬於分類樹升級時的取捨，比對結果看不出來。分類樹跟權威來源的核對在 [內建代碼表的核對：圖書分類樹的類名逐項對照官方類表，以及已經用過的類號怎麼升級](/work-log/builtin-reference-data-verified-against-authority/)。
 
 ## 往返比對的差異分類：寫法不同、值被新版改寫、匯出格式不含、匯入遺失、新版多出來與兩張表寫得不一致
 

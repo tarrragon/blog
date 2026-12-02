@@ -6,7 +6,7 @@ tags: ["skill", "writing", "methodology"]
 name: wrap-decision
 license: MIT
 metadata:
-  version: 2.21.0
+  version: 2.22.0
   category: writing-methodology
 ---
 
@@ -153,7 +153,7 @@ metadata:
 
 ### 清單類答案的來源核對
 
-**LLM 列清單易產生幻覺**（會「補齊」看起來合理的項目）。清單類答案須逐項對 source 核對，禁止整批信任：找權威 source（官方 docs、Context7），每項對照，找不到 → 標記候選幻覺；單項細節比整體清單可信。程式內建、取自外部標準的參考資料（分類表、代碼表、種子資料）也算清單：名稱錯而格式與數量合理，結構測試照樣全過。完整分類、流程與內建資料的核對要求見 `references/source-verification.md`。
+**LLM 列清單易產生幻覺**（會「補齊」看起來合理的項目）。清單類答案須逐項對 source 核對，禁止整批信任：找權威 source（官方 docs、Context7），每項對照，找不到 → 標記候選幻覺；單項細節比整體清單可信。程式內建、由產品以外的一方定義的代碼表（分類表、國家與幣別代碼、同組織其他系統的代碼，常以種子資料寫進資料庫）也算清單：名稱錯而格式與數量合理時，只驗筆數、id 與上下層的測試照樣全過。完整分類、流程與內建資料的核對要求見 `references/source-verification.md`。
 
 ### R.2 事實宣稱驗證（ANA → IMP 派發前強化）
 
@@ -254,7 +254,7 @@ WRAP 每階段之間是切割點，強迫問「是否繼續」：Step 0 完成�
 | `references/claim-quick-wrap.md`    | 任務啟動簡化三問、快速模式壓縮版                                                                                                    |
 | `references/premortem-workflow.md`  | 完整 premortem 五步流程，P 階段高成本決策展開版                                                                                     |
 | `references/pseudo-widen-guard.md`  | 假設層級多元性規格：偽 Widen 判別、三層質疑、PC-063 案例                                                                            |
-| `references/source-verification.md` | 清單答案來源核對規格：幻覺模式分類、逐項核對流程                                                                                    |
+| `references/source-verification.md` | 清單答案來源核對規格：幻覺模式分類、逐項核對流程；內建代碼表的核對、測試與內建進公開散布的程式之前查發布者授權                      |
 
 ---
 
