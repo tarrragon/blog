@@ -12,21 +12,21 @@
 
 使用者拿自己的設備掃時，掃描流程的面板上有寫入資料的鍵（例如掃到 APP 資料裡沒有的條碼時出現的「加入」），使用者可能會按。所以在 SKILL.md「啟動 APP」那一步之前，先判斷設備上有沒有這個 APP 的資料，有就先備份：`flutter run` 之後再停 APP 會斷掉 debug 連線，而 `flutter run` 安裝失敗、設備上又已經裝了這個 APP 時（例如簽章不同），會先解除安裝再裝（flutter_tools `lib/src/android/android_device.dart` 的 `installApp`，log 印 `Uninstalling old version...`），備份晚了，做錯的代價是使用者的資料沒了。
 
-1. **建變數**：照 `profile-measurement.md`〈開始之前：設備與變數〉建它的 `<暫存目錄>/measure/env.sh`（序號從 `adb devices` 讀，`applicationId` 從 APP 的 `android/app/build.gradle` 或 `build.gradle.kts` 讀，含 flavor 的 `applicationIdSuffix`，以及 APP 資料目錄），再 `source` 它。
-2. **判斷要不要備份**：跑 `"${ADB:-adb}" -s "$ANDROID_SERIAL" shell pm path "$APP_ID" > <暫存目錄>/measure/pm-path.txt; echo "exit=$?" >> <暫存目錄>/measure/pm-path.txt`，再把套件名換成 `android`、輸出換成 `<暫存目錄>/measure/pm-path-android.txt` 跑一次當正對照（一定有輸出）。正對照有輸出、`pm-path.txt` 沒有路徑時，設備上沒裝這個 APP，跳過第 3 步；有路徑時，裡面可能是使用者的資料，做第 3 步。執行者自認「這是測試機」不算跳過的理由。
-3. **備份**：照 `profile-measurement.md`〈跑之前：資料保全〉做〈記下使用者原本裝的版本〉（含 `run-as` 檢查；回 `package not debuggable` 時停下來問使用者）到〈在手機上也放一份還原檔〉這五步，後兩步產生的內容清單與手機上的還原檔是還原時要用的。〈清掉 APP 的資料〉與〈放入 APP 要讀的檔案〉不做：掃描驗證不跑 `flutter drive`，也不在使用者的資料上換資料。
+1. **建變數**：照 `user-data-safety.md`〈開始之前：設備與變數〉建 `<暫存目錄>/measure/env.sh`，再 `source` 它。
+2. **判斷要不要備份**：照 `user-data-safety.md`〈判斷要不要備份〉做（含正對照）。判成要備份時做第 3 步。
+3. **備份**：照 `user-data-safety.md`〈備份使用者的資料〉的各步做（含 `run-as` 檢查；回 `package not debuggable` 時停下來問使用者），後兩步產生的內容清單與手機上的還原檔是還原時要用的。同一份檔裡的〈清掉 APP 的資料〉不做：掃描驗證不跑 `flutter drive`，也不在使用者的資料上換資料。
 
-啟動之後，照 SKILL.md 第 1 步等到印出 `ready`，再跑 `grep -c 'Uninstalling old version' <暫存目錄>/flutter.log`，把印出的數字記進交付紀錄。不是 0 時停下來：`flutter run` 已經解除安裝舊版，資料跟著刪了。這次的建置會遷移資料庫時，改照 `device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉的「要還原時」那一項；其餘照 `profile-measurement.md`〈跑完之後：還原〉的〈把還原檔放回去〉與〈逐行比對內容〉放回備份，再跟使用者確認。是 0 時，照 SKILL.md「列出要拍的狀態」那一步截 `count-before.png`，記下資料筆數；這一批只截這一次，後面各節不重截。
+啟動之後，照 SKILL.md 第 1 步等到印出 `ready`，再跑 `grep -c 'Uninstalling old version' <暫存目錄>/flutter.log`，把印出的數字記進交付紀錄。不是 0 時停下來：`flutter run` 已經解除安裝舊版，資料跟著刪了。這次的建置會遷移資料庫時，改照 `user-data-safety.md`〈會遷移資料庫或大量寫入的建置與測試之前〉的「要還原時」那一項；其餘照同一份的〈還原使用者的資料〉的「把還原檔放回去」與「逐行比對內容」放回備份，再跟使用者確認。是 0 時，照 SKILL.md「列出要拍的狀態」那一步截 `count-before.png`，記下資料筆數；這一批只截這一次，後面各節不重截。
 
-agent 每次做會寫入資料的操作（點寫入鍵、`eval` 呼叫會寫入的函式）之前與之後，各跑一次 `wc -l < <暫存目錄>/flutter.log`，兩個行數與操作內容寫進 `<暫存目錄>/write-ops.txt`。收尾時截一次 `count-after.png` 比對；有做第 3 步時，另外照〈跑完之後：還原〉〈逐行比對內容〉的做法拉一份副本跑 `content-queries.sql`，跟 `content-list.txt` 比對，因為計數抓不到修改既有的資料與一增一刪。計數或內容變了時，拿 log 裡寫入紀錄（`add`、`update`、`delete` 這類字樣）的行號對照 `write-ops.txt` 的區間分出是誰寫的；APP 沒有記寫入的 log 時，把差異與 `write-ops.txt` 列給使用者，直接問：
+agent 每次做會寫入資料的操作（點寫入鍵、`eval` 呼叫會寫入的函式）之前與之後，各跑一次 `wc -l < <暫存目錄>/flutter.log`，兩個行數與操作內容寫進 `<暫存目錄>/write-ops.txt`。收尾時截一次 `count-after.png` 比對；有做第 3 步時，另外照 `user-data-safety.md`〈還原使用者的資料〉「逐行比對內容」的做法拉一份副本跑 `content-queries.sql`，跟 `content-list.txt` 比對，因為計數抓不到修改既有的資料與一增一刪。計數或內容變了時，拿 log 裡寫入紀錄（`add`、`update`、`delete` 這類字樣）的行號對照 `write-ops.txt` 的區間分出是誰寫的；APP 沒有記寫入的 log 時，把差異與 `write-ops.txt` 列給使用者，直接問：
 
 - **落在 agent 操作的區間裡**：照 `device-pitfalls.md`〈會寫入資料的點按〉的誤寫處置。
-- **不在任何 agent 操作的區間裡**：使用者在驗證期間自己按的，不照那一條刪，本檔這一條優先。把寫入的時間與對象給使用者，問是不是自己做的、要不要還原；使用者要還原時，照 `profile-measurement.md`〈跑完之後：還原〉用第 3 步的備份做〈把還原檔放回去〉與〈逐行比對內容〉，結果記進交付紀錄。
+- **不在任何 agent 操作的區間裡**：使用者在驗證期間自己按的，不照那一條刪，本檔這一條優先。把寫入的時間與對象給使用者，問是不是自己做的、要不要還原；使用者要還原時，照 `user-data-safety.md`〈還原使用者的資料〉用第 3 步的備份做「把還原檔放回去」與「逐行比對內容」，結果記進交付紀錄。
 
 收尾時，有做第 3 步就做兩件事，問的內容與使用者的回答都記進交付紀錄；問不到時照專案的延後動作處理（寫進給使用者的最後一則總結）：
 
-- 問使用者要不要裝回 `app-version.txt` 記的那一版：手機上留著的是這次 `flutter run` 裝的 debug 版（可能含這次暫加的 log），裝回照〈跑完之後：還原〉的〈裝回使用者原本的版本〉。
-- 不論裝不裝回，都照同一節的〈清掉手機上的副本〉列出 `/data/local/tmp/<applicationId>-measure/` 裡的檔，`ls` 的輸出給使用者看，問過再刪：那些是使用者資料的還原檔，留在手機上，任何能用 adb 的人都讀得到。
+- 問使用者要不要裝回 `app-version.txt` 記的那一版：手機上留著的是這次 `flutter run` 裝的 debug 版（可能含這次暫加的 log），裝回照 `user-data-safety.md`〈還原使用者的資料〉的「裝回使用者原本的版本」。
+- 不論裝不裝回，都照同一節的「清掉手機上的副本」列出 `/data/local/tmp/<applicationId>-measure/` 裡的檔，`ls` 的輸出給使用者看，問過再刪：那些是使用者資料的還原檔，留在手機上，任何能用 adb 的人都讀得到。
 
 ## 分工：使用者對準，agent 看讀取序列
 
@@ -156,7 +156,7 @@ $D shot "$S/<截圖檔名>.png"   # 提示列出現之後截
 
 具名參數（`actionLabel`、`onAction`、`duration`）照那支函式實際的簽名改，參數只填顯示用的字串與空的回呼，不傳使用者的資料。函式回傳 `void` 時 `drive.sh eval` 印 `null`，回傳物件時印 `Instance of '…'`，兩種都代表函式已經執行。APP 沒有獨立的顯示函式、在事件處理裡直接 `ScaffoldMessenger.of(context).showSnackBar(SnackBar(…))` 時，照〈分工〉那一段問使用者要不要抽出成函式，或把那段 `SnackBar(…)` 照抄進 `ScaffoldMessenger.of(ctx).showSnackBar(…)` 求值，交付紀錄寫明是照抄的。
 
-呼叫的是正式的函式，外觀與位置跟寫入之後出現的一樣；`duration` 拉長讓截圖來得及，正式版的時間不同。用這個方法只驗得到畫面，驗不到寫入之後是否會出現這個畫面，所以結果欄照〈交付紀錄怎麼標〉標成「已拍（eval 叫出）」。資料筆數在收尾時照〈開始之前：使用者的資料〉截 `count-after.png` 比對一次。要驗的是實際寫入之後按提示列上的動作（「復原」）時，這個方法不適用，照 `device-pitfalls.md`〈在使用者的真實資料上測會寫入的功能〉：先拉基準，觸發寫入與按動作鍵寫在同一次 shell 呼叫，鍵的位置用 `uiautomator dump` 讀。
+呼叫的是正式的函式，外觀與位置跟寫入之後出現的一樣；`duration` 拉長讓截圖來得及，正式版的時間不同。用這個方法只驗得到畫面，驗不到寫入之後是否會出現這個畫面，所以結果欄照〈交付紀錄怎麼標〉標成「已拍（eval 叫出）」。資料筆數在收尾時照〈開始之前：使用者的資料〉截 `count-after.png` 比對一次。要驗的是實際寫入之後按提示列上的動作（「復原」）時，這個方法不適用，照 `user-data-safety.md`〈在使用者的真實資料上測會寫入的功能〉：先拉基準，觸發寫入與按動作鍵寫在同一次 shell 呼叫，鍵的位置用 `uiautomator dump` 讀。
 
 ## 交付紀錄怎麼標
 

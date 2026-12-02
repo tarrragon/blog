@@ -1,10 +1,10 @@
 ---
 name: flutter-device-verification
-description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖、資料庫遷移前備份、匯出匯入往返比對、真實資料測寫入、按復原鍵、uiautomator dump、overflow 溢位、flutter attach。"
+description: "在 Android 實機與 iOS 模擬器上操作 Flutter APP 並截圖驗證畫面：取得 VM service 位址、用腳本換頁點按捲動、截圖當下記版本、改程式碼後熱重啟並確認、拼圖裁切看圖、逐狀態回填交付紀錄、亮暗字級與導覽方式切換後還原、避免誤點寫入資料、模擬器驗不到的狀態、短暫出現的畫面輪詢後自動截圖、不寫入資料叫出寫入之後才出現的提示列；在實機上以 profile mode 量效能時的資料保全、量測陷阱與還原；相機掃描的實機驗證（讀取序列、eval 讀狀態）。觸發：Flutter 截圖、實機驗證、模擬器截圖、熱重啟、重拍、adb、simctl、flutter drive、實機效能量測、integration_test 效能量測、條碼掃描驗證、相機掃描辨識率、SnackBar 截圖、短暫畫面截圖、資料庫遷移前備份、匯出匯入往返比對、真實資料測寫入、按復原鍵、uiautomator dump、系統檔案選擇器、標籤欄位輸入、zsh 切詞、overflow 溢位、flutter attach。"
 license: MIT
 metadata:
   portable: true
-  version: 1.8.0
+  version: 2.0.0
   category: testing
 ---
 
@@ -17,7 +17,7 @@ metadata:
 
 驗相機掃描（條碼、QR code）的辨識率與掃描之後的流程時，對準條碼要由使用者在實機上做；啟動 APP 之前的使用者資料備份、使用者掃、agent 在背景讀 log 的讀取序列、用 `eval` 讀狀態、短暫出現的畫面輪詢之後自動截圖，以及不寫入資料叫出寫入之後才出現的畫面，讀 `references/camera-scanning.md`。跟相機無關的短暫畫面（只出現一下子的提示；停留太短時連拍，分不清時用 `eval` 查元素的位置與大小）與寫入之後才出現的提示列（SnackBar），也照那一份的〈短暫出現的畫面：輪詢狀態，出現時自動截圖〉與〈不寫入資料，叫出寫入之後才出現的畫面〉做，不為了截圖去寫入資料。
 
-改版會重建或遷移資料庫、而 APP 有匯出與匯入功能時，交付之前用使用者的真實資料走一次往返（舊版匯出、新版匯入空的資料庫、逐表比對），讀 `references/device-pitfalls.md`〈改版會重建或遷移資料庫時，用使用者的真實資料做往返驗證〉。使用者要求在他自己的資料上測會寫入的功能（合併、拆分、歸還），或 agent 要按提示列上的「復原」時，讀同一份的〈在使用者的真實資料上測會寫入的功能〉（先拉基準、每項做完比對、從基準還原、觸發與按鍵寫在同一次呼叫）。
+設備上已經裝著這個 APP、而這次的工作可能刪掉或改掉使用者的資料時，讀 `references/user-data-safety.md`：判斷要不要備份、備份與還原的步驟（上面兩種情境的備份也照這一份），以及三種情境各自多做的事。三種情境是：這次的建置會遷移資料庫或要跑大量寫入的測試（〈會遷移資料庫或大量寫入的建置與測試之前〉）；改版會重建或遷移資料庫、而 APP 有匯出與匯入功能，交付之前用使用者的真實資料走一次往返（〈改版會重建或遷移資料庫時，用使用者的真實資料做往返驗證〉：舊版匯出、新版匯入空的資料庫、逐表比對）；使用者要求在他自己的資料上測會寫入的功能（合併、拆分、歸還），或 agent 要按提示列上的「復原」（〈在使用者的真實資料上測會寫入的功能〉：先拉基準、每項做完比對、從基準還原、觸發與按鍵寫在同一次呼叫）。
 
 不適用：版面與狀態能用 widget 測試或 golden 測試驗的（那是自動測試的範圍，寫測試）；結果只顯示在系統元件上、APP 讀不到（輸入法的候選字列、自動校正的提示），或只能由人感受（震動）的行為（請使用者在實機上做，在紀錄寫明是使用者驗的）。螢幕鍵盤打開時的畫面可以拍，做法見 `references/device-pitfalls.md`〈症狀與處置〉。
 
@@ -41,7 +41,7 @@ metadata:
 
 同一批要拍兩台設備（Android 實機與 iOS 模擬器）時，每台各開一個子目錄 `<暫存目錄>/<設備名>/`（例如 `android/`、`ios/`），放那台的 `flutter.pid`、`flutter.log`、`env.sh`、`device-original.txt`：下面指令裡這四個檔所在的 `<暫存目錄>`，換成那台的子目錄，每次操作哪一台就 `source` 哪一台的 `env.sh`。`states.md`、`shots.log` 與截圖目錄放在 `<暫存目錄>` 本身，兩台共用。
 
-**1. 啟動 APP，取得 VM service 位址，寫好 `env.sh`。** 驗相機掃描時，這一步之前先照 `references/camera-scanning.md`〈開始之前：使用者的資料〉判斷要不要備份使用者的資料：`flutter run` 安裝失敗、設備上又已經裝了這個 APP 時會先解除安裝，資料跟著刪掉。這次的建置會遷移資料庫、或要在設備上跑大量寫入的測試時，同樣在這一步之前照 `references/device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份；建置之前的主機磁碟照同一份的〈主機的磁碟〉看。`flutter run` 不會自己結束，要在背景執行，留下 pid 給之後的熱重啟用：
+**1. 啟動 APP，取得 VM service 位址，寫好 `env.sh`。** 驗相機掃描時，這一步之前先照 `references/camera-scanning.md`〈開始之前：使用者的資料〉判斷要不要備份使用者的資料：`flutter run` 安裝失敗、設備上又已經裝了這個 APP 時會先解除安裝，資料跟著刪掉。這次的建置會遷移資料庫、或要在設備上跑大量寫入的測試時，同樣在這一步之前照 `references/user-data-safety.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份；建置之前的主機磁碟照 `references/device-pitfalls.md`〈主機的磁碟〉看。`flutter run` 不會自己結束，要在背景執行，留下 pid 給之後的熱重啟用：
 
 ```bash
 cd <APP 專案根目錄> && flutter run -d <設備 ID> --pid-file <暫存目錄>/flutter.pid > <暫存目錄>/flutter.log 2>&1
@@ -98,14 +98,14 @@ $D longpress 72 213                 # 按住 700ms；放開之後再等 0.8 秒
 $D drag 200 700 200 250             # 從 (200, 700) 拖到 (200, 250)：往上拖，清單往下捲；重複拖到相鄰兩張截圖的清單內容相同，就是捲到底
 $D shot $S/sheet.png                # 只截圖：面板或對話框開著時用這個
 $D back                             # 關掉最上層的頁面、面板或對話框（maybePop）；這不是系統返回鍵，驗系統返回鍵的行為時改送 "${ADB:-adb}" -s "$ANDROID_SERIAL" shell input keyevent KEYCODE_BACK
-$D type '<文字>'                    # 取代目前有焦點的輸入框的內容；先 tap 輸入框讓它取得焦點；文字含空白時加引號
+$D type '<文字>'                    # 取代目前有焦點的輸入框的內容；先 tap 輸入框讓它取得焦點；文字含空白時加引號；不按確認鍵，標籤（chip）欄位見 device-pitfalls.md〈症狀與處置〉
 $D wake                             # 只送喚醒鍵（Android）
 $D eval '<Dart 運算式>'              # 在 APP 的函式庫求值、印出結果（只留最後一行）；ctx 是 back 用的那一個 Navigator 的 context；不等動畫；外層用單引號，bash 才不展開 $。讀狀態與呼叫 APP 的函式用（會寫入資料的函式不用 eval 呼叫，照 device-pitfalls.md〈會寫入資料的點按〉），見 references/camera-scanning.md
 ```
 
 座標是邏輯座標：截圖的像素座標除以 `$D dpr` 印出的裝置像素比。座標從截圖上量，不用猜：看圖的工具可能已經把圖縮小，讀到的位置不是原圖像素，所以先在原圖上畫格線再讀，例如 `ffmpeg -i $S/a.png -vf "drawgrid=w=100:h=100:t=2:c=red@0.6" $S/a-grid.png`（每格 100 像素），或用「看圖」那一步的裁切指令把候選位置周圍裁出來確認。換算之後再點。版面一變（多了一列、字級改了），座標就要重量。
 
-**4. 改程式碼之後熱重啟。** 這次的改動含 schema 版本或 migration 時，先照 `references/device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份。對 `flutter run` 的程序送 USR2 訊號，它收到之後熱重啟（USR1 是熱重載）。熱重啟要一點時間才完成（iPhone 16 模擬器、Flutter 3.41 實測約 3 秒），所以送之前記下 `Restarted application` 與編譯錯誤（`<檔案>:<行>:<欄>: Error:`）的行數，送之後每秒查一次、最多查 10 秒（實測值的三倍多，較大的 APP 熱重啟要比較久），`Restarted application` 的行數增加才算成功：
+**4. 改程式碼之後熱重啟。** 這次的改動含 schema 版本或 migration 時，先照 `references/user-data-safety.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份。對 `flutter run` 的程序送 USR2 訊號，它收到之後熱重啟（USR1 是熱重載）。熱重啟要一點時間才完成（iPhone 16 模擬器、Flutter 3.41 實測約 3 秒），所以送之前記下 `Restarted application` 與編譯錯誤（`<檔案>:<行>:<欄>: Error:`）的行數，送之後每秒查一次、最多查 10 秒（實測值的三倍多，較大的 APP 熱重啟要比較久），`Restarted application` 的行數增加才算成功：
 
 ```bash
 L=<暫存目錄>/flutter.log; n=$(grep -c 'Restarted application' $L); e=$(grep -c ': Error:' $L); kill -USR2 $(cat <暫存目錄>/flutter.pid)
@@ -134,7 +134,7 @@ for i in $(seq 10); do [ "$(grep -c 'Restarted application' $L)" -gt "$n" ] && e
 
 另外寫出設備、Android 或 iOS 的系統版本、APP 的 targetSdk、系統的亮暗、字級與 Android 導覽方式，「還原設備設定並確認」那一步每一項設定的原值與還原後讀到的值，開拍前與收尾時那兩張計數畫面的路徑與計數，以及前置加過 `vm_service` 依賴時寫出加了它。版本的讀法：Android 系統版本 `"${ADB:-adb}" -s "$ANDROID_SERIAL" shell getprop ro.build.version.release`，APP 的 targetSdk `"${ADB:-adb}" -s "$ANDROID_SERIAL" shell dumpsys package <applicationId> | grep -o 'targetSdk=[0-9]*'`（`applicationId` 在 APP 的 `android/app/build.gradle` 或 `build.gradle.kts`），iOS 模擬器的系統版本看 `xcrun simctl list devices booted` 的 `-- iOS x.y --` 那一行。
 
-交付的紀錄寫完、這一批不再拍之後，結束 APP：`kill $(cat <暫存目錄>/flutter.pid)`（用 `flutter attach` 接回過的，另外 `"${ADB:-adb}" -s "$ANDROID_SERIAL" shell am force-stop <applicationId>`）。驗相機掃描時，另照 `references/camera-scanning.md`〈開始之前：使用者的資料〉的收尾兩件事（要不要裝回原版本、清掉手機上的備份副本），以及〈交付紀錄怎麼標〉的標籤。遷移或大量寫入之前做過備份時，照 `references/device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉的收尾做。前置加過 `vm_service` 依賴時，把 `git -C <APP 專案根目錄> diff -- pubspec.yaml pubspec.lock` 給使用者，問要不要還原這兩個檔。
+交付的紀錄寫完、這一批不再拍之後，結束 APP：`kill $(cat <暫存目錄>/flutter.pid)`（用 `flutter attach` 接回過的，另外 `"${ADB:-adb}" -s "$ANDROID_SERIAL" shell am force-stop <applicationId>`）。驗相機掃描時，另照 `references/camera-scanning.md`〈開始之前：使用者的資料〉的收尾兩件事（要不要裝回原版本、清掉手機上的備份副本），以及〈交付紀錄怎麼標〉的標籤。遷移或大量寫入之前做過備份時，照 `references/user-data-safety.md`〈會遷移資料庫或大量寫入的建置與測試之前〉的收尾做。前置加過 `vm_service` 依賴時，把 `git -C <APP 專案根目錄> diff -- pubspec.yaml pubspec.lock` 給使用者，問要不要還原這兩個檔。
 
 ## 不照做會出的錯
 
@@ -147,10 +147,11 @@ for i in $(seq 10); do [ "$(grep -c 'Restarted application' $L)" -gt "$n" ] && e
 | 每張截圖在拍攝當下記下程式版本（`SHOT_LOG`），交給審查的人時寫明哪些是哪一版拍的 | 審查的人分不出哪些截圖還有效，只能要求全部重拍；等到交付時才一次查版本的話，每張圖拿到的都是交付當下的同一個值，熱重啟前與熱重啟後拍的圖分不出來 |
 | `states.md` 的每一行都回填成已拍、未驗（模擬器：成因）、未拍（原因）或使用者驗 | 審查的人把沒拍到的狀態讀成沒問題；拍攝的人把漏拍的狀態標成平台限制 |
 | Android 拍攝期間每一步送喚醒鍵（`drive.sh` 已經做），螢幕鎖上時請使用者解鎖 | 腳本操作不算系統觸控，螢幕照樣逾時關閉；之後的截圖全黑，實測（Samsung SM-S9010、Android 16）debug 連線也跟著中斷 |
-| 會遷移資料庫或大量寫入的建置與測試，第一次執行之前照 `references/device-pitfalls.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份 | 使用者的資料改了之後回不去 |
-| 觸發寫入與按提示列上的「復原」寫在同一次 shell 呼叫，鍵的位置用 `uiautomator dump` 讀（`references/device-pitfalls.md`〈在使用者的真實資料上測會寫入的功能〉） | 中間截圖、讀圖的一輪比提示列的停留時間長，「復原」錯過了，只能從基準還原 |
+| 會遷移資料庫或大量寫入的建置與測試，第一次執行之前照 `references/user-data-safety.md`〈會遷移資料庫或大量寫入的建置與測試之前〉備份 | 使用者的資料改了之後回不去 |
+| 觸發寫入與按提示列上的「復原」寫在同一次 shell 呼叫，鍵的位置用 `uiautomator dump` 讀（`references/user-data-safety.md`〈在使用者的真實資料上測會寫入的功能〉） | 中間截圖、讀圖的一輪比提示列的停留時間長，「復原」錯過了，只能從基準還原 |
+| 系統的檔案選擇器開著時，改用 `uiautomator dump` 讀座標、`adb shell input tap` 點，不用 `drive.sh tap`（`references/device-pitfalls.md`〈症狀與處置〉） | 選擇器不在 APP 的 widget 樹裡，`drive.sh tap` 點不到它；那一下觸控可能送進選擇器底下的 APP 畫面，按到同一個座標上的鍵（推論） |
 
-症狀對處置的完整表（截圖全黑、連線中斷、type 求值失敗或寫錯輸入框、熱重啟之後畫面沒變、建置失敗等）在 `references/device-pitfalls.md`〈症狀與處置〉。
+症狀對處置的完整表（截圖全黑、連線中斷、type 求值失敗或寫錯輸入框、`type` 在標籤欄位沒有新增 chip、系統檔案選擇器點不到、zsh 不切變數、熱重啟之後畫面沒變、建置失敗等）在 `references/device-pitfalls.md`〈症狀與處置〉。
 
 ## 相關 skill
 
