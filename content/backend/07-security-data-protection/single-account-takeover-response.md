@@ -12,7 +12,7 @@ tags: ["backend", "security"]
 
 ## 本章涵蓋與不涵蓋
 
-本章聚焦事件發生之後的處置與核身。密碼重設流程本身怎麼設計（那是攻擊者最常走的路，也是這一章多數失敗的來源）在 [7.42 密碼重設流程](../password-reset-flow/)。大量帳號的分層範圍與法規通報在 [7.37](../credential-breach-response/)。登入端點本身的異常判讀與節奏（連續失敗、地理切換、不尋常時段）在 [7.2 終端使用者的登入節奏](../identity-access-boundary/#終端使用者的登入節奏)。客服代替使用者操作的授權設計在 [7.2 代理操作的授權邊界](../identity-access-boundary/#代理操作的授權邊界)——本章用它的結論、不重複它的推導。這件事要不要當事故啟動走 [8.1 事故分級與啟動條件](/backend/08-incident-response/incident-severity-trigger/)。
+本章聚焦事件發生之後的處置與核身。密碼重設流程本身怎麼設計（那是攻擊者最常走的路，也是這一章多數失敗的來源）在 [7.42 密碼重設流程](../password-reset-flow/)。大量帳號的分層範圍與法規通報在 [7.37](../credential-breach-response/)。登入端點本身的異常判讀與節奏（連續失敗、地理切換、不尋常時段）在 [7.2 終端使用者的登入節奏](../identity-access-boundary/#終端使用者的登入節奏)。客服代替使用者操作的授權設計在 [7.2 代理操作的授權邊界](../identity-access-boundary/#代理操作的授權邊界)——本章用它的結論、不重複它的推導。這件事要不要當事故啟動走 [8.1 事故分級與啟動條件](/backend/08-incident-response/incident-severity-trigger/)。被接管的是開發者或營運者自己的管理帳號（雲端主控台、GitHub、網域註冊商、收驗證信的信箱）時，求助的人就是帳號主人，不需要核身，難處換成帳號之間的重設、授權與驗證關係，在 [7.49 開發者與營運者自己的管理帳號被接管：從帳號之間的關係推出範圍、接管的深度、收回控制權的先後、對方留下的持久存取與接管期間的操作](../operator-account-takeover-response/)。
 
 ## 判讀軸：求助的人是誰本身待證
 
@@ -83,6 +83,7 @@ tags: ["backend", "security"]
 
 - 大量帳號、範圍判不出來時的分層與通報：[7.37 密碼外洩之後](../credential-breach-response/)
 - 攻擊者最常走的那條路徑怎麼設計：[7.42 密碼重設流程](../password-reset-flow/)
+- 被接管的是開發者自己的管理帳號、範圍從帳號之間的關係推出時：[7.49 開發者與營運者自己的管理帳號被接管：從帳號之間的關係推出範圍、接管的深度、收回控制權的先後、對方留下的持久存取與接管期間的操作](../operator-account-takeover-response/)
 - 客服代替使用者操作的授權設計：[7.2 代理操作的授權邊界](../identity-access-boundary/#代理操作的授權邊界)
 - 登入端點的異常判讀與節奏：[7.2 終端使用者的登入節奏](../identity-access-boundary/#終端使用者的登入節奏)
 - 設定變更要留什麼紀錄才還原得回來：[7.7 稽核追蹤與責任邊界](../audit-trail-and-accountability-boundary/)
