@@ -34,10 +34,10 @@ aliases: ["/going-live/backup-restore-basics/"]
 
 託管資料庫（RDS / Cloud SQL）把上面這些大部分自動化了：自動排程、異地儲存、point-in-time recovery、還原按幾個鍵。自己在 VPS 上跑 DB，這些**全是你的工作**——這正是[自架 vs 託管](/devops/going-live/self-host-vs-managed-db/)那筆「帳單外成本」裡最重的一項。常被低估的就是這塊：DB container 跑起來很容易，備份、測還原、異地、保留策略才是難的部分。
 
-## 下一步
+## 下一步：接手別人留下的環境、依服務階段補上的資安控制與各系列的深度內容
 
-備份是你自己顧任何有狀態元件時的底線。往上，接手一個別人留下的環境時，第一件事往往就是盤點「它到底有沒有能還原的備份」——見 [Infra 接手：舊資料庫備份與遷移](/devops/infra/takeover/legacy-database-backup-migration/)。
+備份是自己顧任何有狀態元件時的底線。接手一個別人留下的環境時，第一件事往往就是盤點「它到底有沒有能還原的備份」，盤點與搬遷的做法見 [Infra 接手：舊資料庫備份與遷移](/devops/infra/takeover/legacy-database-backup-migration/)。
 
-資料只有開發者自己的時候，要不要備份由開發者依自己承受得了的遺失決定；服務開始存別人的資料時，備份跟存取紀錄、密碼儲存、權限測試與相依套件的版本紀錄是同一組要補上的控制，以及服務在其他階段（內網或限定來源、公網連得到、持有權限的人與系統變多）要補的控制，見 [依服務階段延後的資安控制：只有開發者連得到、內網或限定來源、公網連得到、存有別人的資料或金流、持有權限的人與系統變多時各自要補的項目，以及察覺階段改變的做法](/devops/going-live/security-by-service-stage/)。
+資料只有開發者自己的時候，是否備份由開發者依自己承受得了的遺失決定。服務開始存別人的資料時，備份跟存取紀錄、密碼儲存、權限測試與相依套件的版本紀錄是同一批要補上的控制；這一批控制，以及服務在其他階段（內網或限定來源、公網連得到、持有權限的人與系統變多）要補的控制，列在 [依服務階段延後的資安控制：只有開發者連得到、內網或限定來源、公網連得到、存有別人的資料或金流、持有權限的人與系統變多時各自要補的項目，以及察覺階段改變的做法](/devops/going-live/security-by-service-stage/)。
 
-備份是自己顧任何有狀態元件的底線。往上的深度內容見各系列：服務選型理論 [Backend 模組零](/backend/00-service-selection/)、雲端地基 [Infra](/devops/infra/)、維運與成本 [DevOps](/devops/operations/)。
+往上的深度內容見各系列：服務選型理論 [Backend 模組零](/backend/00-service-selection/)、雲端地基 [Infra](/devops/infra/)、維運與成本 [DevOps](/devops/operations/)。

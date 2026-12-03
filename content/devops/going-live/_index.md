@@ -36,14 +36,6 @@ aliases: ["/going-live/"]
 - **secret 管理**：[Backend secret 治理](/backend/07-security-data-protection/secrets-and-machine-credential-governance/)
 - **自架 vs 託管的成本曲線（進階）**：[運行期維運 自架 vs 雲端成本交叉點](/devops/operations/08-cost-management/self-hosted-vs-cloud/)
 
-## Backlog
-
-| 項目                                                                                                                                                                                                                                                                                               | 類型   | 前置條件                                  | 規模       |
-| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------- | ---------- |
-| `backup-restore-basics.md` 結尾兩段幾乎相同的「備份是自己顧任何有狀態元件的底線」合成一段，並把它跟〈下一步〉那一段的分工理清（兩段都在新增資安控制那一句的前後，連讀時重複更明顯）                                                                                                                | 主章   | 無                                        | 小         |
-| 知識卡 Multi-Factor Authentication、Certificate Transparency、Account Takeover：〈依服務階段延後的資安控制〉在第一次出現處行內說明，三個詞全站沒有卡；建卡之後那一篇改成連卡                                                                                                                       | 知識卡 | 卡片放 `content/backend/knowledge-cards/` | 3 張（小） |
-| 〈依服務階段延後的資安控制〉依可達範圍、資料的所有者與持有權限的人與系統分階段，[6.5 跨進 production 的 routing 中樞](/llm/06-security/routing-to-production-security/) 依人數、SLA 與收費分成個人、團隊、production：兩套切法並排比對，判斷是同一個對象的兩種分解（要互連並寫出對照）還是不同對象 | 跨模組 | 無                                        | 小         |
-
 ## 跨分類引用
 
 這一層是各深度系列的共同 on-ramp，往上接四個方向：

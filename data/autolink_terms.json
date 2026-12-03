@@ -92,6 +92,11 @@
    "module": "llm"
   },
   {
+   "name": "Account Takeover",
+   "card": "backend/knowledge-cards/account-takeover",
+   "module": "backend"
+  },
+  {
    "name": "Accounts Payable",
    "card": "business/knowledge-cards/accounts-payable",
    "module": "business"
@@ -794,6 +799,11 @@
   {
    "name": "Certificate Rotation and Renewal",
    "card": "backend/knowledge-cards/certificate-rotation-renewal",
+   "module": "backend"
+  },
+  {
+   "name": "Certificate Transparency",
+   "card": "backend/knowledge-cards/certificate-transparency",
    "module": "backend"
   },
   {
@@ -3595,6 +3605,11 @@
    "name": "Multi-class Share Structure",
    "card": "business/knowledge-cards/multi-class-shares",
    "module": "business"
+  },
+  {
+   "name": "Multi-Factor Authentication",
+   "card": "backend/knowledge-cards/multi-factor-authentication",
+   "module": "backend"
   },
   {
    "name": "Multi-Head Attention",
@@ -7017,6 +7032,11 @@
    "module": "business"
   },
   {
+   "name": "多重要素驗證",
+   "card": "backend/knowledge-cards/multi-factor-authentication",
+   "module": "backend"
+  },
+  {
    "name": "失效域",
    "card": "backend/knowledge-cards/failure-domain",
    "module": "backend"
@@ -7127,6 +7147,11 @@
    "module": "backend"
   },
   {
+   "name": "帳號接管",
+   "card": "backend/knowledge-cards/account-takeover",
+   "module": "backend"
+  },
+  {
    "name": "平均單價",
    "card": "business/knowledge-cards/asp",
    "module": "business"
@@ -7189,6 +7214,11 @@
   {
    "name": "憑證填充",
    "card": "backend/knowledge-cards/credential-stuffing",
+   "module": "backend"
+  },
+  {
+   "name": "憑證透明度",
+   "card": "backend/knowledge-cards/certificate-transparency",
    "module": "backend"
   },
   {

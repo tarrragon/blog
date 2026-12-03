@@ -579,6 +579,9 @@ weight: -1
 | [At-Rest Encryption](/backend/knowledge-cards/at-rest-encryption/)                                              | 落地資料如何在儲存層加密                     | tablespace、backup、金鑰                |
 | [Salt](/backend/knowledge-cards/salt/)                                                                          | 相同密碼如何產生不同的雜湊值                 | 密碼儲存、預算表反查、唯一性            |
 | [Credential Stuffing](/backend/knowledge-cards/credential-stuffing/)                                            | 別處外洩的帳密拿來登入自己的服務             | 登入端點、外洩清單、第二因子            |
+| [Multi-Factor Authentication（多重要素驗證）](/backend/knowledge-cards/multi-factor-authentication/)            | 各種第二因素擋得住哪些攻擊                   | 簡訊、TOTP、推播、passkey、回復路徑     |
+| [Account Takeover（帳號接管）](/backend/knowledge-cards/account-takeover/)                                      | 帳號被別人控制之後影響範圍到哪裡             | session、控制項變更、persistence        |
+| [Certificate Transparency（憑證透明度）](/backend/knowledge-cards/certificate-transparency/)                    | 憑證簽發紀錄公開之後誰看得到什麼             | crt.sh、子網域、CAA、簽錯的憑證         |
 | [Key Management](/backend/knowledge-cards/key-management/)                                                      | 加密金鑰如何產生、保存與輪替                 | KMS、keyring、rotation                  |
 | [Break-Glass Access](/backend/knowledge-cards/break-glass-access/)                                              | 緊急高權限存取如何用工單與時限治理           | emergency、ticket、audit                |
 | [Same-Origin Policy](/backend/knowledge-cards/same-origin-policy/)                                              | 瀏覽器隔離的是讀取而非送出                   | CORS、跨來源、前端整合                  |
