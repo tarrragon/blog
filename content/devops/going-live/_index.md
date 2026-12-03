@@ -1,8 +1,8 @@
 ---
-title: "服務上線：部署、主機形態、域名與 HTTPS、十二要素、自架或託管、備份與還原"
+title: "服務上線：部署、主機形態、域名與 HTTPS、十二要素、自架或託管、備份與還原、依階段補上的資安控制"
 breadcrumb: "服務上線"
 date: 2026-07-06
-description: "第一次把在本機執行的服務放上網際網路，要決定部署方式、主機形態、域名與 HTTPS、照十二要素分離設定與程式碼、資料庫自架或託管，以及備份還原怎麼做時讀"
+description: "第一次把在本機執行的服務放上網際網路，要決定部署方式、主機形態、域名與 HTTPS、照十二要素分離設定與程式碼、資料庫自架或託管、備份還原怎麼做，以及開發初期延後的資安控制在服務的哪個階段補上時讀"
 weight: 1
 tags: ["going-live", "deployment", "foundations"]
 aliases: ["/going-live/"]
@@ -24,6 +24,7 @@ aliases: ["/going-live/"]
 | 4   | [十二要素基線](/devops/going-live/twelve-factor-baseline/)                | 一個服務要好部署、好搬家，該遵守哪些基本紀律         |
 | 5   | [自架還是託管：以資料庫為例](/devops/going-live/self-host-vs-managed-db/) | VPS 上自己跑 DB 跟租 RDS，成本差在哪、差價在買什麼   |
 | 6   | [備份與還原的地基](/devops/going-live/backup-restore-basics/)             | 為什麼「沒測過還原的備份等於沒有備份」               |
+| 7   | [依服務階段延後的資安控制](/devops/going-live/security-by-service-stage/) | 開發初期延後的資安控制，各階段補什麼、怎麼察覺       |
 
 ## 已經有深度專篇的地基（這裡不重寫、直接連過去）
 
@@ -34,6 +35,14 @@ aliases: ["/going-live/"]
 - **負載平衡 / 反向代理**：[運行期維運 反向代理職責](/devops/operations/01-load-balancing/reverse-proxy-responsibilities/)
 - **secret 管理**：[Backend secret 治理](/backend/07-security-data-protection/secrets-and-machine-credential-governance/)
 - **自架 vs 託管的成本曲線（進階）**：[運行期維運 自架 vs 雲端成本交叉點](/devops/operations/08-cost-management/self-hosted-vs-cloud/)
+
+## Backlog
+
+| 項目                                                                                                                                                                                                                                                                                               | 類型   | 前置條件                                  | 規模       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ----------------------------------------- | ---------- |
+| `backup-restore-basics.md` 結尾兩段幾乎相同的「備份是自己顧任何有狀態元件的底線」合成一段，並把它跟〈下一步〉那一段的分工理清（兩段都在新增資安控制那一句的前後，連讀時重複更明顯）                                                                                                                | 主章   | 無                                        | 小         |
+| 知識卡 Multi-Factor Authentication、Certificate Transparency、Account Takeover：〈依服務階段延後的資安控制〉在第一次出現處行內說明，三個詞全站沒有卡；建卡之後那一篇改成連卡                                                                                                                       | 知識卡 | 卡片放 `content/backend/knowledge-cards/` | 3 張（小） |
+| 〈依服務階段延後的資安控制〉依可達範圍、資料的所有者與持有權限的人與系統分階段，[6.5 跨進 production 的 routing 中樞](/llm/06-security/routing-to-production-security/) 依人數、SLA 與收費分成個人、團隊、production：兩套切法並排比對，判斷是同一個對象的兩種分解（要互連並寫出對照）還是不同對象 | 跨模組 | 無                                        | 小         |
 
 ## 跨分類引用
 

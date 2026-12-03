@@ -188,3 +188,4 @@ Oracle Cloud 的 Bastion 名字跟跳板機相同，位置在這張地圖上卻�
 - → [OpenSSH 內建 CA 的 SSH 憑證導入](/devops/infra/03-network-foundation/openssh-ca-setup/)：只用 ssh-keygen 與 sshd 簽發、撤銷 SSH 憑證的完整流程，主機登入驗證選「收回靠到期」時的實作
 - → [GCP 上由 MIG 與 GKE 管理的 VM 的管理存取](/devops/infra/cloud-providers/gcp/gke-mig-management-access/)：主機由 template 重建時，三層的設定要寫在哪裡
 - → [7.C11 選型：單人遠端 Shell — Tailscale vs Cloudflare Tunnel](/backend/07-security-data-protection/cases/remote-shell-access-tailscale-vs-cloudflare-tunnel/)：mesh VPN 與代理程式反向連線用在同一個需求上的取捨
+- → [依服務階段延後的資安控制：只有開發者連得到、內網或限定來源、公網連得到、存有別人的資料或金流、持有權限的人與系統變多時各自要補的項目，以及察覺階段改變的做法](/devops/going-live/security-by-service-stage/)：主機第一次對公網開放時 SSH 只收金鑰與限制來源，加入第二個管理者時各自的存取憑證，以及成員離開時收回 `authorized_keys`

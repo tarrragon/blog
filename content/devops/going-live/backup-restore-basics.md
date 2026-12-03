@@ -38,4 +38,6 @@ aliases: ["/going-live/backup-restore-basics/"]
 
 備份是你自己顧任何有狀態元件時的底線。往上，接手一個別人留下的環境時，第一件事往往就是盤點「它到底有沒有能還原的備份」——見 [Infra 接手：舊資料庫備份與遷移](/devops/infra/takeover/legacy-database-backup-migration/)。
 
+資料只有開發者自己的時候，要不要備份由開發者依自己承受得了的遺失決定；服務開始存別人的資料時，備份跟存取紀錄、密碼儲存、權限測試與相依套件的版本紀錄是同一組要補上的控制，以及服務在其他階段（內網或限定來源、公網連得到、持有權限的人與系統變多）要補的控制，見 [依服務階段延後的資安控制：只有開發者連得到、內網或限定來源、公網連得到、存有別人的資料或金流、持有權限的人與系統變多時各自要補的項目，以及察覺階段改變的做法](/devops/going-live/security-by-service-stage/)。
+
 備份是自己顧任何有狀態元件的底線。往上的深度內容見各系列：服務選型理論 [Backend 模組零](/backend/00-service-selection/)、雲端地基 [Infra](/devops/infra/)、維運與成本 [DevOps](/devops/operations/)。

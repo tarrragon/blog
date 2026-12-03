@@ -127,3 +127,4 @@ inventory 在本章出現三次都是當作前提——可達面要靠它才盤�
 - 源站放在 CDN 後面時的主機防火牆（只放行 CDN 位址、Docker 發佈的連接埠繞過主機防火牆、出站 DNS 限制）：[CDN 後面的源站主機防火牆](/devops/infra/03-network-foundation/origin-host-firewall/)
 - 遠端接入路徑的入口形態與部署合約：[5.10 Outbound Tunnel 入口](/backend/05-deployment-platform/outbound-tunnel-entry/)
 - 接入之後的會話收斂與權限回收：[7.2 身分與授權邊界](../identity-access-boundary/)
+- 個人或小團隊的服務從只有開發者連得到、走到公網連得到時，入口與帳號的控制在哪一個階段補上：[依服務階段延後的資安控制：只有開發者連得到、內網或限定來源、公網連得到、存有別人的資料或金流、持有權限的人與系統變多時各自要補的項目，以及察覺階段改變的做法](/devops/going-live/security-by-service-stage/)

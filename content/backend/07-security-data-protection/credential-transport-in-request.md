@@ -111,3 +111,4 @@ Authorization header 不會自己出現在請求裡，程式碼要在每次呼�
 - 對外入口本身的暴露面與管理端點可達來源：[7.3 入口治理與伺服器防護](../entrypoint-and-server-protection/)
 - 「站」的切點與信任邊界的實際範圍：[registrable domain](/backend/knowledge-cards/registrable-domain/)
 - 注入成立之後的後果限制：[content security policy](/backend/knowledge-cards/content-security-policy/)
+- cookie 屬性、伺服器端對每一個請求的檢查與送到瀏覽器的資料，在開發者以外的人連得到服務（公司內網或在網路層限定來源）時一起要補的那一組控制：[依服務階段延後的資安控制：只有開發者連得到、內網或限定來源、公網連得到、存有別人的資料或金流、持有權限的人與系統變多時各自要補的項目，以及察覺階段改變的做法](/devops/going-live/security-by-service-stage/)
