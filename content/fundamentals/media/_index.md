@@ -35,6 +35,7 @@ tags: ["fundamentals", "media", "audio"]
 | flutter_soloud 還沒量過的解碼路徑（Ogg Opus 從 48 kHz 重新取樣、`LoadMode.disk` 的 `WavStream`、作業系統的解碼器）的預約播放精度：補進〈音訊檔案格式的組成與解碼路徑〉的解碼路徑段 | 主章   | 有一份這幾條路徑的 `playScheduled` 起音誤差實機量測紀錄          | 小         |
 | 影音同步：主時鐘的選擇、時間戳、畫面對齊聲音的方式（`03-playback-and-clock/`）                                                                                                     | 主章   | 有一個要同時播放音訊與視訊的專案，或一份影音同步的實測紀錄       | 1 篇（中） |
 | 視訊的表示與編碼格式：像素格式、色彩空間、色度取樣、GOP 與關鍵幀（`01-representation/` 與 `02-codec-and-container/`）                                                              | 主章   | 有一個處理視訊的專案                                             | 2 篇（大） |
+| 知識卡〈判斷條件與後果〉段的結構輪換：lookahead-scheduling 與 rms-error 以外的卡仍是「時，」起句的條列                                                                             | 卡片   | 無                                                               | 小         |
 | iOS、Android、Windows 的預約播放量測：實作紀錄寫在 Flutter 模組，本模組的〈音訊播放的時間誤差〉更新跨平台的結論                                                                    | 跨模組 | 取得 iOS、Android、Windows 實機各一台                            | 3 篇（大） |
 
 ## 後續候選

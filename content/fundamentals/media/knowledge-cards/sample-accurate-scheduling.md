@@ -18,7 +18,7 @@ tags: ["fundamentals", "media", "audio", "knowledge-cards"]
 
 Web Audio API 的 `AudioBufferSourceNode.start(when)` 以 `AudioContext.currentTime` 為基準預約；flutter_soloud 4.1.0 起提供 `playScheduled(sound, atTime)`，文件寫它以 engine time 為基準、「with sample accuracy」，同一版加入的 `stopScheduled` 文件寫明停止的時刻不被量化到輸出緩衝區的邊界。
 
-一個 Flutter App 在 macOS 上用 `playScheduled` 預約 120 BPM 的 64 拍（click 是以 memory 模式載入的 44.1 kHz WAV），從混音器輸出量每一拍的起音：無負載與 UI 負載各跑 5 次、共 630 個拍間誤差都是 0 個取樣。拍長 500 ms（22050 frame）不是緩衝區 2048 frame 的整數倍，誤差仍然是 0，代表起點沒有被對齊到緩衝區邊界。同一套量法量「計時器到點呼叫 `play`」，p95 約 45 ms。
+`playScheduled` 的取樣精確在 2026 年 12 月的 macOS 上量過：flutter_soloud 4.1.7 與 5.5.0 各自預約 120 BPM 的 64 拍（click 是以 memory 模式載入的 44.1 kHz WAV），從混音器輸出量每一拍的起音（量法與完整結果在 [flutter_soloud 預約播放的起音誤差量測（macOS）：playScheduled 與 Timer 加 play() 的對照](/programming/flutter/hands-on/flutter-soloud-scheduled-playback-timing/)）。每個版本無負載與 UI 負載各跑 5 次，共 630 個拍間誤差都是 0 個取樣。拍長 500 ms（22050 frame）不是緩衝區 2048 frame 的整數倍，誤差仍然是 0，代表起點沒有被對齊到緩衝區邊界。同一套量法量「計時器到點呼叫 `play`」，p95 約 45 到 47 ms。
 
 ## 判斷條件與後果
 

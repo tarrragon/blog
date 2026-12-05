@@ -21,7 +21,7 @@ tags: ["fundamentals", "media", "audio", "knowledge-cards"]
 
 ## 可觀察訊號與例子
 
-排程抖動出現在「計時器到點才觸發」的做法裡，訊號是每一拍的誤差大小不一；依機制推論，計時器所在執行緒的負載越重，誤差的上限越大。一個 Flutter 練習 App 在 2026 年 12 月、macOS 上（flutter_soloud 4.1.7 與 5.5.0）、沒有 UI 負載時用 Dart 的 `Timer` 到點才呼叫播放，以混音器輸出量每一拍跟理想時刻的差：64 拍的 p95 約 45 到 47 ms、最大約 50 到 54 ms；有負載時的對照沒有量。這組數字同時包含排程抖動與緩衝區邊界的量化（那個設定下一個緩衝區約 46 ms），兩者疊在一起時都表現成每一拍各不相同的誤差。
+排程抖動出現在「計時器到點才觸發」的做法裡，訊號是每一拍的誤差大小不一；依機制推論，計時器所在執行緒的負載越重，誤差的上限越大。用 Dart 的 `Timer` 到點才呼叫 flutter_soloud 的 `play`（2026 年 12 月、macOS、4.1.7 與 5.5.0、沒有 UI 負載；量法在 [flutter_soloud 預約播放的起音誤差量測（macOS）：playScheduled 與 Timer 加 play() 的對照](/programming/flutter/hands-on/flutter-soloud-scheduled-playback-timing/)），以混音器輸出量每一拍跟理想時刻的差：64 拍的 p95 約 45 到 47 ms、最大約 50 到 54 ms；有負載時的對照沒有量。這組數字同時包含排程抖動與緩衝區邊界的量化（緩衝區 2048 frame、44.1 kHz，一個緩衝區約 46 ms），兩者疊在一起時都表現成每一拍各不相同的誤差。
 
 ## 判斷條件與後果
 

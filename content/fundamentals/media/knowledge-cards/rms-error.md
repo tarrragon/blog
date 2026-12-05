@@ -6,11 +6,7 @@ weight: 15
 tags: ["fundamentals", "media", "audio", "knowledge-cards"]
 ---
 
-均方根誤差（root mean square error，RMS error）是兩組對齊的數列逐項相減、把差平方、取平均、再開根號得到的值，比對音訊時用來量 [Lossless and Lossy Compression（無損與有損壓縮）](/fundamentals/media/knowledge-cards/lossless-and-lossy-compression/) 裡有損編碼改變了多少波形：
-
-```text
-RMS = sqrt( (1/N) × Σ (o[i] − d[i])² )
-```
+均方根誤差（root mean square error，RMS error）的算式是 `sqrt((1/N) × Σ (o[i] − d[i])²)`：兩組對齊的數列逐項相減、把差平方、取平均、再開根號。它在音訊上的用途是量 [Lossless and Lossy Compression（無損與有損壓縮）](/fundamentals/media/knowledge-cards/lossless-and-lossy-compression/) 裡有損編碼改變了多少波形。
 
 比對音訊時，`o` 是原始的取樣，`d` 是編碼再解碼之後的取樣，`N` 是參與比對的取樣數。平方讓正負的差不互相抵消，開根號讓結果回到取樣值的單位，所以 16-bit 的取樣比出來的 RMS 也是 16-bit 刻度上的數字（滿刻度是 32767）。兩組取樣要先對齊，[Encoder Delay（編碼器延遲）](/fundamentals/media/knowledge-cards/encoder-delay/) 讓解碼結果整段平移時，沒對齊就算 RMS，量到的是平移造成的差，不是編碼造成的差。
 
@@ -26,6 +22,6 @@ RMS 誤差量的是整段波形的差，[Onset Detection（起音偵測）](/fun
 
 ## 判斷條件與後果
 
-- **兩個 RMS 用同一段原始訊號、同一個對齊方式、同一個取樣範圍算出來時**，可以比大小，差距反映的是編碼設定的差別。
-- **原始訊號、取樣範圍或分母不同時**，數字不能直接比：分母用總取樣數而只加總其中一段，結果會偏低；訊號的音量不同，同樣的編碼誤差在刻度上的大小也不同。
-- **要判斷聽不聽得出差別時**，RMS 只是排除條件：RMS 是 0 代表聽不出差別，RMS 大於 0 不代表聽得出來，要用音量對齊的盲聽確認。
+兩個 RMS 的原始訊號、對齊方式、取樣範圍與分母都相同時，可以比大小，差距反映的是編碼設定的差別。其中有一項不同，數字就不能直接比：對齊方式不同時，量到的含平移造成的差；取樣範圍不同時，涵蓋的段落（起音、衰減、靜音）不同，誤差的分布也不同；分母不同時（例如一個以總取樣數為分母卻只加總其中一段），那一個會偏低；原始訊號不同（包括音量不同）時，同樣的編碼誤差在刻度上的大小也不同。
+
+判斷聽不聽得出差別時，RMS 只是排除條件：RMS 是 0 代表聽不出差別，RMS 大於 0 不代表聽得出來，要用音量對齊的盲聽確認。

@@ -6,7 +6,7 @@ weight: 3
 tags: ["fundamentals", "media", "audio", "knowledge-cards"]
 ---
 
-音訊混音器（audio mixer）是播放函式庫裡把所有正在播放的聲音（每一個叫一個 voice）相加成一路輸出的元件。輸出裝置每次要一個 [Audio Buffer（音訊緩衝區）](/fundamentals/media/knowledge-cards/audio-buffer/) 的資料時，混音器逐一取出每個 voice 在這段時間該播的取樣，套上音量與效果，加總成這個緩衝區的內容，交給作業系統。預約播放的起點、停止的時刻、淡入淡出，都是混音器在產出緩衝區時依 [Audio Clock（音訊時鐘）](/fundamentals/media/knowledge-cards/audio-clock/) 決定的。
+同時播放好幾個聲音的播放函式庫，交給輸出裝置的每一段聲音，都是音訊混音器（audio mixer）把所有正在播放的聲音（每一個叫一個 voice）相加成的一路輸出；混音器是函式庫裡做這件事的元件。輸出裝置每次要一個 [Audio Buffer（音訊緩衝區）](/fundamentals/media/knowledge-cards/audio-buffer/) 的資料時，混音器逐一取出每個 voice 在這段時間該播的取樣，套上音量與效果，加總成這個緩衝區的內容，交給作業系統。預約播放的起點、停止的時刻、淡入淡出，都是混音器在產出緩衝區時依 [Audio Clock（音訊時鐘）](/fundamentals/media/knowledge-cards/audio-clock/) 決定的。
 
 ## 跟其他概念的關係
 
@@ -16,7 +16,7 @@ tags: ["fundamentals", "media", "audio", "knowledge-cards"]
 
 ## 可觀察訊號與例子
 
-flutter_soloud 的 `startMixerOutputStream` 擷取的是 master mixer 的輸出，以引擎的取樣率與聲道數送出（不重新取樣），格式可以是 32 位元浮點數的 PCM。它在函式庫把資料交給 miniaudio 的 data callback、再由 miniaudio 交給 macOS Core Audio 之前取出，所以擷取到的資料反映混音器把每個聲音放在哪一個取樣。一個 Flutter App 用它量預約播放的起音位置，64 拍都對在預約的取樣上；同一份資料看不出 Core Audio 之後加了多少延遲。
+flutter_soloud 的 `startMixerOutputStream` 擷取的是 master mixer 的輸出，以引擎的取樣率與聲道數送出（不重新取樣），格式可以是 32 位元浮點數的 PCM。它在函式庫把資料交給 miniaudio 的 data callback、再由 miniaudio 交給 macOS Core Audio 之前取出，所以擷取到的資料反映混音器把每個聲音放在哪一個取樣。預約播放的起音逐取樣對在預約位置：拿這份資料量 64 拍（2026 年 12 月，macOS，flutter_soloud 4.1.7 與 5.5.0；量法在 [flutter_soloud 預約播放的起音誤差量測（macOS）：playScheduled 與 Timer 加 play() 的對照](/programming/flutter/hands-on/flutter-soloud-scheduled-playback-timing/)），每一拍都對在預約的取樣上；同一份資料看不出 Core Audio 之後加了多少延遲。
 
 ## 判斷條件與後果
 

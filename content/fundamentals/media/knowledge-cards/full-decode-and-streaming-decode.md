@@ -6,7 +6,7 @@ weight: 14
 tags: ["fundamentals", "media", "audio", "codec", "knowledge-cards"]
 ---
 
-整段解碼（full decode）是載入時就把整個檔案解碼成 PCM 取樣、放在記憶體裡，播放時只是從記憶體複製資料；串流解碼（streaming decode）是播放時一段一段讀檔、一段一段解碼。SoLoud 的文件把兩者寫成兩個類別：`Wav` 在載入時把整個聲音解碼成浮點取樣（44.1 kHz 立體聲每秒約 350 KB），播放時的處理主要是記憶體複製；`WavStream` 在播放時一段一段載入，CPU 用量較多、記憶體用量少很多，文件建議用在背景音樂這類長的聲音。兩者處理的是 [Codec（編碼格式）](/fundamentals/media/knowledge-cards/codec/) 解碼發生的時間點。
+同一個 [Codec（編碼格式）](/fundamentals/media/knowledge-cards/codec/) 的解碼器可以在載入時或播放時工作。整段解碼（full decode）在載入時就把整個檔案解碼成 PCM 取樣、放在記憶體裡，播放時只從記憶體複製資料；串流解碼（streaming decode）在播放時一段一段讀檔、一段一段解碼。SoLoud 的文件把兩者寫成兩個類別：`Wav` 在載入時把整個聲音解碼成浮點取樣（44.1 kHz 立體聲每秒約 350 KB），播放時的處理主要是記憶體複製；`WavStream` 在播放時一段一段載入，CPU 用量較多、記憶體用量少很多，文件建議用在背景音樂這類長的聲音。
 
 ## 跟其他概念的關係
 

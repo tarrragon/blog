@@ -16,9 +16,9 @@ tags: ["fundamentals", "media", "audio", "knowledge-cards"]
 
 ## 可觀察訊號與例子
 
-時鐘以緩衝區為單位前進時，讀到的值是階梯狀的。一個 Flutter 練習 App 在 macOS 上以每 25 ms 讀一次 flutter_soloud 的 `getEngineTime`，讀到的值固定每 46.44 ms 跳一格，等於 2048 frame ÷ 44100 Hz，也就是一個緩衝區的長度；兩次跳格之間讀到的都是同一個值，所以讀到的值最多比實際進度落後一個緩衝區。
+時鐘以緩衝區為單位前進時，讀到的值是階梯狀的。量測程式每 25 ms 讀一次 flutter_soloud 的 `getEngineTime`（緩衝區 2048 frame、44100 Hz；2026 年 12 月，macOS，4.1.7 與 5.5.0 相同；量法在 [flutter_soloud 預約播放的起音誤差量測（macOS）：playScheduled 與 Timer 加 play() 的對照](/programming/flutter/hands-on/flutter-soloud-scheduled-playback-timing/)），讀到的值固定每 46.44 ms 跳一格，等於 2048 frame ÷ 44100 Hz，也就是一個緩衝區的長度；兩次跳格之間讀到的都是同一個值，所以讀到的值最多比實際進度落後一個緩衝區。
 
-時鐘只在裝置運轉、混音器持續產出資料時前進。同一個 App 把 flutter_soloud 從 4.1.7 升到 5.5.0 之後，5.x 預設在沒有聲音播放約 500 ms 後自動停止輸出裝置，`getEngineTime` 跟著停止前進；排程迴圈等著時鐘走到下一拍的預約時刻，於是一直沒有送出預約。初始化之後呼叫 `setAudioDeviceIdleTimeout(null)` 讓裝置保持運轉，時鐘恢復前進。
+時鐘只在裝置運轉、混音器持續產出資料時前進。flutter_soloud 5.x 預設在引擎閒置（沒有正在播放的聲音，也沒有還沒開始播的預約）約 500 ms 後自動停止輸出裝置（4.1.7 沒有這個行為），`getEngineTime` 跟著停止前進。初始化之後、第一個預約送出之前超過 500 ms 時，依賴這個時鐘的排程迴圈等不到下一拍進入預約視窗（[Lookahead Scheduling（提前預約排程）](/fundamentals/media/knowledge-cards/lookahead-scheduling/) 只預約落在「現在」到「現在加上提前量」之間的拍），一直沒有送出預約；2026 年 12 月升到 5.5.0 的量測實際卡在這裡。依文件推論，兩拍之間沒有任何預約超過 500 ms 時也會落進同一個空檔：兩拍之間沒有預約的時間約是拍長減提前量，提前量 100 ms 時就是 BPM 低於 100，這個情形沒有實測。初始化之後呼叫 `setAudioDeviceIdleTimeout(null)` 讓裝置保持運轉，時鐘恢復前進。
 
 ## 判斷條件與後果
 

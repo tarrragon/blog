@@ -23,7 +23,7 @@ tags: ["fundamentals", "media", "audio", "knowledge-cards"]
 
 規格與函式庫各自定義了同一件事：MDN 的 Web Audio 說明把 sample frame 定義為「某一個時刻所有聲道的值」；Apple Core Audio 的 `AudioStreamBasicDescription` 寫「a frame is one sample across all channels」；miniaudio 寫「A frame is a group of samples equal to the number of channels」。
 
-一個 Flutter App 用 flutter_soloud 擷取混音器輸出時，拿到的是 32 位元浮點數、立體聲交錯排列的串流；程式從索引 0 開始每隔 2 個值取一個，得到的就是左聲道的取樣序列，序列的索引就是 frame 編號，除以 44100 就是秒數。
+flutter_soloud 的 `startMixerOutputStream` 預設送出 32 位元浮點數的 PCM，取樣率與聲道數跟引擎相同；引擎以 5.5.0 的預設值（立體聲、44100 Hz）初始化時，資料是左右交錯排列，程式從索引 0 開始每隔 2 個值取一個，得到的就是左聲道的取樣序列，序列的索引就是 frame 編號，除以取樣率（44100）就是秒數。
 
 ## 判斷條件與後果
 

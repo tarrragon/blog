@@ -6,7 +6,7 @@ weight: 13
 tags: ["fundamentals", "media", "audio", "codec", "knowledge-cards"]
 ---
 
-編碼器延遲（encoder delay，也稱 priming）是有損編碼器在輸出的開頭多產生的取樣數。多數有損 [Codec（編碼格式）](/fundamentals/media/knowledge-cards/codec/) 以固定長度的區塊處理聲音，區塊之間互相重疊，第一個區塊之前要先「預熱」，所以編碼結果的開頭比原始聲音多出一段；結尾則補到填滿最後一個區塊。解碼端要知道多了幾個取樣、把它們丟掉，解碼結果才跟原始聲音對齊。這個數字記在 [Container Format（容器格式）](/fundamentals/media/knowledge-cards/container-format/) 或檔頭的欄位裡，解碼端照著裁掉。
+多數有損 [Codec（編碼格式）](/fundamentals/media/knowledge-cards/codec/) 的編碼器以固定長度、互相重疊的區塊處理聲音，第一個區塊之前要先「預熱」，所以編碼結果的開頭比原始聲音多出一段，結尾則補到填滿最後一個區塊；開頭多出的取樣數叫編碼器延遲（encoder delay，也稱 priming）。解碼端要知道多了幾個取樣、把它們丟掉，解碼結果才跟原始聲音對齊。這個數字記在 [Container Format（容器格式）](/fundamentals/media/knowledge-cards/container-format/) 或檔頭的欄位裡，解碼端照著裁掉。
 
 ## 跟其他概念的關係
 
