@@ -19,7 +19,7 @@ aliases: ["/flutter/"]
 | [流程測試基礎設施](/programming/flutter/flow-test-infrastructure/)               | Dart 生態的四個實作限制：headless 控制器、binding 互斥、輸出雜訊、假後端序列化             | binding + headless + noise + fake-backend 四篇 |
 | [值物件的 Dart 實作路徑](/programming/flutter/value-object-dart-implementation/) | 領域值升級成值物件後選哪種載體——手寫 class、freezed、extension type 的成本結構與遷移安全網 | copyWith + freezed + Money 遷移 + VO 封裝擺盪  |
 
-[實作紀錄](/programming/flutter/hands-on/)收照著做就能重做的量測與操作：[Flutter 裝飾性動畫的驅動方式比較：AnimationController、Ticker、Timer 與事件觸發的 frame 數與 CPU 量測](/programming/flutter/hands-on/ambient-motion-frame-cost/)、[Flutter 像素場景的每幀柵格化成本：紋理圖集、背景點陣圖、獨立圖層與不 rebuild 的改法與量測](/programming/flutter/hands-on/pixel-scene-texture-atlas-frame-cost/)。
+[實作紀錄](/programming/flutter/hands-on/)收照著做就能重做的量測與操作：[Flutter 裝飾性動畫的驅動方式比較：AnimationController、Ticker、Timer 與事件觸發的 frame 數與 CPU 量測](/programming/flutter/hands-on/ambient-motion-frame-cost/)、[Flutter 像素場景的每幀柵格化成本：紋理圖集、背景點陣圖、獨立圖層與不 rebuild 的改法與量測](/programming/flutter/hands-on/pixel-scene-texture-atlas-frame-cost/)、[flutter_soloud 預約播放的起音誤差量測（macOS）：playScheduled 與 Timer 加 play() 的對照](/programming/flutter/hands-on/flutter-soloud-scheduled-playback-timing/)。音訊播放的時間誤差、檔案格式與量法這些跟語言無關的概念放在程式基礎大分類底下的 [媒體](/fundamentals/media/) 模組，本模組的音訊文章寫 flutter_soloud 的 API、版本差異與在 Flutter 裡的量測，連回那裡。
 
 ## 章節大綱（backlog）
 

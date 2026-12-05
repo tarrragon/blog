@@ -29,6 +29,8 @@ tags: ["首頁", "教學", "工程筆記"]
   - [Go](/programming/go/)：[入門](/programming/go/basic/)理解 Go 語言精神與核心開發能力；[進階](/programming/go/advanced/)深入 Go 並發、WebSocket、runtime 與服務架構
   - [PHP 伺服器執行模型](/programming/php/)：CGI、mod_php、FastCGI、PHP-FPM、OPcache 到常駐 worker，PHP 在伺服器上被執行的方式與各自的成本
   - [Flutter 實戰指南](/programming/flutter/)：Dart 型別設計、狀態與渲染、測試策略與工具鏈，從實際專案 case 抽出判斷標準
+- [程式基礎：資料表示、編碼與底層機制](/fundamentals/)：一種機制或一種資料表示怎麼運作的教學系列，範圍以底下各模組收錄的主題為準，各語言系列寫到這類機制時引用這裡的概念
+  - [媒體](/fundamentals/media/)：編碼格式與容器格式、播放管線與音訊時鐘、時間誤差的量測，目前收錄音訊
 - [軟體設計：設計原則與 DDD 領域驅動設計](/software-design/)：語言無關的設計理論，各語言系列引用這裡的定義
   - [軟體設計原則](/software-design/design-principles/)：語言無關的設計原則與對應的壞味道 — 單一職責以改變的理由定義、發散式變更與散彈式修改，各語言模組的拆檔與類別設計引用這裡的定義
   - [DDD 領域驅動設計指南](/software-design/ddd/)：領域模型的理論與判斷標準層 — entity 判斷標準、不變式強制層次、稽核軌跡，實作限制路由到各語言模組

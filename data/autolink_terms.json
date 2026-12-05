@@ -17,6 +17,9 @@
    "devops",
    "backend"
   ],
+  "fundamentals": [
+   "fundamentals"
+  ],
   "linux": [
    "linux"
   ],
@@ -33,7 +36,8 @@
   ],
   "programming": [
    "programming",
-   "backend"
+   "backend",
+   "fundamentals"
   ],
   "software-design": [
    "software-design",
@@ -320,6 +324,26 @@
    "name": "Audibility Threshold",
    "card": "til/audio/knowledge-cards/audibility-threshold",
    "module": "til"
+  },
+  {
+   "name": "Audio Buffer",
+   "card": "fundamentals/media/knowledge-cards/audio-buffer",
+   "module": "fundamentals"
+  },
+  {
+   "name": "Audio Clock",
+   "card": "fundamentals/media/knowledge-cards/audio-clock",
+   "module": "fundamentals"
+  },
+  {
+   "name": "Audio Frame",
+   "card": "fundamentals/media/knowledge-cards/audio-frame",
+   "module": "fundamentals"
+  },
+  {
+   "name": "Audio Mixer",
+   "card": "fundamentals/media/knowledge-cards/audio-mixer",
+   "module": "fundamentals"
   },
   {
    "name": "Audit Log",
@@ -937,6 +961,11 @@
    "module": "business"
   },
   {
+   "name": "Codec",
+   "card": "fundamentals/media/knowledge-cards/codec",
+   "module": "fundamentals"
+  },
+  {
    "name": "COGS",
    "card": "business/knowledge-cards/cogs",
    "module": "business"
@@ -1140,6 +1169,11 @@
    "name": "Container",
    "card": "backend/knowledge-cards/container",
    "module": "backend"
+  },
+  {
+   "name": "Container Format",
+   "card": "fundamentals/media/knowledge-cards/container-format",
+   "module": "fundamentals"
   },
   {
    "name": "Container Registry",
@@ -1887,6 +1921,11 @@
    "module": "business"
   },
   {
+   "name": "Encoder Delay",
+   "card": "fundamentals/media/knowledge-cards/encoder-delay",
+   "module": "fundamentals"
+  },
+  {
    "name": "Enterprise License",
    "card": "business/knowledge-cards/enterprise-license",
    "module": "business"
@@ -2390,6 +2429,11 @@
    "name": "FTP",
    "card": "devops/infra/knowledge-cards/ftp",
    "module": "devops"
+  },
+  {
+   "name": "Full Decode and Streaming Decode",
+   "card": "fundamentals/media/knowledge-cards/full-decode-and-streaming-decode",
+   "module": "fundamentals"
   },
   {
    "name": "Full-Text Search",
@@ -3277,6 +3321,11 @@
    "module": "linux"
   },
   {
+   "name": "Lookahead Scheduling",
+   "card": "fundamentals/media/knowledge-cards/lookahead-scheduling",
+   "module": "fundamentals"
+  },
+  {
    "name": "LoRA",
    "card": "llm/knowledge-cards/lora",
    "module": "llm"
@@ -3285,6 +3334,11 @@
    "name": "Loss Function",
    "card": "llm/knowledge-cards/loss-function",
    "module": "llm"
+  },
+  {
+   "name": "Lossless and Lossy Compression",
+   "card": "fundamentals/media/knowledge-cards/lossless-and-lossy-compression",
+   "module": "fundamentals"
   },
   {
    "name": "Lost in the Middle",
@@ -3867,6 +3921,11 @@
    "module": "backend"
   },
   {
+   "name": "Onset Detection",
+   "card": "fundamentals/media/knowledge-cards/onset-detection",
+   "module": "fundamentals"
+  },
+  {
    "name": "OOM Killer and Exit Code 137",
    "card": "linux/dotfile/knowledge-cards/oom-exit-code-137",
    "module": "linux"
@@ -3965,6 +4024,11 @@
    "name": "Output Impedance",
    "card": "til/audio/knowledge-cards/output-impedance",
    "module": "til"
+  },
+  {
+   "name": "Output Latency",
+   "card": "fundamentals/media/knowledge-cards/output-latency",
+   "module": "fundamentals"
   },
   {
    "name": "OWASP LLM Top 10",
@@ -4912,6 +4976,11 @@
    "module": "llm"
   },
   {
+   "name": "RMS Error",
+   "card": "fundamentals/media/knowledge-cards/rms-error",
+   "module": "fundamentals"
+  },
+  {
    "name": "ROE",
    "card": "business/knowledge-cards/roe",
    "module": "business"
@@ -5072,6 +5141,11 @@
    "module": "til"
   },
   {
+   "name": "Sample-Accurate Scheduling",
+   "card": "fundamentals/media/knowledge-cards/sample-accurate-scheduling",
+   "module": "fundamentals"
+  },
+  {
    "name": "Sampling",
    "card": "backend/knowledge-cards/sampling",
    "module": "backend"
@@ -5125,6 +5199,11 @@
    "name": "Scheduled Scaling",
    "card": "backend/knowledge-cards/scheduled-scaling",
    "module": "backend"
+  },
+  {
+   "name": "Scheduling Jitter",
+   "card": "fundamentals/media/knowledge-cards/scheduling-jitter",
+   "module": "fundamentals"
   },
   {
    "name": "Schema Drift",
@@ -6852,6 +6931,11 @@
    "module": "til"
   },
   {
+   "name": "取樣精確的預約播放",
+   "card": "fundamentals/media/knowledge-cards/sample-accurate-scheduling",
+   "module": "fundamentals"
+  },
+  {
    "name": "受過訓練的聽者",
    "card": "til/audio/knowledge-cards/trained-listener",
    "module": "til"
@@ -6975,6 +7059,11 @@
    "name": "圈複雜度",
    "card": "testing/knowledge-cards/cyclomatic-complexity",
    "module": "testing"
+  },
+  {
+   "name": "均方根誤差",
+   "card": "fundamentals/media/knowledge-cards/rms-error",
+   "module": "fundamentals"
   },
   {
    "name": "垂直同步",
@@ -7115,6 +7204,11 @@
    "name": "客服後台",
    "card": "backend/knowledge-cards/internal-admin-tool",
    "module": "backend"
+  },
+  {
+   "name": "容器格式",
+   "card": "fundamentals/media/knowledge-cards/container-format",
+   "module": "fundamentals"
   },
   {
    "name": "實例中繼資料服務",
@@ -7272,6 +7366,11 @@
    "module": "backend"
   },
   {
+   "name": "排程抖動",
+   "card": "fundamentals/media/knowledge-cards/scheduling-jitter",
+   "module": "fundamentals"
+  },
+  {
    "name": "排除約束",
    "card": "backend/01-database/sql/knowledge-cards/exclusion-constraint",
    "module": "backend"
@@ -7307,6 +7406,11 @@
    "module": "backend"
   },
   {
+   "name": "提前預約排程",
+   "card": "fundamentals/media/knowledge-cards/lookahead-scheduling",
+   "module": "fundamentals"
+  },
+  {
    "name": "操作暗示",
    "card": "ux-design/knowledge-cards/affordance",
    "module": "ux-design"
@@ -7335,6 +7439,11 @@
    "name": "散彈式修改",
    "card": "software-design/design-principles/knowledge-cards/shotgun-surgery",
    "module": "software-design"
+  },
+  {
+   "name": "整段解碼與串流解碼",
+   "card": "fundamentals/media/knowledge-cards/full-decode-and-streaming-decode",
+   "module": "fundamentals"
   },
   {
    "name": "數位憑證",
@@ -7607,6 +7716,11 @@
    "module": "backend"
   },
   {
+   "name": "無損與有損壓縮",
+   "card": "fundamentals/media/knowledge-cards/lossless-and-lossy-compression",
+   "module": "fundamentals"
+  },
+  {
    "name": "無濾波器 D 類",
    "card": "til/audio/knowledge-cards/filterless-class-d",
    "module": "til"
@@ -7810,6 +7924,16 @@
    "name": "線路電平",
    "card": "til/audio/knowledge-cards/line-level",
    "module": "til"
+  },
+  {
+   "name": "編碼器延遲",
+   "card": "fundamentals/media/knowledge-cards/encoder-delay",
+   "module": "fundamentals"
+  },
+  {
+   "name": "編碼格式",
+   "card": "fundamentals/media/knowledge-cards/codec",
+   "module": "fundamentals"
   },
   {
    "name": "編號標記提示",
@@ -8027,6 +8151,11 @@
    "module": "business"
   },
   {
+   "name": "起音偵測",
+   "card": "fundamentals/media/knowledge-cards/onset-detection",
+   "module": "fundamentals"
+  },
+  {
    "name": "跟單交易",
    "card": "business/retail-instruments/knowledge-cards/copy-trading",
    "module": "business"
@@ -8060,6 +8189,11 @@
    "name": "軟刪除",
    "card": "backend/knowledge-cards/soft-delete",
    "module": "backend"
+  },
+  {
+   "name": "輸出延遲",
+   "card": "fundamentals/media/knowledge-cards/output-latency",
+   "module": "fundamentals"
   },
   {
    "name": "輸出阻抗",
@@ -8255,6 +8389,26 @@
    "name": "音壓，SPL",
    "card": "til/audio/knowledge-cards/sound-pressure-level",
    "module": "til"
+  },
+  {
+   "name": "音訊幀",
+   "card": "fundamentals/media/knowledge-cards/audio-frame",
+   "module": "fundamentals"
+  },
+  {
+   "name": "音訊時鐘",
+   "card": "fundamentals/media/knowledge-cards/audio-clock",
+   "module": "fundamentals"
+  },
+  {
+   "name": "音訊混音器",
+   "card": "fundamentals/media/knowledge-cards/audio-mixer",
+   "module": "fundamentals"
+  },
+  {
+   "name": "音訊緩衝區",
+   "card": "fundamentals/media/knowledge-cards/audio-buffer",
+   "module": "fundamentals"
   },
   {
    "name": "預先解析的查詢",
