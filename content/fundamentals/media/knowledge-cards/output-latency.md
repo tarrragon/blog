@@ -21,7 +21,7 @@ tags: ["fundamentals", "media", "audio", "latency", "knowledge-cards"]
 
 ## 可觀察訊號與例子
 
-一個 Flutter App 在一台 Mac16,10（Apple M4）上、輸出到系統預設的內建喇叭，用 flutter_soloud 5.5.0 讀到 `getHardwareOutputLatency` 為 4.898 ms，初始化之後立刻讀與 500 ms 之後再讀都相同；`getOutputLatency` 為 0，因為沒有啟用 render-ahead。這個 4.898 ms 是作業系統回報的數字，那次沒有用錄音驗證它跟實際發聲的落差。
+一個 Flutter App 在一台 Mac16,10（Apple M4）上、輸出到系統預設的內建喇叭，用 flutter_soloud 5.5.0 讀到 `getHardwareOutputLatency` 為 4.898 ms，初始化之後立刻讀與 500 ms 之後再讀都相同；`getOutputLatency` 為 0，因為沒有啟用 render-ahead。這個 4.898 ms 是作業系統回報的數字，那次沒有用錄音驗證它跟實際發聲的落差。〔[macOS 的多重輸出裝置](/til/audio/macos-multi-output-device/)〕在同型號的 Mac 上把 Core Audio 的裝置延遲、串流延遲、安全餘裕與緩衝區大小四個屬性相加，讀到內建揚聲器約 11.5 ms；`getHardwareOutputLatency` 涵蓋哪幾個屬性，文件沒有寫，兩個數字的差可能來自相加的範圍不同（推論，沒有比對）。
 
 換成藍牙耳機時，輸出路徑多了編碼、無線傳輸與耳機端的緩衝，每一段都加進輸出延遲（藍牙那一段的編碼見 [Bluetooth Audio Codec（藍牙的音訊編碼格式）](/til/audio/knowledge-cards/bluetooth-audio-codec/)）；換裝置之後要重新讀取。
 
