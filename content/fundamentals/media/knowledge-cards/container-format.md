@@ -24,7 +24,7 @@ tags: ["fundamentals", "media", "audio", "codec", "knowledge-cards"]
 
 ## 可觀察訊號與例子
 
-flutter_soloud 5.5.0 載入檔案時，先交給 SoLoud 的類別（預設是 `Wav`）載入，它處理 WAV、原生 FLAC、Ogg Vorbis；載入失敗時才看容器格式裡裝什麼：逐頁掃描 Ogg 的封包，開頭是 `OpusHead`，或是 Ogg 封裝的 FLAC 標記（`0x7F` 加 `FLAC`），就交給自己的解碼器整段解成 PCM。同樣是 `.ogg` 副檔名，裝 Vorbis 與裝 Opus 走兩條不同的路徑。
+flutter_soloud 5.5.0 載入檔案時，SoLoud 的 `Wav` 與 `WavStream` 類別判斷 WAV、FLAC 與 Ogg 時，讀檔案開頭的四個位元組：`RIFF` 是 WAV、`fLaC` 是原生 FLAC、`OggS` 是 Ogg。讀到 Ogg 之後再讀第一個封包判斷編碼格式，Vorbis 交給 libvorbis、Opus 交給 libopus、FLAC 交給 libFLAC。同樣是 `.ogg` 副檔名，裝 Vorbis 與裝 Opus 由不同的解碼器處理；flutter_soloud 讓 libopus 以 48 kHz 輸出（libopus 可選的輸出取樣率裡沒有 44.1 kHz），在 44.1 kHz 的引擎上播放時還多一段重新取樣。
 
 ## 判斷條件與後果
 

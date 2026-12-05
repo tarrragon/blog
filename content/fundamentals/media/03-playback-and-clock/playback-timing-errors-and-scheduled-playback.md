@@ -44,7 +44,7 @@ tags: ["fundamentals", "media", "audio", "latency", "scheduling"]
 
 改用 [Sample-Accurate Scheduling（取樣精確的預約播放）](/fundamentals/media/knowledge-cards/sample-accurate-scheduling/) 時，聲音的起點改由混音器決定，不再由程式呼叫播放的時刻決定。程式事先告訴函式庫「在音訊時鐘的某個時刻開始」；混音器產出包含那個時刻的緩衝區時，算出它落在緩衝區裡的第幾個 frame，從那裡開始寫入聲音。
 
-這樣只要請求在期限之前送達，排程抖動與量化都不進到起點。計時器仍然有抖動，但它只負責在期限之前把請求送到，延後一點不影響聲音從哪個 frame 開始；起點由混音器在緩衝區內部定位，也不再被對齊到格點上。同一個 Flutter App 改用 flutter_soloud 的 `playScheduled` 預約同樣的 64 拍，無負載與 UI 負載（每次畫面 build 在 UI 執行緒上做 8 ms 的同步運算）各跑 5 次，630 個拍間誤差全部是 0 frame；拍長 22050 frame 不是 2048 的整數倍，誤差仍然是 0。
+這樣只要請求在期限之前送達，排程抖動與量化都不進到起點。計時器仍然有抖動，但它只負責在期限之前把請求送到，延後一點不影響聲音從哪個 frame 開始；起點由混音器在緩衝區內部定位，也不再被對齊到格點上。同一個 Flutter App 改用 flutter_soloud 的 `playScheduled` 預約同樣的 64 拍，無負載與 UI 負載（每次畫面 build 在 UI 執行緒上做 8 ms 的同步運算）各跑 5 次，630 個拍間誤差全部是 0 frame；拍長 22050 frame 不是 2048 的整數倍，誤差仍然是 0。這次的 click 是以 memory 模式載入的 WAV；換成其他格式、載入方式或平台時要另外量，路徑的分別在 [音訊檔案格式的組成與解碼路徑](/fundamentals/media/02-codec-and-container/codec-container-and-decode-path/)。
 
 選播放函式庫時，這個做法需要三個條件同時成立：
 

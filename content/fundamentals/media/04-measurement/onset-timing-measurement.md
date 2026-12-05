@@ -65,6 +65,6 @@ e_i = | (t_i − t_0) − (s_i − s_0) |
 - **混音器之後的時間**：驅動層、DAC、喇叭或藍牙耳機加上的延遲與它的變動。函式庫回報的硬體延遲值（例子在 macOS 內建喇叭讀到 4.898 ms）是作業系統宣告的數字，沒有被這套量法驗證過；要驗證它，要用錄音迴路比對預約時刻與實際發聲。
 - **按下播放到第一聲的時間**：例子的每次執行都在初始化完成、裝置運轉之後才開始預約，初始化本身的耗時另外記錄（冷啟動約 120 到 190 ms），但沒有量從使用者按鍵到第一聲的時間。
 - **更重的負載**：例子的 UI 負載是每次畫面 build 8 ms 的同步運算，沒有觸發遲到的拍。單次停頓長到請求趕不上預約時刻所在的緩衝區時會出現遲到；例子的設定下，從提前量扣掉音訊時鐘的粒度與計時器間隔，剩下約 28.6 ms 可以分給停頓（相加得到的估算值，不是量到的上限）（估算與它沒有涵蓋的因素在 [音訊播放的時間誤差](/fundamentals/media/03-playback-and-clock/playback-timing-errors-and-scheduled-playback/) 的〈提前預約的提前量與音訊時鐘的粒度〉），這個情形與垃圾回收（GC）的停頓沒有量。
-- **其他平台與其他解碼路徑**：量測只在 macOS、只用以 flutter_soloud 的 `LoadMode.memory`（載入時整段解碼）載入的 WAV 做過。同一個函式庫在 iOS、Android、Windows 上，或播放走另一條解碼路徑的聲音時（flutter_soloud 以 disk 模式串流解碼的格式、Ogg Opus 與 Ogg 封裝的 FLAC、交給作業系統解碼器的格式，以及取樣率跟引擎不同、播放時要重新取樣的音檔），結果要另外量（解碼路徑的分別見 [音訊檔案格式的組成與解碼路徑](/fundamentals/media/02-codec-and-container/codec-container-and-decode-path/)）。
+- **其他平台與其他解碼路徑**：量測只在 macOS、只用以 flutter_soloud 的 `LoadMode.memory`（載入時整段解碼）載入的 WAV 做過。同一個函式庫在 iOS、Android、Windows 上，或播放走另一條解碼路徑的聲音時（WAV 以外的格式，因為解碼器不同；flutter_soloud 以 disk 模式串流解碼的格式；交給作業系統解碼器的格式；以及取樣率跟引擎不同、播放時要重新取樣的音檔，例如解成 48 kHz 的 Ogg Opus），結果要另外量（解碼路徑的分別見 [音訊檔案格式的組成與解碼路徑](/fundamentals/media/02-codec-and-container/codec-container-and-decode-path/)）。
 
 所以這套量法的結論寫成「在 macOS 上，混音器輸出的起音跟預約時刻逐取樣一致」，不寫成「使用者聽到的拍點誤差是 0」：前一句的每一個條件都在量測範圍內，後一句包含了量測點之後的輸出延遲。

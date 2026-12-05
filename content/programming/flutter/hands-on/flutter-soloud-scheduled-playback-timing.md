@@ -1,14 +1,14 @@
 ---
 title: "flutter_soloud 預約播放的起音誤差量測（macOS）：playScheduled 與 Timer 加 play() 的對照"
 date: 2026-12-05
-description: "要在 macOS 上量 flutter_soloud 預約播放的時間精度、拿它當其他平台量測的起點，或想知道 4.1.7 與 5.5.0 在 macOS 上量到什麼時讀：自動量測的 Flutter macOS App 與完整程式、建置與執行、輸出的讀法、兩個版本的結果、5.x 閒置停止裝置讓引擎時鐘停走的處置，以及沒有量的部分"
+description: "要在 macOS 上量 flutter_soloud 預約播放的時間精度、拿它當其他平台量測的起點，或想知道 4.1.7 與 5.5.0 在 macOS 上量到什麼時讀：自動量測的 Flutter macOS App 與完整程式、建置與執行、輸出的讀法、兩個版本的結果、5.x 閒置停止裝置讓引擎時鐘停走的處置、5.5.0 原始碼裡依格式與載入模式的解碼路徑，以及沒有量的部分"
 weight: 3
 tags: ["flutter", "audio", "flutter_soloud", "latency", "hands-on"]
 ---
 
 2026-12-05 在一台 Mac16,10（Apple M4）、macOS 15.3.1（24D70）上做的量測，輸出到系統預設的內建喇叭。量了兩輪，下文依函式庫版本叫它們「4.1.7 那一輪」（Flutter 3.41.3、Dart 3.11.1）與「5.5.0 那一輪」（Flutter 3.50.2、Dart 3.14.2，用 fvm 釘版），兩輪都是 macOS 的 release build、同一份量測程式。當時一個 Flutter 吉他練習 App 以節拍器為主要功能，拍點的精準度排在第一位；選音訊套件時要確認 flutter_soloud 的預約播放在這台機器上能不能把每一拍放在預約的位置，並跟「計時器到點才呼叫 `play`」的做法比較。
 
-這篇是一次可以重做的量測：一個 Flutter macOS App 啟動後自動執行，以 flutter_soloud 的 `playScheduled` 預約 120 BPM 的 64 拍 click，同時用 `startMixerOutputStream` 擷取混音器的輸出，從擷取到的資料找出每一拍的起音，跟預約的時刻比對；無負載與 UI 負載兩種條件交錯各跑 5 次，另外用同一套量法、在無 UI 負載下跑 2 次「`Timer` 到點才呼叫 `play`」當對照組，最後寫出 JSON 並自行結束。接著是建置與執行的指令、輸出的讀法、兩個版本的結果、5.x 預設閒置停止裝置、引擎時鐘跟著停的處置，以及兩個版本在 API、初始化耗時與依賴解析上的差別；完整的 `lib/main.dart` 附在文末。量測點的位置、[Onset Detection（起音偵測）](/fundamentals/media/knowledge-cards/onset-detection/)與誤差公式為什麼這樣設計，寫在〔[量測音訊的起音誤差](/fundamentals/media/04-measurement/onset-timing-measurement/)〕；計時器加 `play` 為什麼有排程抖動與緩衝區邊界的量化兩種誤差、預約播放為什麼避得開，寫在〔[音訊播放的時間誤差](/fundamentals/media/03-playback-and-clock/playback-timing-errors-and-scheduled-playback/)〕。
+這篇是一次可以重做的量測：一個 Flutter macOS App 啟動後自動執行，以 flutter_soloud 的 `playScheduled` 預約 120 BPM 的 64 拍 click，同時用 `startMixerOutputStream` 擷取混音器的輸出，從擷取到的資料找出每一拍的起音，跟預約的時刻比對；無負載與 UI 負載兩種條件交錯各跑 5 次，另外用同一套量法、在無 UI 負載下跑 2 次「`Timer` 到點才呼叫 `play`」當對照組，最後寫出 JSON 並自行結束。接著是建置與執行的指令、輸出的讀法、兩個版本的結果、5.x 預設閒置停止裝置、引擎時鐘跟著停的處置，兩個版本在 API、初始化耗時與依賴解析上的差別，以及從 5.5.0 的原始碼讀出的解碼路徑（依格式與載入模式交給哪一個解碼器，這次的 click 走哪一條）；完整的 `lib/main.dart` 附在文末。量測點的位置、[Onset Detection（起音偵測）](/fundamentals/media/knowledge-cards/onset-detection/)與誤差公式為什麼這樣設計，寫在〔[量測音訊的起音誤差](/fundamentals/media/04-measurement/onset-timing-measurement/)〕；計時器加 `play` 為什麼有排程抖動與緩衝區邊界的量化兩種誤差、預約播放為什麼避得開，寫在〔[音訊播放的時間誤差](/fundamentals/media/03-playback-and-clock/playback-timing-errors-and-scheduled-playback/)〕。
 
 ## 量測需要的環境：Flutter SDK、flutter_soloud 版本與 Mac
 
@@ -169,12 +169,24 @@ fvm flutter build macos --release --dart-define=OUT=/tmp/lat.json
 
 在 `init` 之後加上 `so.setAudioDeviceIdleTimeout(null)`，讓裝置在閒置時持續運轉、輸出靜音，量測恢復正常，上面 5.5.0 那一輪的結果都是加了這一行之後量的。`getEngineTime` 的文件寫，還沒開始播的 `playScheduled` 預約會讓裝置保持運轉；所以預約一直接續著的節拍器不會停，落進這個空檔的是兩種情形：按下開始之前（初始化之後還沒有任何預約），以及兩拍之間沒有任何預約超過 500 ms 的時候（拍長減去提前量大於 500 ms 時：提前 100 ms 的話，120 BPM 每拍之間沒有預約的空檔約 400 ms，BPM 低於 100 時就超過 500 ms）。處置是在要持續預約的期間讓裝置保持運轉，代價是裝置在這段期間一直佔用作業系統的音訊資源。
 
+## flutter_soloud 5.5.0 的解碼路徑：原始碼裡依格式與載入模式的分流
+
+flutter_soloud 5.5.0 的原生端依載入模式與檔案開頭的位元組選解碼器，這次量的 click 走哪一條解碼路徑、哪幾條沒有量到，由這個分流決定（下面是讀原始碼整理的，不是量測）；分流的意義與整理成的表在〔[音訊檔案格式的組成與解碼路徑](/fundamentals/media/02-codec-and-container/codec-container-and-decode-path/)〕。下面的路徑以 flutter_soloud 5.5.0 套件的根目錄起算，`flutter pub get` 之後在 pub cache 的 `hosted/pub.dev/flutter_soloud-5.5.0/`（macOS 預設是 `~/.pub-cache/`）。`loadFile`、`loadAsset`、`loadMem`、`loadUrl` 都有 `mode` 參數，預設 `LoadMode.memory`。分流寫在 `src/player.cpp` 的 `Player::decodeFile`（從檔案載入）與 `Player::decodeMem`（從記憶體載入）；`loadAsset` 與 `loadUrl` 在 iOS、Android、桌面平台上先把資料寫成暫存檔，再呼叫 `loadFile`，走的是 `decodeFile`。兩個函式都先依載入模式選類別、再由類別依檔案開頭選解碼器，類別載入失敗之後的退路兩者不同。原生端的判斷順序如下：
+
+1. **依載入模式選 SoLoud 的類別**：`LoadMode.memory` 建 `SoLoud::Wav`，載入時整段解成 PCM；`LoadMode.disk` 建 `SoLoud::WavStream`，播放時一段一段解。
+2. **類別依檔案開頭的四個位元組選解碼器**：`Wav` 與 `WavStream` 都依開頭分流（`Wav::testAndLoadFile`、`WavStream::parse`）：`OggS` 交給 `loadogg`，`RIFF` 交給 dr_wav，`fLaC` 交給 dr_flac，其餘的試 dr_mp3。`loadogg` 用的是 `MBOggDecoder`（`src/soloud/src/audiosource/wav/mb_ogg.cpp`），它判斷 Ogg 裡是哪一種編碼格式，Vorbis 經 libvorbis 的 vorbisfile API、Opus 經 libopus、FLAC 經 libFLAC 解碼。`MBOggDecoder` 以 48000 Hz 解 Opus，解碼時跳過 `OpusHead` 的 pre-skip 指定的取樣數。開頭是 `OggS`、`RIFF`、`fLaC` 時，類別的結果就是那個解碼器的結果，失敗了在類別裡也不再試 dr_mp3 與作業系統的解碼器（類別回報失敗之後，還有下一項的退路）；開頭不是這三種、dr_mp3 也失敗時，`Wav` 交給作業系統的解碼器（`NativeAudioDecoder`，M4A、MP4、AAC、AC-3、ALAC 這類）；從檔案載入的 M4A 與 MP4，`Wav::load` 讀到檔頭就直接交過去。`WavStream` 沒有作業系統解碼器這一條。
+3. **類別載入失敗之後的兩條退路**：檔案開頭是 `OggS`、而 `isOggXiphBytes` 判定是 Ogg Opus 或 Ogg 封裝的 FLAC 時，交給 `decodeOggXiphBufferStream`，由 flutter_soloud 自己包裝的解碼器（底層同樣是 libopus 與 libFLAC）整段解成 `BufferStream`；`MBOggDecoder` 只接受一到兩個聲道的 Opus，多聲道的 Opus 會走到這一條。`LoadMode.disk` 載入作業系統格式的資料時，`WavStream` 一定失敗：`decodeFile` 在 Apple 平台與 Android 上把 M4A 與 MP4 改交 `NativeStream` 串流解碼（平台由 `src/native_stream/native_stream_decoder.h` 的編譯期巨集 `NATIVE_STREAM_SUPPORTED` 決定，在 Apple 平台與 Android 上定義為 1），其餘的格式與平台改用 `Wav` 整段解碼；`decodeMem` 沒有 `NativeStream` 這一支，一律改用 `Wav` 整段解碼。
+
+flutter_soloud 解 Ogg 裡的 Vorbis、Opus 與 FLAC，用的是建置時連結的 Xiph.Org 函式庫，`decodeOggXiphBufferStream` 那條退路也用同一組函式庫。build hook（`hook/build.dart`）預設連結預先建置的版本：先找專案的 `.dart_tool/flutter_soloud/xiph/prebuild/`，沒有時從 flutter_soloud 的 GitHub release 下載；在 App 的 `pubspec.yaml` 的 `hooks.user_defines.flutter_soloud` 底下把 `no_xiph_libs` 設為 `true` 時，建置時定義 `NO_XIPH_LIBS`，`loadogg` 與那條退路都直接回傳失敗，Ogg 檔載入不了。這次的建置沒有改這個設定。
+
+這次的 click 由程式產生成 44.1 kHz 的 WAV 位元組，以 `loadMem` 載入、沒有傳 `mode`，所以走的是 `Wav` 加 dr_wav，取樣率跟引擎相同、不經重新取樣。4.1.7 那一輪的 `loadMem` 同樣建 `Wav`，`Wav` 讀到 `RIFF` 同樣交給 dr_wav，click 走的是同一條路徑；4.1.7 解 Ogg 同樣用 `MBOggDecoder`，兩個版本其餘的分流沒有逐行比對。
+
 ## 這次沒有量的部分
 
 - **混音器之後的延遲**：量測點是混音器輸出，作業系統、[DAC（數位類比轉換器）](/til/audio/knowledge-cards/dac/) 與喇叭加上的時間沒有量；`getHardwareOutputLatency` 的 4.898 ms 是作業系統回報的值，沒有用錄音驗證。
 - **按下播放到第一聲的時間**、**更重的 UI 停頓與垃圾回收下的遲到率**、**較小的 `bufferSize`（例如 512）下的斷音**、**藍牙輸出**。
 - **其他平台**：iOS、Android、Windows 沒有量。
-- **其他解碼路徑**：click 是以 `loadMem` 載入的 WAV，走 SoLoud 的 `Wav`。以 `LoadMode.disk` 載入時走的 `WavStream`，以及 Ogg Opus 與 Ogg 封裝的 FLAC 走的 flutter_soloud 自家解碼器，預約播放的精度沒有量過（路徑的分別見〔[音訊檔案格式的組成與解碼路徑](/fundamentals/media/02-codec-and-container/codec-container-and-decode-path/)〕）。
+- **其他解碼路徑**：click 走的是 `Wav` 加 dr_wav（〈flutter_soloud 5.5.0 的解碼路徑：原始碼裡依格式與載入模式的分流〉）。WAV 以外的格式（dr_flac 解的原生 FLAC、dr_mp3 解的 MP3、`MBOggDecoder` 解的 Ogg）、Ogg Opus 從 48 kHz 重新取樣到引擎的 44.1 kHz、`LoadMode.disk` 的 `WavStream`、`decodeOggXiphBufferStream` 與作業系統的解碼器，預約播放的精度都沒有量過。
 
 ## 附錄：完整的 `lib/main.dart`
 

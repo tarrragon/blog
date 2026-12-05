@@ -12,13 +12,13 @@ tags: ["fundamentals", "media", "audio", "codec", "knowledge-cards"]
 
 解碼發生的時間點決定播放時混音器能直接取用的資料：整段解碼時，[Audio Mixer（音訊混音器）](/fundamentals/media/knowledge-cards/audio-mixer/) 在每一個緩衝區只要從記憶體取出對應位置的取樣，起點可以精確到單一 [Audio Frame（音訊幀）](/fundamentals/media/knowledge-cards/audio-frame/)；串流解碼時，混音器要等解碼器交出資料，解碼器來不及時就會斷音，起點的處理也依實作而不同。
 
-播放函式庫往往不只這兩條路：同樣是整段解碼，不同格式可能由不同的解碼器處理、存成不同的資料結構。所以一個格式實際走的解碼路徑（解碼器、資料結構、整段或串流）才是判斷它播放行為的依據，「整段還是串流」是路徑的其中一個屬性。
+播放函式庫往往不只這兩條路：同樣是整段解碼，不同格式可能由不同的解碼器處理、存成不同的資料結構。所以一個格式實際走的解碼路徑（解碼器、整段或串流、解碼後的取樣率跟引擎不同時的重新取樣）才是判斷它播放行為的依據，「整段還是串流」是路徑的其中一個屬性。
 
 ## 可觀察訊號與例子
 
 flutter_soloud 5.5.0 的 `loadFile` 有 `mode` 參數，預設 `LoadMode.memory`：文件寫它把整個解壓縮後的 PCM 載入記憶體，用途是避免開始播放或跳轉時的空隙與延遲（CPU 少、記憶體多）；`LoadMode.disk` 則是需要時才從檔案載入（CPU 多、記憶體少）。文件沒有寫這兩個模式對應 SoLoud 的哪一個類別。
 
-flutter_soloud 5.5.0 的原始碼（`src/player.cpp` 的檔案載入）先依模式選類別：`LoadMode.memory` 用 SoLoud 的 `Wav`、`LoadMode.disk` 用 `WavStream`，處理 WAV、原生 FLAC、Ogg Vorbis 與 MP3，自己的解碼器都認不得時再交給作業系統的解碼器（M4A、AAC 這類，依平台而不同）；這兩個類別載入失敗、而檔案是 Ogg Opus 或 Ogg 封裝的 FLAC 時，改由 flutter_soloud 自己的解碼器整段解成另一種資料結構（BufferStream）。所以 Ogg Vorbis 在 memory 模式下整段解碼、在 disk 模式下串流解碼，Ogg Opus 兩種模式下都整段解碼。這幾條路徑裡，只有 `Wav` 那一條在 macOS 上量過預約播放的精度。
+flutter_soloud 5.5.0 的原始碼裡，`LoadMode.memory` 對應 SoLoud 的 `Wav`、`LoadMode.disk` 對應 `WavStream`。WAV、原生 FLAC、MP3 與 Ogg 封裝的 Vorbis、Opus、FLAC，每一種格式在兩種模式下用的是同一個解碼器，差別只在 `Wav` 載入時整段解碼、`WavStream` 播放時串流解碼，所以 Ogg Opus 在 memory 模式下整段解碼、在 disk 模式下串流解碼。作業系統解碼的格式與退路解碼器另有分流，整理成的表在〔[音訊檔案格式的組成與解碼路徑](/fundamentals/media/02-codec-and-container/codec-container-and-decode-path/)〕。這些格式與模式的組合裡，只有 memory 模式載入 WAV 那一種在 macOS 上量過預約播放的精度。
 
 ## 判斷條件與後果
 

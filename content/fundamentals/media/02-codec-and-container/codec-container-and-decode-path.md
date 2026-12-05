@@ -1,12 +1,12 @@
 ---
 title: "音訊檔案格式的組成與解碼路徑：編碼格式與容器格式、有損與無損、encoder delay，以及函式庫依格式選擇的解碼方式"
 date: 2026-12-05
-description: "WAV、FLAC、Ogg Vorbis、Ogg Opus 各由哪一種編碼格式與容器格式組成，編碼器實作不同時結果的差別，有損與無損在檔案大小與波形誤差上的差別，編碼器在開頭多產生的取樣怎麼被記錄與裁掉，播放函式庫依容器格式裡的內容把同一個副檔名分到不同的解碼路徑，以及選格式時解碼路徑、解碼後的起點與長度、檔案大小與音質三項的先後"
+description: "WAV、FLAC、Ogg Vorbis、Ogg Opus 各由哪一種編碼格式與容器格式組成，編碼器實作不同時結果的差別，有損與無損在檔案大小與波形誤差上的差別，編碼器在開頭多產生的取樣怎麼被記錄與裁掉，播放函式庫依格式與載入方式選擇的解碼器、整段或串流解碼與重新取樣，以及選格式時依序確認解碼路徑、解碼後的起點與長度、檔案大小與音質的理由"
 weight: 1
 tags: ["fundamentals", "media", "audio", "codec"]
 ---
 
-這篇整理選音訊檔案格式時要分開看的幾件事：一個檔案格式由編碼格式與容器格式兩層組成，WAV、FLAC、Ogg Vorbis、Ogg Opus 各是哪兩層的組合，以及同一個編碼格式換一個編碼器實作時結果為什麼不同；有損與無損在檔案大小與解碼後的波形上差多少；有損編碼器在開頭多產生的取樣記在哪裡、由誰裁掉，沒裁掉時起點怎麼移動；播放函式庫怎麼依容器格式裡的內容把同一個副檔名分到不同的解碼路徑，以 flutter_soloud 5.5.0 的原始碼為例；最後是在時間精度要求高的 App 裡選取樣音檔的格式時，解碼路徑有沒有量過、解碼後的起點與長度、檔案大小與音質這三項為什麼要依序確認。例子的數字來自一組 3 秒合成音的編碼實驗，編碼與比對的步驟在 [用 oggenc 與 ffmpeg 編碼音訊取樣，並比對解碼之後的起音位置、長度與 RMS 誤差](/fundamentals/media/02-codec-and-container/hands-on/encode-and-check-onset-alignment/)。預約播放本身的誤差來源在 [音訊播放的時間誤差](/fundamentals/media/03-playback-and-clock/playback-timing-errors-and-scheduled-playback/)。編碼格式內部的壓縮原理、專利與授權，這篇沒有寫。
+這篇整理選音訊檔案格式時要分開看的幾件事：一個檔案格式由編碼格式與容器格式兩層組成，WAV、FLAC、Ogg Vorbis、Ogg Opus 各是哪兩層的組合，以及同一個編碼格式換一個編碼器實作時結果為什麼不同；有損與無損在檔案大小與解碼後的波形上差多少；有損編碼器在開頭多產生的取樣記在哪裡、由誰裁掉，沒裁掉時起點怎麼移動；播放函式庫怎麼依格式與載入方式把檔案分到不同的解碼路徑（解碼器、載入時整段或播放時串流解碼、播放時是否重新取樣），以 flutter_soloud 5.5.0 為例，分流在原始碼裡的位置另外寫在 Flutter 的量測紀錄；最後是在時間精度要求高的 App 裡選取樣音檔的格式時，解碼路徑是否量過、解碼後的起點與長度、檔案大小與音質這三項為什麼要依序確認。例子的數字來自一組 3 秒合成音的編碼實驗，編碼與比對的步驟在 [用 oggenc 與 ffmpeg 編碼音訊取樣，並比對解碼之後的起音位置、長度與 RMS 誤差](/fundamentals/media/02-codec-and-container/hands-on/encode-and-check-onset-alignment/)。預約播放本身的誤差來源在 [音訊播放的時間誤差](/fundamentals/media/03-playback-and-clock/playback-timing-errors-and-scheduled-playback/)。編碼格式內部的壓縮原理、專利與授權，這篇沒有寫。
 
 ## 檔案格式的兩層：編碼格式與容器格式
 
@@ -46,25 +46,36 @@ tags: ["fundamentals", "media", "audio", "codec"]
 
 編碼端寫入延遲資訊，解碼端決定是否照它裁掉，所以起點是否移動，要對「編碼器加解碼器」這個組合量了才確定。上面那張表裡，oggenc 編的 Vorbis 用 FFmpeg 解碼，長度跟原檔相同、互相關偏移是 0，代表這個組合把開頭與結尾都裁對了。同一段音改用 FFmpeg 內建的 Vorbis 編碼器（加上 `-ac 2` 轉成雙聲道才編得出來），用同一個 FFmpeg 解碼之後是 132352 個取樣，多了 52 個；解碼器相同而結果不同，代表差別出在這個編碼器寫入的延遲資訊。這個檔案沒有再量起點的偏移。
 
-解碼結果的開頭多了 N 個取樣時，每一個以這個檔案預約的聲音都晚 N 個取樣出現。量得出來就能補償，但換一個解碼器（從 FFmpeg 換成播放函式庫內建的那一個）時，N 可能不同，要重新確認。
+解碼結果的開頭多了 N 個取樣時，每一個以這個檔案預約的聲音都晚 N 個取樣出現。量得出來就能補償，但換一個解碼器（從 FFmpeg 換成播放函式庫實際使用的那一個）時，N 可能不同，要重新確認。
 
-## 播放函式庫依格式選擇的解碼路徑
+## 播放函式庫依格式與載入方式選擇的解碼路徑
 
-播放函式庫拿到一個檔案時，依容器格式與編碼格式決定交給哪一個解碼器、解成什麼樣的資料結構。這個分流決定了在一種格式上量到的播放行為，能不能沿用到另一種格式。
+播放函式庫的解碼路徑包括解碼器、解碼的時機與重新取樣：解碼器把資料還原成 PCM；解碼的時機是載入時整段解碼，或播放時一段一段解碼（[Full Decode and Streaming Decode（整段解碼與串流解碼）](/fundamentals/media/knowledge-cards/full-decode-and-streaming-decode/)）；解碼出來的取樣率跟函式庫的音訊引擎（負責混音與輸出的那一層）設定的輸出取樣率不同時，混音器在播放當中重新取樣，相同時不重新取樣（呼叫端調整播放速度時，取樣率相同也會重新取樣）。函式庫依容器格式與編碼格式選解碼器（交給作業系統的格式還依平台），依呼叫端選的載入方式決定解碼的時機，依解碼出來的取樣率決定要不要重新取樣。在一種格式上量到的預約播放精度（每個聲音的起音落在預約時刻的誤差），只有在另一種格式的這三件事都相同（同一個解碼器、同一種解碼時機、同樣不經或同樣經過重新取樣），而且在同一個平台上時才能沿用；有一件不同，就是另一條路徑。
 
-以 Flutter 的音訊套件 flutter_soloud 為例。它底層包了 C++ 的音訊引擎 SoLoud，SoLoud 再經由 miniaudio 跟作業系統的音訊 API 交換資料；dr_flac、dr_wav、stb_vorbis 是 SoLoud 內建的單檔解碼器。所以下面有兩個擁有者：SoLoud 的類別，以及 flutter_soloud 自己另外加上的解碼器。flutter_soloud 5.5.0 的原始碼（`src/player.cpp`）在兩處做這個判斷：從檔案載入（`loadFile`）與從記憶體載入（`Player::decodeMem`）。從檔案載入時，判斷的順序是：
+解碼器對播放的影響，在兩種解碼時機不同。整段解碼時，各解碼器把結果寫成同一種記憶體裡的取樣陣列的話（下面 flutter_soloud 的 memory 模式就是這樣），混音器之後讀它的方式相同，解碼器改變的只有陣列的內容：開頭有沒有多出取樣、長度對不對。開頭多出 N 個取樣時，每一次播放都晚 N 個取樣，拍與拍之間的間隔不變；量預約播放精度用的拍間誤差以第 0 拍為基準，看不到這種整段的平移，要用互相關跟原檔比對才看得到。串流解碼時，解碼器在播放當中執行，解碼來不來得及交出資料也影響每一拍能不能準時，那條路徑的精度要另外量。
 
-1. 先依載入模式交給 SoLoud 的類別：預設的 `LoadMode.memory` 交給 `Wav`，在載入時整段解碼；`LoadMode.disk` 交給 `WavStream`，播放時一段一段解碼。這兩個類別處理 WAV、原生 FLAC、Ogg Vorbis 與 MP3：原生 FLAC 由 dr_flac 解碼，Ogg Vorbis 由 stb_vorbis 解碼，MP3 由 dr_mp3 解碼，WAV 由 dr_wav 讀出 PCM。SoLoud 自己的解碼器都認不得時，`Wav` 改交給作業系統的解碼器（M4A、MP4、AAC、AC-3、ALAC 這類），這條路依平台而不同。
-2. SoLoud 的類別載入失敗時，才讀檔頭：開頭是 `OggS`、而 `isOggXiphBytes` 判定是 Ogg Opus 或 Ogg 封裝的 FLAC（它逐頁掃描 Ogg 的封包，開頭是 `OpusHead`，或是 `0x7F` 加 `FLAC`、而 offset 9 是 `fLaC`），就交給 `decodeOggXiphBufferStream`。它的註解寫「Decode a whole Ogg Opus/FLAC file into a PRESERVED BufferStream」，也就是由 flutter_soloud 自己的解碼器整段解成另一種資料結構；Opus 的 pre-skip 在 `src/audiobuffer/opus_stream_decoder.cpp` 處理，讀 `OpusHead` 的 pre-skip，依解碼的取樣率換算成要跳過的取樣數。
+同一個副檔名的檔案會走到不同的路徑。播放函式庫可能同時包含幾組解碼器，例如自己內建的、另外連結的第三方解碼器，以及前兩者都認不得時改用的作業系統解碼器，函式庫依容器裡的編碼格式選一組；交給作業系統解碼的格式，每個平台的解碼器各是一套，同一個檔案在 macOS 與 Android 上走的是兩條路徑。呼叫端選的載入方式決定同一個解碼器在載入時把整個檔案解完，還是在播放時邊播邊解；檔案的取樣率決定播放時要不要重新取樣。
 
-所以同一個格式走哪條路，同時取決於格式與載入模式（[Full Decode and Streaming Decode（整段解碼與串流解碼）](/fundamentals/media/knowledge-cards/full-decode-and-streaming-decode/)）：預設的 memory 模式下，WAV、原生 FLAC、Ogg Vorbis、MP3 經 `Wav` 整段解碼；disk 模式下，這幾種改經 `WavStream` 串流解碼；Ogg Opus 與 Ogg FLAC 經 `decodeOggXiphBufferStream` 整段解碼；M4A、AAC 這類交給作業系統的解碼器，每個平台是不同的解碼器。另外，音檔的取樣率跟引擎的取樣率不同時，混音器在播放時重新取樣（SoLoud 預設用線性內插），這也是路徑的一部分。一個 Flutter 練習 App 在 macOS 上量過 flutter_soloud 預約播放的精度（量法與結果在 [flutter_soloud 預約播放的起音誤差量測（macOS）](/programming/flutter/hands-on/flutter-soloud-scheduled-playback-timing/)），量測用的 click 是 WAV、以 `loadMem` 經 `Wav` 載入，click 的取樣率跟引擎同為 44.1 kHz，所以「起點逐取樣對齊」這個結論成立的範圍是 `Wav` 那一條路徑、而且不經重新取樣；`WavStream`、`decodeOggXiphBufferStream`、作業系統的解碼器，以及取樣率跟引擎不同的音檔，都沒有量過。
+以 Flutter 的音訊套件 flutter_soloud 5.5.0 為例，它底層是 C++ 的音訊引擎 SoLoud。解碼器分三組：WAV、原生 FLAC 與 MP3 由 SoLoud 內建的單檔解碼器處理（dr_wav、dr_flac、dr_mp3），Ogg 封裝的 Vorbis、Opus 與 FLAC 由 flutter_soloud 連結的 Xiph.Org 參考函式庫處理（libvorbis、libopus、libFLAC），這兩組都認不得的格式交給作業系統的解碼器。呼叫端用 `LoadMode` 選載入方式，`loadFile`、`loadAsset`、`loadMem`、`loadUrl` 這幾個載入方法的預設是 `memory`：
 
-同一條路徑上的格式，還差一個解碼器。WAV 不經解碼，原生 FLAC 是無損，解碼結果跟原始資料逐取樣相同。Ogg Vorbis 經 stb_vorbis 解碼之後的起點，取決於 stb_vorbis 是否照 granule position 裁掉開頭；確定的方法是用 stb_vorbis 解碼之後跟原檔做互相關。〈編碼器在開頭多產生的取樣〉那一節用 FFmpeg 解碼量到的偏移 0，代表 oggenc 寫入的延遲資訊正確，stb_vorbis 是否照著裁要另外量。
+| 格式                           | `LoadMode.memory`（預設）           | `LoadMode.disk`                                                                                             |
+| ------------------------------ | ----------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| WAV、原生 FLAC、MP3            | SoLoud 內建的解碼器，載入時整段解碼 | 同一組解碼器，播放時串流解碼                                                                                |
+| Ogg Vorbis、Ogg Opus、Ogg FLAC | Xiph.Org 參考函式庫，載入時整段解碼 | 同一組函式庫，播放時串流解碼                                                                                |
+| M4A、AAC 這類                  | 作業系統的解碼器，載入時整段解碼    | 從檔案載入的 M4A、MP4 在 Apple 平台與 Android 上由作業系統串流解碼；其他格式、其他平台與 `loadMem` 整段解碼 |
+
+表裡的格子之外還有兩處分流。表裡「從檔案載入」指 `loadFile`；`loadAsset` 與 `loadUrl` 在 iOS、Android、桌面平台上先把資料寫成暫存檔再交給 `loadFile`，也算從檔案載入。另一處是 Ogg Opus 與 Ogg FLAC 的退路：flutter_soloud 用來解 Ogg 的解碼器開不了某個檔案時（例如超過兩個聲道的 Opus），改用自己包裝的另一組 libopus 與 libFLAC 解碼器，兩種模式都整段解碼。這張表與這兩處分流是讀 5.5.0 的原始碼整理的，分流在原始碼裡的位置與判斷順序寫在〔[flutter_soloud 預約播放的起音誤差量測（macOS）](/programming/flutter/hands-on/flutter-soloud-scheduled-playback-timing/)〕的〈flutter_soloud 5.5.0 的解碼路徑：原始碼裡依格式與載入模式的分流〉。
+
+flutter_soloud 依解碼出來的取樣率決定播放時要不要重新取樣。flutter_soloud 讓 libopus 以 48 kHz 輸出（libopus 只能輸出 8、12、16、24、48 kHz），所以在 44.1 kHz 的引擎上播放 Ogg Opus 一定經過重新取樣（SoLoud 預設用線性內插）。WAV、FLAC、Vorbis 照檔案本身的取樣率解碼，作業系統的解碼器輸出的取樣率依平台而定；這些格式解出來的取樣率跟引擎相同時不重新取樣，不同時重新取樣。
+
+表裡量過預約播放精度的只有一格中的一種格式。上面那一篇記錄的是一個 Flutter 吉他練習 App 選音訊套件時在 macOS 上做的量測：click 是 44.1 kHz 的 WAV、以預設的 memory 模式載入，解碼器是 dr_wav、不經重新取樣，每一拍的起音都落在預約的那一個取樣上（每一拍相對第 0 拍的誤差都是 0 個取樣）。這個結果只對這一種組合、而且只在 macOS 上成立；表裡跟 WAV 同一格的原生 FLAC 與 MP3 由 dr_flac、dr_mp3 解碼，跟其他格子一樣沒有量過。同樣以 memory 模式整段解碼的格式，依上面的機制推論拍間精度跟 WAV 相同，差在各自解碼器造成的開頭平移，那一項沒有量；disk 模式與作業系統的解碼器還多了解碼來不來得及的條件。
+
+解碼器不同時，解碼後的起點要分開確認。WAV 由 dr_wav 直接讀出 PCM、沒有解壓縮，原生 FLAC 是無損，兩者解碼後跟原始資料逐取樣相同。MP3 經 dr_mp3 解碼後的起點，取決於 dr_mp3 是否照編碼器寫入的延遲資訊裁掉開頭，沒有量。Ogg Vorbis 經 libvorbis 解碼之後的起點，取決於 libvorbis 解碼時是否照 granule position 裁掉開頭；確定的方法是用 flutter_soloud 載入之後擷取輸出、跟原檔做互相關。〈編碼器在開頭多產生的取樣〉那一節的實驗用 FFmpeg 內建的 Vorbis 解碼器解碼，互相關偏移是 0，代表 oggenc 寫入的延遲資訊正確；libvorbis 是否照著裁，要另外量。
 
 ## 選格式時三項確認的先後：解碼路徑、解碼後的起點與長度、檔案大小與音質
 
 在節拍器、節奏遊戲這類時間精度要求高的 App 裡選取樣音檔的格式，要確認的三件事有先後：後一項的結論，只在前一項成立時才有意義。
 
-第一項是格式在目標函式庫裡、以 App 實際用的載入方式（flutter_soloud 是 `LoadMode.memory` 或 `disk`）走哪一條解碼路徑，那條路徑的播放精度有沒有量過；交給作業系統解碼器的格式，要在每一個目標平台各算一次，音檔的取樣率跟引擎不同時也算另一條路徑。走到沒量過的路徑時，檔案再小也要先量；量的方法跟原本那條路徑相同，換掉的只有載入的檔案。第二項是解碼之後的起點與長度：用目標函式庫實際使用的解碼器確認開頭有沒有多出取樣；做不到時，至少確認編碼器寫入的延遲資訊正確（用另一個照規格裁的解碼器解碼比對），這時解碼器那一半還沒有確認。第三項才是檔案大小與音質：在前兩項都成立的格式之間，用 RMS 比較誤差的量級，再用音量對齊的盲聽（[ABX Test（ABX 測試）](/til/audio/knowledge-cards/abx-test/)）確認聽不出差別。檔案大小影響的是安裝包與下載量；以整段解碼載入之後，記憶體裡放的是解碼後的 PCM，佔用量跟原本是哪一種格式無關，有損格式還多花載入時的解碼時間。另一種做法是發佈時放壓縮檔、第一次啟動時自己解成 WAV 存起來，第二項就只剩一個解碼器要確認。
+第一項是格式在目標函式庫裡、以 App 實際用的載入方式（flutter_soloud 是 `LoadMode.memory` 或 `disk`）走哪一條解碼路徑，那條路徑的播放精度有沒有在目標平台上量過：目前只有 macOS 量過，任何格式換到 iOS、Android、Windows 都要在那個平台重量；交給作業系統解碼器的格式，連解碼器本身都依平台而不同；音檔的取樣率跟引擎不同時也算另一條路徑。走到沒量過的路徑時，檔案再小也要先量；量的方法跟原本那條路徑相同，換掉的只有載入的檔案。第二項是解碼之後的起點與長度：開頭多出的取樣讓這個檔案的每一次播放晚同一個量，只用一個檔案的節拍器拍間間隔不受影響，聲音要跟其他檔案、背景音樂、畫面或使用者的輸入對齊時，這個量才成為誤差。確認的方法是用目標函式庫實際使用的解碼器解碼，跟原檔比對開頭有沒有多出取樣；做不到時，至少確認編碼器寫入的延遲資訊正確（用另一個會照容器記錄的延遲資訊裁掉開頭的解碼器解碼，跟原檔比對），這時解碼器那一半還沒有確認。第三項才是檔案大小與音質：在前兩項都成立的格式之間，用 RMS 比較誤差的量級，再用音量對齊的盲聽（[ABX Test（ABX 測試）](/til/audio/knowledge-cards/abx-test/)）確認聽不出差別。檔案大小影響的是安裝包與下載量；以整段解碼載入之後，記憶體裡放的是解碼後的 PCM，佔用量跟原本是哪一種格式無關，有損格式還多花載入時的解碼時間。另一種做法是發佈時放壓縮檔、第一次啟動時解成 WAV 存起來：播放時走的是 WAV 的路徑，解碼後的起點由做轉換的那個解碼器決定，要確認的是它有沒有照容器記錄的延遲資訊裁掉開頭。
 
-上面量過預約精度的那個 Flutter 練習 App，取樣音檔最後選了 Ogg Vorbis 單聲道、oggenc 品質 5。三項的狀態是：Ogg Vorbis 以預設的 memory 模式載入時，跟量過的 WAV 走同一條 `Wav` 路徑；第二項只做了編碼器那一半，oggenc 加 FFmpeg 的組合起點偏移 0、長度不變，stb_vorbis 解碼後的起點還沒量；在那段測試訊號上，檔案大小約是 FLAC 的五分之一（真實取樣音檔的比例沒有量），RMS 比品質 3 小。代價是開發機要多裝 vorbis-tools，因為那台機器上 Homebrew 的 FFmpeg 沒有連結 libvorbis，內建的 Vorbis 編碼器又只接受雙聲道。Ogg Opus 檔案更小，但它走的是沒量過的路徑，要改用它，得先在目標平台上量那條路徑的預約精度。
+那個 Flutter 吉他練習 App，取樣音檔最後選了 Ogg Vorbis 單聲道、oggenc 品質 5。三項的狀態是：解碼路徑這一項，Ogg Vorbis 以預設的 memory 模式載入時，跟量過的 WAV 同樣在載入時整段解碼，取樣音檔的取樣率跟引擎相同時也不經重新取樣，解碼器卻是 libvorbis，依機制推論拍間精度跟 WAV 相同（沒有量），差別落在下一項的開頭平移；解碼後的起點與長度只確認了編碼器那一半，oggenc 加 FFmpeg 的組合起點偏移 0、長度不變，libvorbis 解碼後的起點還沒量；在那段測試訊號上，檔案大小約是 FLAC 的五分之一（真實取樣音檔的比例沒有量），RMS 比品質 3 小。代價是開發機要多裝 vorbis-tools，因為那台機器上 Homebrew 的 FFmpeg 沒有連結 libvorbis，內建的 Vorbis 編碼器又只接受雙聲道。Ogg Opus 檔案更小，但除了解碼器不同，還多一段從 48 kHz 到 44.1 kHz 的重新取樣；要改用它，得先在目標平台上量那條路徑的預約精度。照三項的先後，選 Ogg Vorbis 在前兩項確認之前是暫定的：同樣在 memory 模式整段解碼的原生 FLAC 是無損，解碼後跟原檔逐取樣相同，不必量開頭平移，代價是在那段測試訊號上檔案約為 Vorbis 的五倍；libvorbis 解碼後量出開頭平移、又不打算補償時，改用 FLAC 或 WAV。
