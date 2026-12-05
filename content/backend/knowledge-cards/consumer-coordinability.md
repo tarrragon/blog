@@ -6,7 +6,7 @@ weight: 439
 tags: ["backend", "knowledge-cards", "api-design", "contract"]
 ---
 
-Consumer Coordinability 的核心責任是把「可協調」從一個感覺變成四項查得到的事實。版本與退場決策常用「消費者少而可協調」這類判斷標準，而多數人不會問「可協調」的成立條件是什麼，於是它變成一個沒有人反對也沒有人驗證的形容詞。這張卡處理的是「有沒有能力通知與協調」；通知本身怎麼發、退場時程怎麼排，是另一件事（見 [Deprecation Lifecycle](/backend/knowledge-cards/deprecation-lifecycle/)）。適用對象是 [API Consumer Shape](/backend/knowledge-cards/api-consumer-shape/) 裡第一種形態（有人格的整合團隊）——其餘幾種形態不需要這份判定：非人格中介恆為零、內部呼叫端恆為滿、聯絡不到的外部整合方恆為零；LLM agent 依背後設定它的人而定，設定者是整合團隊時照整合團隊判，是終端使用者時照聯絡不到的外部整合方判。
+Consumer Coordinability 的核心責任是把「可協調」從一個感覺變成四項查得到的事實。版本與退場決策常用「消費者少而可協調」這類判斷標準，而多數人不會問「可協調」的成立條件是什麼，於是它變成一個沒有人反對也沒有人驗證的形容詞。這張卡處理的是「有沒有能力通知與協調」；通知本身怎麼發、退場時程怎麼排，是另一件事（見 [Deprecation Lifecycle](/backend/knowledge-cards/deprecation-lifecycle/)）。適用對象是 [API Consumer Shape](/backend/knowledge-cards/api-consumer-shape/) 裡第一種形態（有人格的整合團隊）——其餘幾種形態不需要這份判定：非人格中介恆為零、內部呼叫端（跟服務一起建置、一起部署的呼叫端）恆為滿、聯絡不到的外部整合方恆為零；同一個 repo 裡跟服務各自部署的服務不是內部呼叫端，照整合團隊判；LLM agent 依背後設定它的人而定，設定者是整合團隊時照整合團隊判，是終端使用者時照聯絡不到的外部整合方判。
 
 ## 跟其他概念的關係
 

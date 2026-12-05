@@ -186,7 +186,7 @@ CI pipeline 是 infra 變更的自動化執行者，它的安全性等同於 app
 
 **OIDC claim 收斂**：apply role 的 trust policy 只允許特定 repo 的 main branch 假扮（見 [OIDC Trust Policy 設定](/devops/infra/02-identity-credentials/oidc-trust-policy-setup/)）。如果 claim 只驗 repo 不驗 branch，任何人在 feature branch 推一個修改過的 workflow 就能觸發 apply。
 
-**Workflow 修改的 review**：`.github/workflows/` 底下的 YAML 變更應該跟 infra code 一樣走 PR review。修改 workflow 等於修改 pipeline 的行為——加一個 `terraform destroy` step 就能在合併時清掉整個環境。GitHub 的 CODEOWNERS 功能可以強制特定人 review workflow 變更。
+**Workflow 修改的 review**：`.github/workflows/` 底下的 YAML 變更應該跟 infra code 一樣走 PR review。修改 workflow 等於修改 pipeline 的行為——加一個 `terraform destroy` step 就能在合併時清掉整個環境。GitHub 的 CODEOWNERS 檔指定 workflow 變更的負責人，搭配分支保護（[Branch Protection](/devops/ci/knowledge-cards/branch-protection/)）的「Require review from Code Owners」之後，沒有負責人核准的 PR 才合併不進去；只有 CODEOWNERS 檔時，GitHub 只會自動邀請負責人審查。
 
 **Secret 與 environment variable**：OIDC 取代了存在 repo secrets 裡的 access key，但 workflow 可能還用到其他 secret（Terraform Cloud token、Slack webhook URL）。這些 secret 要限定在特定 environment 才能存取，不開放給所有 branch。
 
