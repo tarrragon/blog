@@ -23,12 +23,12 @@ find ~/.claude -mindepth 1 -maxdepth 1 -exec du -sh {} + | sort -hr | head
 
 這台機器的 `~/.claude` 在清理之前是 3.8 GiB。`~/.codex` 與 `~/.gemini` 在清理 Claude Code 紀錄之後才量，分別是 105 MiB 與 42 MiB，這次沒有清它們。`~/.claude` 清理之前的分布如下：
 
-| 路徑            | 清理前大小 | 內容                                              |
-| --------------- | ---------- | ------------------------------------------------- |
-| `projects/`     | 3.5 GiB    | 依工作目錄分資料夾的對話紀錄與 memory             |
-| `file-history/` | 156 MiB    | Claude Code 編輯檔案之前留下的快照，回復檔案時用  |
-| `plugins/`      | 63 MiB     | plugin marketplace 的副本、已安裝的 plugin 與快取 |
-| 其餘            | 約 15 MiB  | skill、指令歷史、狀態列腳本、shell 快照等         |
+| 路徑            | 清理前大小 | 內容                                                                                         |
+| --------------- | ---------- | -------------------------------------------------------------------------------------------- |
+| `projects/`     | 3.5 GiB    | 依工作目錄分資料夾的對話紀錄與 memory                                                        |
+| `file-history/` | 156 MiB    | Claude Code 編輯檔案之前留下的快照，回復檔案時用                                             |
+| `plugins/`      | 63 MiB     | plugin marketplace 的副本、已安裝的 plugin 與快取                                            |
+| 其餘            | 約 15 MiB  | skill、指令歷史、狀態列腳本、[shell 快照](/work-log/claude-code-bash-tool-shell-snapshot/)等 |
 
 `projects/` 佔整個 `~/.claude` 九成以上，所以 `~/.claude` 的大小主要由對話紀錄決定。
 

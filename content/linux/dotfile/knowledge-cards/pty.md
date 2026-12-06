@@ -34,7 +34,7 @@ PTY（pseudo-terminal，偽終端機）是核心提供的一對虛擬裝置：�
 # 610d 0a62 0d0a   配置了
 ```
 
-程式自己也看得到這件事——`test -t 1` 判斷標準輸出是不是終端機，許多工具據此決定要不要輸出顏色，這是同一個指令在終端機裡有色、導進檔案後沒色的原因。反方向的需求是程式只在標準輸出是終端機時才跑，而手上的環境沒有終端機：這時替它開一對 PTY（macOS 的 `script -q /dev/null <指令>`），實例在〔[量終端機動畫程式的 CPU](/work-log/terminal-animation-cpu-measurement/)〕的〈在沒有終端機視窗的環境用 pty 執行〉。
+程式自己也看得到這件事——`test -t 1` 判斷標準輸出是不是終端機，許多工具據此決定要不要輸出顏色，這是同一個指令在終端機裡有色、導進檔案後沒色的原因。標準輸入也有同一類判斷（`test -t 0`）：eza 在沒有路徑引數、標準輸入不是終端機時改從標準輸入讀要列的檔名，見〔[用 eza 取代 ls 之後，ls 在背景指令與管線裡卡住或列錯的排查](/work-log/eza-reads-stdin-when-not-a-tty/)〕。反方向的需求是程式只在標準輸出是終端機時才跑，而手上的環境沒有終端機：這時替它開一對 PTY（macOS 的 `script -q /dev/null <指令>`），實例在〔[量終端機動畫程式的 CPU](/work-log/terminal-animation-cpu-measurement/)〕的〈在沒有終端機視窗的環境用 pty 執行〉。在 Claude Code 開著 sandbox 的 Bash 工具裡，`script` 開不了 PTY（回報 `openpty: Operation not permitted`），要在 sandbox 外執行。
 
 ## 主控端關閉會送出 SIGHUP
 

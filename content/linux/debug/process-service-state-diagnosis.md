@@ -25,7 +25,7 @@ tags: ["linux", "process", "systemd", "debugging"]
 
 比對到了正確的 comm、`pgrep` 也有輸出，只證明「這個進程存在」，不證明「它內部在正常運作」。有一類故障是進程好端端活著（`pgrep` 找得到、STAT 是正常的 `S`、在 `poll` 等事件、CPU 不高），但它內部某個子系統已經 wedged——例如一個圖形 shell 的 QML scene 因為上游錯誤（渲染 pipeline 建失敗之類）某個物件沒建起來變 null，於是負責互動的模組全部失效。表現是 bar 還畫得出來、卻點不動，keybind 叫不出東西，但焦點視窗打字正常。這時 `pgrep` 會騙你說「在跑」。
 
-這種情況的權威來源是**程式自己的 log**，而不是行程表，而且這種 log 常常不在 `journalctl`、也不在你猜的路徑，要用該程式專屬的 log 指令（例如某桌面 shell 的 `<shell> -l`）。log 裡的 `TypeError: Cannot read property 'X' of null` 這類訊息，才是「進程活著但子系統死了」的定案證據。另一個更精準的活性探針是程式的 **IPC 回不回真實狀態**：正常時查詢會回傳資料、子系統死掉時回空——這比「進程在不在」可靠得多。判「進程活著到底有沒有在運作」時，讀它自己的 log 與 IPC，不是看 `pgrep` 有沒有輸出。桌面 shell 的具體案例與恢復（讀 `caelestia shell -l` 抓到 null 根因、重啟重建 scene）見 [常見故障場景與恢復操作](/linux/dotfile/07-desktop-maintenance/common-failures-recovery/) 的「畫得出來但互動死掉」場景。
+這種情況的權威來源是**程式自己的 log**，而不是行程表，而且這種 log 常常不在 `journalctl`、也不在你猜的路徑，要用該程式專屬的 log 指令（例如某桌面 shell 的 `<shell> -l`）。log 裡的 `TypeError: Cannot read property 'X' of null` 這類訊息，才是「進程活著但子系統死了」的定案證據。另一個更精準的活性探針是程式的 **IPC 回不回真實狀態**：正常時查詢會回傳資料、子系統死掉時回空——這比「進程在不在」可靠得多。判「進程活著到底有沒有在運作」時，讀它自己的 log 與 IPC，不是看 `pgrep` 有沒有輸出。桌面 shell 的具體案例與恢復（讀 `caelestia shell -l` 抓到 null 根因、重啟重建 scene）見 [常見故障場景與恢復操作](/linux/dotfile/07-desktop-maintenance/common-failures-recovery/) 的「畫得出來但互動死掉」場景。另一種進程活著卻不動的成因是它停在等輸入：沒有 log 可讀時，看它的檔案描述元 0 接著什麼（`lsof -p <pid>`，Linux 上 `ls -l /proc/<pid>/fd/0`），以及它停在哪一個系統呼叫（macOS 的 `sample`，Linux 的 `/proc/<pid>/wchan`），實例見〔[用 eza 取代 ls 之後，ls 在背景指令與管線裡卡住或列錯的排查](/work-log/eza-reads-stdin-when-not-a-tty/)〕的〈卡住的程序與它在等的輸入〉。
 
 ## 服務由誰提供：問註冊表
 

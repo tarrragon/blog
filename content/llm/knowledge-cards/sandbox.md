@@ -12,20 +12,22 @@ Sandbox 的核心概念是「把程式跑在權限受限的隔離環境、限制
 
 常見的 sandbox 技術光譜（依隔離強度跟工程成本）：
 
-| 技術                         | 隔離強度            | 工程成本 | LLM 場景的典型用途                  |
-| ---------------------------- | ------------------- | -------- | ----------------------------------- |
-| 不同 OS user                 | 中（檔案權限）      | 低       | 個人 dev 跑 MCP server              |
-| Docker container             | 中高                | 中       | 跑第三方 MCP server、隔離 LLM agent |
-| VM / Firecracker / gVisor    | 高                  | 中高     | production 多租戶 LLM agent         |
-| chroot / namespace           | 中                  | 中       | 限定 filesystem 視角                |
-| seccomp / AppArmor / SELinux | 高（syscall 層）    | 高       | 細粒度限制 syscall                  |
-| Web Worker / V8 isolate      | 中（JavaScript 層） | 中       | LLM 跑 user-provided JavaScript     |
+| 技術                                                        | 隔離強度             | 工程成本 | LLM 場景的典型用途                   |
+| ----------------------------------------------------------- | -------------------- | -------- | ------------------------------------ |
+| 不同 OS user                                                | 中（檔案權限）       | 低       | 個人 dev 跑 MCP server               |
+| Docker container                                            | 中高                 | 中       | 跑第三方 MCP server、隔離 LLM agent  |
+| VM / Firecracker / gVisor                                   | 高                   | 中高     | production 多租戶 LLM agent          |
+| chroot / namespace                                          | 中                   | 中       | 限定 filesystem 視角                 |
+| seccomp / AppArmor / SELinux                                | 高（syscall 層）     | 高       | 細粒度限制 syscall                   |
+| Web Worker / V8 isolate                                     | 中（JavaScript 層）  | 中       | LLM 跑 user-provided JavaScript      |
+| OS 對單一指令的存取限制（macOS Seatbelt、Linux bubblewrap） | 中（檔案與網路存取） | 低       | coding agent 執行的每一條 shell 指令 |
 
 Sandbox 在 LLM 場景的常見配置：
 
 1. **個人 dev**：用獨立 OS user 跑 [MCP server](/llm/knowledge-cards/mcp/)、限制檔案存取到 workspace；或用 Docker。
 2. **production agent**：每個 user / session 一個 ephemeral container、跑完就 destroy。
 3. **code execution tool**：把 LLM 生成的 code 丟進 sandbox 跑（如 OpenAI Code Interpreter、Anthropic Claude Code Tool）。
+4. **coding agent 的 shell 指令**：Claude Code 開啟 sandbox 後，Bash 工具的每一條指令在 OS 層的存取限制裡執行，檔案工具與 hook 在 sandbox 外；兩邊的 `$TMPDIR` 指向不同目錄，見〔[Claude Code 開著 sandbox 時，Bash 指令與 Write 寫出的檔案在 sandbox 內外的可見性實驗](/work-log/claude-code-sandbox-tmpdir/)〕。
 
 ## 判斷條件與後果
 

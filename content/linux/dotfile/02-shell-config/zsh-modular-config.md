@@ -30,7 +30,7 @@ Zsh 的載入鏈比 Bash 更細緻：
 4. `~/.zlogin` — login shell 在 `.zshrc` 之後讀（少用）
 5. `~/.zlogout` — logout 時讀（少用）
 
-實務上 90% 的設定都進 `.zshrc`，環境變數（`PATH`、`EDITOR`）放 `.zshenv`。
+實務上 90% 的設定都進 `.zshrc`，環境變數（`PATH`、`EDITOR`）放 `.zshenv`。`.zshrc` 定義的 alias 與 function 不只作用在自己打字的終端機：Claude Code 這類 coding agent 的 Bash 工具會把它們擷取成快照，帶進執行指令的非互動 shell；寫在 `.zshenv` 的則連 `zsh script.sh` 這類腳本子程序都會載入。兩種情況裡 `ls`、`cd` 的行為怎麼改變、怎麼查，見〔[Claude Code 的 Bash 工具裡的 shell 跟終端機不同的兩層](/work-log/claude-code-bash-tool-shell-snapshot/)〕。
 
 ## 結構化拆分：從單一巨檔到模組化
 
@@ -83,7 +83,7 @@ alias ..='cd ..'
 alias ...='cd ../..'
 ```
 
-判讀準則：alias 適合「不帶參數的簡單替換」。如果需要參數處理或條件判斷，改用 function。
+判讀準則：alias 適合「不帶參數的簡單替換」。如果需要參數處理或條件判斷，改用 function。用 alias 把標準指令換成另一個程式（`alias ls="eza --icons"`）時，替換在用 `source` 載入的腳本、互動 shell 裡的管線與 coding agent 的指令裡同樣生效，而那個程式的行為不一定跟原本的指令相同；只在終端機裡換掉、其他地方維持原本行為，要寫成在執行時判斷情境的 function，實例見〔[用 eza 取代 ls 之後，ls 在背景指令與管線裡卡住或列錯的排查](/work-log/eza-reads-stdin-when-not-a-tty/)〕的〈只在終端機裡用 eza：依 stdin 分流的 ls 函式〉。
 
 ### functions.zsh — 帶邏輯的常用操作
 
