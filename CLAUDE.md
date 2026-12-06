@@ -30,7 +30,9 @@ Claude Code 依 `.claude/skills/<name>/SKILL.md` frontmatter 的 `description` �
 
 ## sandbox 開著時的推送
 
-這一節只管 `bin/push-main`。sandbox 開著時（使用者用 `/sandbox` 或 settings 的 `sandbox.enabled` 開啟），Bash 工具的指令預設在 sandbox 裡執行（macOS 上是 Seatbelt）。本 repo 的 remote 是 HTTPS 網址，git 經由 macOS 鑰匙圈的 credential helper（`osxkeychain`）取 GitHub 的憑證，sandbox 裡的指令讀不到，git 改向終端機要帳號，而 Bash 工具沒有終端機，所以推送失敗；sandbox 內外的其他差別見 `content/work-log/claude-code-sandbox-tmpdir.md`。
+這一節只管 `bin/push-main`。本 repo 的 `.claude/settings.local.json` 已經把 `bin/push-main *` 列進 sandbox 的 `excludedCommands`，整個呼叫只有 `bin/push-main` 這一條指令時，它在 sandbox 外執行，推送不會因為憑證失敗；前面接 `cd`、後面接輸出轉向時，Claude Code 把整個呼叫留在 sandbox 裡，例外不成立。所以呼叫 `bin/push-main` 時單獨執行，不接其他指令。下面的處置是例外沒有生效時（例如在別台機器、設定被改掉、呼叫不是單獨一條）的備用。
+
+sandbox 開著時（使用者用 `/sandbox` 或 settings 的 `sandbox.enabled` 開啟），Bash 工具的指令預設在 sandbox 裡執行（macOS 上是 Seatbelt）。本 repo 的 remote 是 HTTPS 網址，git 經由 macOS 鑰匙圈的 credential helper（`osxkeychain`）取 GitHub 的憑證，sandbox 裡的指令讀不到，git 改向終端機要帳號，而 Bash 工具沒有終端機，所以推送失敗；sandbox 內外的其他差別見 `content/work-log/claude-code-sandbox-tmpdir.md`。
 
 - **在 main 上**：`bin/push-main` 在 sandbox 裡照常跑。sandbox 開著、而它的輸出含 `fatal: could not read Username for 'https://github.com'`（前綴是 `git push 失敗：` 或 `git fetch 失敗：` 都算）時，用同一條 `bin/push-main --mine <hash...>` 再呼叫一次 Bash 工具，這一次的工具參數帶 `dangerouslyDisableSandbox: true`；出 sandbox 的只有這一次呼叫。
 - **不在 main 上**（在分支或 worktree 裡）：`bin/push-main` 推送之前要 fast-forward main 所在的工作樹，sandbox 裡寫不進那裡的可能性高，失敗時 main 的工作樹可能留下寫到一半的檔案。所以第一次呼叫就帶 `dangerouslyDisableSandbox: true`。sandbox 裡已經跑過一次而失敗、main 的工作樹因此多出改動時，不還原那些改動（`AGENTS.md`〈沒有使用者明說就不做的動作〉），出 sandbox 重跑一次，並把 `git -C <main 的工作樹> status --short` 寫進最後一則總結。
