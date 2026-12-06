@@ -27,3 +27,12 @@ Claude Code 依 `.claude/skills/<name>/SKILL.md` frontmatter 的 `description` �
 ## 提交前對照編輯紀錄
 
 `bin/commit-files` 提交前自己跑 `bin/session-edits-check --staged`，拿 transcript 重播的結果比對要提交的內容，確認 diff 都是這個 session 的編輯。工具只重播 Edit 與 Write，所以要提交的檔案的內容用 Edit 或 Write 改；用其他方式改的檔案，工具會印 `[ASK-USER]`。所以提交前不手動跑 `./bin/mdtools fmt -fix`（pre-commit 會自己跑），要看格式問題時只跑 `-check`。`bin/commit-files` 印出 `[ASK-USER]` 或 `session-edits-check exit` 時，照 `docs/rules/claude-code.md`〈提交前對照編輯紀錄〉處置；其餘的失敗照 `docs/rules/commit-push.md`〈提交〉。
+
+## sandbox 開著時的推送
+
+這一節只管 `bin/push-main`。sandbox 開著時（使用者用 `/sandbox` 或 settings 的 `sandbox.enabled` 開啟），Bash 工具的指令預設在 sandbox 裡執行（macOS 上是 Seatbelt）。本 repo 的 remote 是 HTTPS 網址，git 經由 macOS 鑰匙圈的 credential helper（`osxkeychain`）取 GitHub 的憑證，sandbox 裡的指令讀不到，git 改向終端機要帳號，而 Bash 工具沒有終端機，所以推送失敗；sandbox 內外的其他差別見 `content/work-log/claude-code-sandbox-tmpdir.md`。
+
+- **在 main 上**：`bin/push-main` 在 sandbox 裡照常跑。sandbox 開著、而它的輸出含 `fatal: could not read Username for 'https://github.com'`（前綴是 `git push 失敗：` 或 `git fetch 失敗：` 都算）時，用同一條 `bin/push-main --mine <hash...>` 再呼叫一次 Bash 工具，這一次的工具參數帶 `dangerouslyDisableSandbox: true`；出 sandbox 的只有這一次呼叫。
+- **不在 main 上**（在分支或 worktree 裡）：`bin/push-main` 推送之前要 fast-forward main 所在的工作樹，sandbox 裡寫不進那裡的可能性高，失敗時 main 的工作樹可能留下寫到一半的檔案。所以第一次呼叫就帶 `dangerouslyDisableSandbox: true`。sandbox 裡已經跑過一次而失敗、main 的工作樹因此多出改動時，不還原那些改動（`AGENTS.md`〈沒有使用者明說就不做的動作〉），出 sandbox 重跑一次，並把 `git -C <main 的工作樹> status --short` 寫進最後一則總結。
+
+推送用的 GitHub 憑證屬於這次的任務（`AGENTS.md`〈推送〉已經授權推送），所以這裡照出 sandbox 重跑處理，不照系統提示「任務沒用到的憑證被擋時告訴使用者」那一支。出 sandbox 的那一次仍印出同一行，或被權限確認拒絕時，照 `docs/rules/commit-push.md`〈推送〉「修不了」那一支，把要重跑的整條指令寫進最後一則總結。`bin/push-main` 的輸出不含這一行時（其他的失敗、`[ASK-USER]`、`[FOLLOW-UP]`），這一節不適用，照 `docs/rules/commit-push.md`〈推送〉處置。為了省掉這一次重跑而改 remote 網址、`credential.helper` 或 sandbox 的設定，會改到每個 session 的環境，agent 不自己改；要不要把 `bin/push-main` 加進 sandbox 的 `excludedCommands`，在總結提一句，由使用者決定。在 main 的工作樹裡，`bin/commit-files` 在 sandbox 裡照常提交，不必出 sandbox。

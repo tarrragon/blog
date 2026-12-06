@@ -22,7 +22,7 @@
 - **共用 skill 庫**：改過的 skill 照 `docs/rules/skills.md`〈推送前的檢查〉推（`skill-sync push` 的兩段式：`echo n` 取預覽、讀完再 `echo y`）。`echo y` 是 agent 自己執行的套用步驟，不是問使用者。`docs/rules/skills.md`〈只留在本 repo 的 skill〉清單裡的 skill 不推（`AGENTS.md`〈沒有使用者明說就不做的動作〉）。skill 改動同時要推 blog 與共用 skill 庫時，先提交 blog；`bin/commit-files` 提交了（exit 0 或 3）之後，印了 `[FOLLOW-UP]` 時先照〈提交〉裡 `[FOLLOW-UP]` 的處置對齊共用 index（對齊之前下面這條多半有輸出），再跑 `git status --porcelain -- .claude/skills/<name>`。這條沒有輸出時才跑 `skill-sync push`；有輸出時不跑（`skill-sync push` 推的是工作樹的內容，可能含另一個 session 的改動或還沒追蹤的新檔），照 `AGENTS.md`〈延到工作結束之後的動作〉寫進最後一則總結；輸出來自提交之後的 `[ASK-USER]`、而使用者在工作結束之前同意了 reset 時，跑完那條 reset 再跑一次這條。
 - **dotfiles**：部署照 `docs/rules/remote.md`〈遠端機器的操作〉跑 `remote-sync.sh`，它本身會 push。
 
-直接推送拿掉的是「問使用者」這一步，不是檢查。工具印出 `[ASK-USER]` 時照〈要先問使用者的情形〉；`bin/push-main` 印出 `[FOLLOW-UP]` 時（main 所在工作樹的 index 被鎖住），照那幾行印的指令原樣執行，不照 git 的提示自己刪 `index.lock`；其餘的非零 exit、預覽裡有 `[WARNING]`、pre-push 報錯、遠端拒絕時，停下來修，修不了就照 `AGENTS.md`〈延到工作結束之後的動作〉寫進給使用者的最後一則總結。還沒推送的 commit 用 `bin/push-main --list-unpushed` 列出：它列出所有分支與 detached HEAD 上還沒推到任何遠端的 commit，fetch 成功或失敗時都適用。
+直接推送拿掉的是「問使用者」這一步，不是檢查。工具印出 `[ASK-USER]` 時照〈要先問使用者的情形〉；`bin/push-main` 印出 `[FOLLOW-UP]` 時（main 所在工作樹的 index 被鎖住），照那幾行印的指令原樣執行，不照 git 的提示自己刪 `index.lock`；Claude Code 開著 sandbox 時，`bin/push-main` 的輸出含 `could not read Username`、或要在分支與 worktree 上推送時，照 `CLAUDE.md`〈sandbox 開著時的推送〉；其餘的非零 exit、預覽裡有 `[WARNING]`、pre-push 報錯、遠端拒絕時，停下來修，修不了就照 `AGENTS.md`〈延到工作結束之後的動作〉寫進給使用者的最後一則總結。還沒推送的 commit 用 `bin/push-main --list-unpushed` 列出：它列出所有分支與 detached HEAD 上還沒推到任何遠端的 commit，fetch 成功或失敗時都適用。
 
 ## 要先問使用者的情形
 
