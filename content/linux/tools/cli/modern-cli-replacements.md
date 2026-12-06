@@ -80,6 +80,8 @@ shell 設定裡沒加啟用的那一行，`Ctrl+R` 不會有反應。`fd` 跟 `r
 
 **跨機器 / CI 的腳本別依賴它們**：要在別台機器或 CI 跑的腳本，用保證存在的 `grep` / `find` / `cat`，因為現代替代品不一定裝了。專案內部、已宣告了 dev 依賴的腳本（devcontainer、Makefile）另當別論——那裡明確裝了 `rg` / `fd`，用它們（甚至還因為 `rg` 尊重 `.gitignore` 的語意才選它）很合理。分界是「這段腳本會在沒裝這些工具的環境跑嗎」，不是「腳本一律不能用」。
 
+**用別名蓋掉標準指令名時，別名也作用在不是終端機的地方**：`alias ls="eza --icons"` 這類設定，在 shell 腳本用 `source` 載入時、在 coding agent 執行的指令裡同樣生效，而 eza 與系統的 `ls` 的選項與行為不一定相同。eza 0.23.4 在沒有路徑引數、stdin 不是終端機時改從 stdin 讀要列的檔名，所以 stdin 不是終端機時（管線、在這類 shell 裡 `source` 的腳本、coding agent 執行的指令），`ls` 會停住、列錯或列空，條件與改成依終端機分流的函式寫法見〔[用 eza 取代 ls 之後，ls 在背景指令與管線裡卡住或列錯的排查](/work-log/eza-reads-stdin-when-not-a-tty/)〕；Claude Code 的 Bash 工具會把 shell 裡的別名與函式帶進 agent 執行指令的 shell，見〔[Claude Code 的 Bash 工具裡的 shell 跟終端機不同的兩層](/work-log/claude-code-bash-tool-shell-snapshot/)〕。
+
 **安裝**：多數在各發行版套件庫直接有。Arch 與 macOS 的安裝指令如下：
 
 ```bash

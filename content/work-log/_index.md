@@ -44,10 +44,13 @@ tags: ["work-log", "debug", "工具"]
 - [在裝著使用者 APP 的 Android 手機上跑 Flutter integration test：另一個套件名稱的測試版隔離的範圍、各個 flutter 指令對準的套件名稱、只用 flutter build 加 adb 的流程，以及執行前後的保護與腳本的寫法](flutter-separate-package-test-build-and-flutter-drive-uninstall/) — 用 `applicationIdSuffix` 另外裝一個測試版，`flutter drive` 跑完卻解除安裝了使用者原本的 APP：另一個套件名稱隔離得了私有資料目錄而隔離不了公開儲存與雲端後端，flutter 工具在建置之前就從 `build/` 裡的舊 APK 或 manifest 決定套件名稱，從手機的 log 找出被解除安裝的套件，`flutter test integration_test`、`flutter run`、`flutter install` 各自對準哪個名稱，只用 `flutter build` 加 adb 指令的流程與結果回傳，執行前後的備份、安裝狀態比對與 `build/` 裡留下的測試版 APK，以及腳本裡改變手機狀態的指令集中在一個持有使用者套件名稱的函式
 - [審查意見的逐條核對：338 條意見對照現行程式與規格、「規格已同步」回報涵蓋的範圍、程式與規格解決比例的差距、核對時找到的新缺陷怎麼重現，以及複核的範圍](review-findings-verified-item-by-item-after-fix/) — 分步修正的每一步都回報「規格已同步」，逐條核對後規格意見只解決約四分之一：回報的範圍是修正者改到的段落，一條規格意見涉及寫到同一件事的每一份文件；核對者唯讀、只讀現行內容、每條都要判定，程式有測試在擋而規格沒有，以及複核只核對未解決的項目並抽查改寫過的文件
 
-**環境、設定與架構觀念** — 開發環境一次性設定、規則檔維護、與後端協作時整理出的設計觀念等。例：
+**環境、設定與架構觀念** — 開發環境一次性設定、規則檔維護、coding agent（Claude Code）執行指令的 shell 與 sandbox、shell 別名在非終端機環境的陷阱、與後端協作時整理出的設計觀念等。例：
 
 - [一行查詢放哪、一個測試留不留：結構改動後的兩次「還需要存在嗎」](flutter_query_ownership_and_structurally_immune_test/) — 查詢的責任歸屬（掛回資料擁有者）與被結構免疫掉的贅測
 - [規則檔 AGENTS.md 的瘦身紀錄：逼近讀取上限的成因、分冊的按需載入、agent 失敗歸因與修法擴張](agents-md-slimming-and-failure-attribution/) — 規則檔接近工具的讀取上限、越補越長而 agent 仍然犯錯，或修規則時同一段越改越長時，判斷該從大小、載入、規則文字還是動筆前的對齊處理
+- [用 eza 取代 ls 之後，ls 在背景指令與管線裡卡住或列錯的排查：沒有路徑引數而 stdin 不是終端機時改讀 stdin 的觸發條件、管線與 /dev/null 與一般檔案與終端機當 stdin 的實測，以及依終端機分流的 ls 函式](eza-reads-stdin-when-not-a-tty/) — 背景腳本停在 `ls` 50 多分鐘，用 `pgrep -P`、`lsof`、`sample` 找到 eza 在讀 stdin，以及只在終端機裡用 eza 的寫法
+- [Claude Code 的 Bash 工具裡的 shell 跟終端機不同的兩層：快照帶進來的使用者別名與函式（ls、cd）、Claude Code 換掉的 grep 與 find 和補上的 rg、同一條指令在腳本子程序裡的不同結果，以及 shell 設定的改法](claude-code-bash-tool-shell-snapshot/) — agent 的 `$(cd dir && pwd)` 拿到目錄清單、`grep -r` 找不到 `.gitignore` 列的檔案、腳本裡的 `rg` 不存在，查快照檔與兩層的成因、shell 設定的改法與腳本的寫法
+- [Claude Code 開著 sandbox 時，Bash 指令與 Write 寫出的檔案在 sandbox 內外的可見性實驗：允許寫入的目錄裡的檔案、$TMPDIR 在 sandbox 內外的值，以及跨 sandbox 內外傳檔的路徑寫法](claude-code-sandbox-tmpdir/) — 以 md5 與 `git add` 比對 Write 與 sandbox 裡的 Bash 寫進允許目錄的檔、兩個暫存目錄之間的讀寫：寫進允許目錄的檔兩邊相同，`$TMPDIR` 在 sandbox 內外不同，用它組的路徑在另一邊找不到
 - [AI coding agent 在家目錄的磁碟用量排查：Claude Code、Codex、Antigravity CLI 的資料組成與清理的結果和代價](ai-coding-agent-home-directory-disk-usage/) — `~/.claude`、`~/.codex`、`~/.gemini` 各自的大小分布、Claude Code 紀錄檔裡的重複寫入與 base64、清理單位與列清單的腳本、保留天數設定、Codex 的紀錄保留與日誌、`agy` 的清理子指令，以及依資料夾裡佔最多的項目判斷清理的結果與代價
 
 **硬體與裝置辨識** — 五篇的共同起點是一句話：**裝置的身分要從硬體那一側判定，不從程式那一側推論**。順著它展開的五個問題各成一篇——身分記在哪、判錯身分之後會發生什麼、判錯的設定存進去之後怎麼恢復、篩錯的代價該由誰承擔、以及怎麼取得身分。一批出自同一次 Android POS 一體機的印表機設定排查：

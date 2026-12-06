@@ -31,7 +31,7 @@ node_modules/.bin/vite --port 5179 --strictPort
 
 ## 量每一幀的 JavaScript 時間與繪圖呼叫數
 
-第一個量法是在頁面裡把 `requestAnimationFrame` 包一層：每一次回呼前後各記一次時間，得到這一幀的 JavaScript 花了多久；同時數 `CanvasRenderingContext2D` 的 `fillRect`、`drawImage`、`createLinearGradient` 被呼叫幾次。下面這段是在 Playwright 的 `page` 上執行的程式。這次經由 Playwright 的 MCP 伺服器的 `browser_run_code_unsafe` 執行，它開的是有視窗的 Google Chrome，視窗要拖到要量的那一台螢幕上；寫成獨立的 Playwright 腳本時，要自己用 `chromium.launch({ headless: false, channel: 'chrome' })` 開瀏覽器、用 `newPage()` 取得 `page`，那一種沒有實跑。沒有視窗的 headless 模式不跟著實體螢幕刷新，量不到這一節要的數字。
+第一個量法是在頁面裡把 `requestAnimationFrame` 包一層：每一次回呼前後各記一次時間，得到這一幀的 JavaScript 花了多久；同時數 `CanvasRenderingContext2D` 的 `fillRect`、`drawImage`、`createLinearGradient` 被呼叫幾次。下面這段是在 Playwright 的 `page` 上執行的程式。這次經由 Playwright 的 MCP 伺服器的 `browser_run_code_unsafe` 執行，它開的是有視窗的 Google Chrome，視窗要拖到要量的那一台螢幕上。這個 MCP 伺服器寫檔（例如 `browser_take_screenshot` 的截圖）只接受允許的根目錄底下的路徑，這次允許的是啟動它的工作目錄與底下的 `.playwright-mcp/`，指定暫存目錄的路徑會被拒絕，所以截圖存到 `.playwright-mcp/` 再打開來看；這個目錄建在啟動 MCP 伺服器的那個工作目錄裡（這次是作者自己的 repo，不是 terminal-sharks），要自己在那個 repo 的 `.gitignore` 排除它；這是 2026-11-17 的觀察，當時沒有記下 MCP 伺服器的版本。寫成獨立的 Playwright 腳本時，要自己用 `chromium.launch({ headless: false, channel: 'chrome' })` 開瀏覽器、用 `newPage()` 取得 `page`，那一種沒有實跑。沒有視窗的 headless 模式不跟著實體螢幕刷新，量不到這一節要的數字。
 
 ```js
 async (page) => {
