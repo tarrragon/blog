@@ -7,6 +7,10 @@
 
 用法：bin/commit-files [--skip-session-check] [--untrack <檔案>]... -F <訊息檔> [<檔案...>]
       bin/commit-files --align <commit> -- <檔案...>   （只重做第 3 步「提交後讓共用 index 對齊」；`[FOLLOW-UP]` 印出整條指令；路徑以工作樹根目錄起算）
+      bin/commit-files --reviewed-only -F <訊息檔>   （不改檔案、只帶 `Reviewed` trailer 的 commit：分 session 寫作的
+        審查沒有要改的檔案、補列漏掉的 hash、撤回草稿時用，見 docs/rules/multi-session.md。
+        `git interpret-trailers --parse` 從訊息讀不到帶值的 `Reviewed:` trailer 時 exit 1；用私有 index 從 HEAD 提交，
+        共用 index 不動，所以沒有第 2 步的清單比對、2a 的編輯紀錄比對與第 3 步的共用 index 對齊）
   提交用法（上一行）的路徑以執行時的目錄起算，列檔案不列目錄；刪除的檔案與改名的新舊兩個路徑都列。
   --untrack 給的是要移出版本控制、而檔案留在工作樹的路徑（例如補進 .gitignore 的快取檔）：
   在私有 index 跑 `git rm --cached`，提交裡是刪除，工作樹的檔案不動。這種路徑 `git add -A`
@@ -94,6 +98,42 @@ def die(msg, code):
     sys.exit(code)
 
 
+def reviewed_only_main(msgfile_arg):
+    """--reviewed-only：只帶 `Reviewed` trailer、不改任何檔案的 commit（審查沒有要改的檔案、補列漏掉的 hash、撤回草稿）。"""
+    top = run(["git", "rev-parse", "--show-toplevel"])
+    if top.returncode != 0:
+        die("不在 git repo 裡", 2)
+    root = top.stdout.strip()
+    msgfile = os.path.abspath(msgfile_arg)
+    if not os.path.isfile(msgfile):
+        die(f"訊息檔不存在：{msgfile_arg}", 2)
+    os.chdir(root)
+    hooks = run(["git", "config", "core.hooksPath"]).stdout.strip()
+    if hooks != ".githooks" and os.path.isdir(".githooks"):
+        die("core.hooksPath 不是 .githooks，pre-commit 的 fmt、lint、cards 不會跑（先跑 make install-hooks）", 2)
+    with open(msgfile, encoding="utf-8") as f:
+        msg = f.read()
+    parsed = subprocess.run(
+        ["git", "interpret-trailers", "--parse", "--only-trailers"], input=msg, capture_output=True, text=True
+    ).stdout
+    values = [l.split(":", 1)[1].strip() for l in parsed.splitlines() if l.lower().startswith("reviewed:")]
+    if not any(values):
+        die("--reviewed-only 的訊息最後一段要有值不是空的 `Reviewed:` trailer（git interpret-trailers --parse 讀不到）", 1)
+    tmp = tempfile.mkdtemp(prefix="commit-files-")
+    env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "index"))
+    try:
+        r = run(["git", "read-tree", "HEAD"], env)
+        if r.returncode != 0:
+            die("git read-tree HEAD 失敗：" + r.stderr.strip(), 1)
+        r = subprocess.run(["git", "commit", "-q", "--allow-empty", "-F", msgfile], env=env)
+        if r.returncode != 0:
+            die("git commit 失敗（讀上面的 hook 訊息修正；不用 --no-verify）", 1)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    sha = run(["git", "rev-parse", "HEAD"]).stdout.strip()
+    print(f"commit-files: committed {sha[:8]}")
+
+
 def main():
     if "--align" in sys.argv[1:]:
         align_main(sys.argv[1:])
@@ -102,8 +142,14 @@ def main():
     ap.add_argument("-F", dest="msgfile", required=True)
     ap.add_argument("--skip-session-check", action="store_true")
     ap.add_argument("--untrack", action="append", default=[], metavar="PATH")
+    ap.add_argument("--reviewed-only", action="store_true")
     ap.add_argument("paths", nargs="*")
     args = ap.parse_args()
+    if args.reviewed_only:
+        if args.paths or args.untrack:
+            ap.error("--reviewed-only 不帶檔案")
+        reviewed_only_main(args.msgfile)
+        return
     if not args.paths and not args.untrack:
         ap.error("至少要給一個檔案或 --untrack")
 

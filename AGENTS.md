@@ -9,6 +9,7 @@
 - **改某個路徑的檔案（含新建），或 prompt 要求審查它（prompt 寫明範圍以外的檔案不讀時除外）**：下面路徑表對到的每一列。
 - **回答這個 repo 的規則怎麼規定**：`rg -n '<關鍵詞>' AGENTS.md docs/rules` 命中的段落與它連到的段落，這一項不必整份讀。
 - **提交或推送**：`commit-push`。
+- **使用者要求把寫作分給不同 session、審查分 session 寫的草稿、處理修正 commit 裡「待討論 session 決定」的項目或延伸文章 session 交付的改法、撤回分 session 寫的草稿、寫某個模組 `## Backlog` 裡的一篇文章，或跑 `bin/review-queue`**：`multi-session`。
 - **寫或改含刪除、移動或覆寫的 shell 指令（腳本、規則檔、skill 裡的都算），或這類動作的目標不是字面絕對路徑**：`destructive-commands`。
 - **改 dotfiles repo，或經由 SSH 操作遠端機器**：`remote`。
 - **用 Agent tool 派 agent、寫 memory 目錄**：`claude-code`。
@@ -24,7 +25,7 @@
 - `bin/`：`rule-authoring`
 - `.claude/hooks/`、`.claude/settings.json`、`.claude/settings.local.json`：`rule-authoring`、`claude-code`
 
-Claude Code 的 hook 在寫入 repo 內的檔案、`bin/commit-files`、`bin/push-main` 與 `ssh` 之前檢查對應的分冊，有還沒讀的就拒絕，拒絕理由列出那幾份；其餘動作，以及 Codex 與其他 agent，沒有這道檢查，照這一節自己讀。
+Claude Code 的 hook 在寫入 repo 內的檔案、`bin/commit-files`、`bin/push-main`、`bin/review-queue` 與 `ssh` 之前檢查對應的分冊，有還沒讀的就拒絕，拒絕理由列出那幾份；其餘動作，以及 Codex 與其他 agent，沒有這道檢查，照這一節自己讀。
 
 規則之間用〈段名〉互相引用；段名在另一份檔案時，前面寫出檔名（`writing.md`〈開場列出這篇討論的內容〉）。
 
@@ -77,7 +78,7 @@ commit 之後直接推送，不另外問使用者：使用者已經授權推送�
 
 ## 延到工作結束之後的動作
 
-規則要求的動作做不到當下、要延到之後時（`bin/commit-files` 的 `[FOLLOW-UP]`、還沒推送的 commit、因為別人的檔案擋下而沒提交的改動、印了 `[ASK-USER]` 而等使用者決定的提交、`bin/converge-branch` 還沒處理的 `[ASK-USER]` 與還沒跑的 `[NEXT]`、遠端的暫時檔、登記待驗的判定、沒有模組 Backlog 可記的未完成工作），寫進給使用者的最後一則總結，附要跑的指令。延後的動作沒有其他觀察者，只寫在對話中段的那一份不會有人回來做。
+規則要求的動作做不到當下、要延到之後時（`bin/commit-files` 的 `[FOLLOW-UP]`、還沒推送的 commit、因為別人的檔案擋下而沒提交的改動、印了 `[ASK-USER]` 而等使用者決定的提交、`bin/converge-branch` 還沒處理的 `[ASK-USER]` 與還沒跑的 `[NEXT]`、遠端的暫時檔、登記待驗的判定、沒有模組 Backlog 可記的未完成工作、分 session 寫作要由使用者轉交給另一個 session 的內容），寫進給使用者的最後一則總結，附要跑的指令。延後的動作沒有其他觀察者，只寫在對話中段的那一份不會有人回來做。
 
 ## 掃描工具的零輸出
 

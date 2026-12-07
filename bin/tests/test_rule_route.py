@@ -320,6 +320,12 @@ class RuleReadGuardTest(unittest.TestCase):
         self.write(reads(["commit-push"]))
         self.assertEqual(self.run_bash("bin/commit-files -F m a.md"), {})
 
+    def test_review_queue_needs_multi_session_rules(self):
+        self.write([])
+        self.assertDenied(self.run_bash("bin/review-queue --history u"), "multi-session")
+        self.write(reads(["multi-session"]))
+        self.assertEqual(self.run_bash("bin/review-queue"), {})
+
     def test_ssh_needs_remote_rules(self):
         self.write([])
         self.assertDenied(self.run_bash("ssh host systemctl status x"), "remote")

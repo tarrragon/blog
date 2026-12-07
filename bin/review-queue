@@ -1,77 +1,209 @@
 #!/usr/bin/env python3
-"""列出還沒審查的草稿 commit，依審查單位分組。
+"""列出待審的草稿 commit，依審查單位分組；檢查一個單位能不能開始審。
 
-用途：docs/rules/writing-process.md〈分給不同 session 的寫作流程〉。討論 session 提交草稿時在
-commit message 末尾的 trailer 段寫 `Review-Pending: <審查單位名>`；審查 session 提交修正時寫
-`Reviewed: <被審的 commit hash...>`。審查 session 清空 context 之後跑這支工具，挑下一件要審的單位。
+用途：docs/rules/multi-session.md（分 session 寫作）。討論 session 提交草稿時在
+commit message 末尾的 trailer 段寫 `Review-Pending: <審查單位名>`；審查 session 在各輪之間提交修正時寫
+`Review-Round: <審查單位名>`，最後一輪的修正寫 `Reviewed: <被審的 commit hash...>`。審查 session 清空
+context 之後跑這支工具，挑下一個要審的單位，再用 `--check` 確認那個單位能不能開始。
 
 用法：
-  bin/review-queue
+  bin/review-queue                              # 列出待審單位
+  bin/review-queue --history <單位名>            # 列出這個單位的每個草稿 commit 與列了它的 Reviewed commit
+  bin/review-queue --check <單位名>              # 這個單位能不能開始審、哪些新文章還帶 draft: true
+  bin/review-queue --file <路徑>                 # 列出改過這個檔案、帶 Review-Pending 的 commit
 
-行為：
-- 掃 HEAD 能到達的全部 commit，只讀 trailer（`git log` 的 `%(trailers:key=...)`），正文裡
-  寫到這兩個字不算。一個 commit 可以帶多行 `Review-Pending`（同時屬於幾個審查單位）。
-- `Reviewed` 的值是以空白或逗號分隔的 hash，長度至少 7，用前綴比對 `Review-Pending` 的 commit。
-  一個 `Review-Pending` commit 被任何一個 commit 的 `Reviewed` 列到，就算審過。
-- 一個審查單位裡有任何一個 commit 沒審過，這個單位就是待審；只列沒審過的那幾個，由舊到新，
-  再印最新的那一個（審查以它的版本為準）與這幾個 commit 改過的檔案。
+在 repo 的任何子目錄跑都一樣：工具先切到 repo 的根目錄，`--file` 的路徑以執行時的目錄起算。
+
+讀哪一條歷史：repo 有本地的 `main` 分支時讀 `main`，沒有時讀 `HEAD`。在分支或 worktree 上跑時，
+那裡的 HEAD 可能落後 main，讀 HEAD 會漏掉之後推進 main 的草稿；`bin/push-main` 從分支或 worktree 推送時
+也會先更新本地的 `main`，所以同一個 clone 裡讀 `main` 看得到已經推送的全部草稿。另一個 clone 的提交，
+併進本地 `main`（例如 pull）之前看不到。淺 clone（`git rev-parse --is-shallow-repository` 是 true）讀不到較舊的草稿，
+四種用法都 exit 2。
+
+`--history`：討論 session 找修正 commit 用。stdout 依這個單位的每個帶 `Review-Pending` 的 commit
+由舊到新各印一行 `draft: <hash> <標題>`，每個 `Reviewed` 列到它的 commit 在下面由舊到新各印一行
+`  reviewed-by: <hash> <標題>`（比對規則同下）；沒有任何 commit 列到它時不印。stderr 結尾一定印
+`review-queue: <單位名>: N draft commit(s), M reviewed`；N 是草稿 commit 數，0 代表單位名打錯（分大小寫）、
+還沒推進來，或那個單位是標記開始使用之前寫的；M 是至少被一個 commit 列到的草稿數。
+
+`--check`：審查 session 挑單位時與最後一輪提交之前用。單位沒有任何待審 commit 時（單位名打錯、已經審完，
+或草稿的 trailer 沒被讀到）exit 2。stdout 依序印：
+- `base: <hash>`：這次讀的那一條歷史（main 或 HEAD）最新的 commit。
+- `behind: <hash>`：執行時的 HEAD 不含 `base:`（分支或 worktree 落後 main），工作樹裡的檔案可能是草稿之前的版本。
+  HEAD 含 `base:` 時不印。
+- `state: ready` 或 `state: in-progress`。這個單位的草稿 commit 最近一次被 `Reviewed` 列到之後（從來沒被列到時
+  從頭算），有帶 `Review-Round: <這個單位>` 的 commit，就是 in-progress。
+- `round: <hash> <標題>`：那幾個 `Review-Round` commit，由舊到新。
+- `dirty: <路徑>`：這個單位的檔案（下面「行為」的 `file:` 那一組）在這個工作樹裡有還沒提交的改動
+  （`git status --porcelain`，含未追蹤的檔）。只看執行時所在的那一個工作樹，別的 worktree 裡的改動看不到。
+- `new-draft: <路徑>`：這個單位的待審 commit 新增的 `content/` 檔，在 `base:` 那個 commit 的版本裡，
+  frontmatter（檔案開頭 `---` 或 `+++` 圍起來的那一段）有 `draft: true`（TOML 是 `draft = true`）。
+  只看這個單位的待審 commit，不看別的單位或別的 commit 新增的檔。
+stderr 結尾一定印
+`review-queue: <單位名>: <state>, P pending commit(s), N round commit(s), M dirty file(s), K new draft(s)`。
+
+`--file`：判定延伸文章 session 用。stdout 對讀到的歷史裡改過這個檔案（含改名之前的路徑，`git log --follow`）
+的每個帶 `Review-Pending` 的 commit，由舊到新各印一行 `marked: <hash> <單位名> <標題>`。stderr 結尾一定印
+`review-queue: <路徑>: N marked commit(s)`。路徑在讀到的那一條歷史最新的 commit 裡不存在時 exit 2。
+
+行為（不帶參數時）：
+- 掃讀到的歷史裡的全部 commit，只讀 trailer（`git log` 的 `%(trailers:key=...)`），正文裡
+  寫到這幾個字不算。trailer 段要是 commit message 的最後一段、前面空一行，段裡每一行都寫成
+  `Key: value`；夾了別的文字時，git 多半不把那一段當 trailer，這個 commit 就不會被列出。
+  同一個 commit 寫了兩行同名的 `Review-Pending`，算一個單位；單位名分大小寫。
+- `Reviewed` 的值是以半形空白或半形逗號分隔的 hash，長度至少 7。先只在帶 `Review-Pending` 的 commit
+  裡比對前綴，因為 repo 變大之後，短前綴在全部 commit 裡會撞到別的 commit；比對不到時才查全部 commit：
+  對得到別的 commit（標記開始使用之前的草稿）時略過，不警告。一個 `Review-Pending`
+  commit 被任何一個 commit 的 `Reviewed` 列到，就算審過（待審 commit 就是還沒被列到的那些）。
+- 一個審查單位裡有任何一個 commit 待審，這個單位就是待審單位；只列待審的那幾個，由舊到新，
+  再印最新的那一個（`latest`）與 `file:`：這幾個 commit 改過的檔案，加上 `--check` 的 `round:` 那幾個
+  commit 改過的檔案（審查期間新加進這個單位的檔案，也要受 multi-session.md〈不改別的單位的檔案〉保護）。
+  merge commit 取它跟第一個 parent 的差異。
 - 單位依最舊的待審 commit 排序，最舊的排第一。
-- `Reviewed` 列的 hash 對不到任何 `Review-Pending` commit 時，在 stderr 印一行警告：多半是
-  hash 打錯，那個單位會一直留在待審清單裡。
-- stderr 結尾一定印 `review-queue: N pending unit(s), M pending commit(s) of K marked commit(s)`。
-  K 是帶 `Review-Pending` 的 commit 數；K 是 0 代表這個 repo 還沒有人用這個標記，或標記寫錯了
-  （trailer 要在 commit message 的最後一段，前面空一行）。
-- 不在 git repo 裡、或 git 指令失敗時 exit 2；其餘 exit 0，待審與否看輸出。
+- stderr 的警告，每一則都寫出是哪個 commit 帶了那一行：`Reviewed` 列的 hash 對不到任何 commit（打錯了，或不足 7 碼）；一個前綴同時
+  對到兩個以上帶 `Review-Pending` 的 commit（不算任何一個審過）；一個修正 commit 的 `Reviewed` 列到的
+  commit 分屬兩個以上不同單位（只列了一個帶多個單位的 commit 時不印，那個 commit 自己有「帶了 N 個單位」那一則）；一個待審
+  commit 比某個修正 commit 舊、而那個修正 commit 的 `Reviewed` 列了同一個單位的其他 commit（多半是漏列）；
+  一個 commit 帶兩個以上不同單位名的 `Review-Pending`（規則要求一個草稿 commit 只屬於一個審查單位：本工具以 commit 為單位比對 `Reviewed` 列的 hash，審完其中一個
+  單位，另一個單位的這個 commit 也一起算審過）。漏列那一則在之後的 commit 補列之後不再印，其餘幾則寫在改不掉的
+  git 歷史裡，之後每次執行都會再印；
+  讀法在 multi-session-writing skill〈`bin/review-queue` 的讀法〉。`--history`、`--check` 與 `--file` 不印警告。
+- exit 0 時，stderr 結尾一定印 `review-queue: N pending unit(s), M pending commit(s) of K marked commit(s)`。
+  K 是帶 `Review-Pending` 的 commit 數；K 是 0 時 N 的 0 不代表沒有待審單位，讀法在
+  docs/rules/multi-session.md〈交接：`Review-Pending` 與 `Reviewed`〉。
+- 參數不是上面四種用法、不在 git repo 裡、淺 clone、或 git 指令失敗時 exit 2，不印計數。
 
-為什麼讀 trailer 而不 grep 正文：正文會引用這兩個字（例如規則的 commit message 解釋這個做法），
+為什麼讀 trailer 而不 grep 正文：正文會引用這幾個字（例如規則的 commit message 解釋這個做法），
 grep 正文會把那些 commit 誤當成待審。
 """
 
+import os
 import re
 import subprocess
 import sys
 
 PENDING = "Review-Pending"
+ROUND = "Review-Round"
 REVIEWED = "Reviewed"
 RS, US = "\x1e", "\x1f"
+YAML_DRAFT = re.compile(r"^draft:\s*true\s*$", re.M)
+TOML_DRAFT = re.compile(r"^draft\s*=\s*true\s*$", re.M)
+USAGE = (
+    "用法：bin/review-queue、bin/review-queue --history <單位名>、"
+    "bin/review-queue --check <單位名>，或 bin/review-queue --file <路徑>\n"
+)
 
 
-def git(*args):
-    r = subprocess.run(["git", *args], capture_output=True, text=True)
-    if r.returncode != 0:
+def git(*args, ok=(0,)):
+    # core.quotePath=false：中文路徑照原字印出，不轉成八進位跳脫
+    r = subprocess.run(["git", "-c", "core.quotePath=false", *args], capture_output=True, text=True)
+    if r.returncode not in ok:
         sys.stderr.write(f"review-queue: git {' '.join(args[:2])} 失敗：{r.stderr.strip()}\n")
         sys.exit(2)
-    return r.stdout
+    return r
+
+
+def fail(msg):
+    sys.stderr.write(f"review-queue: {msg}\n")
+    sys.exit(2)
+
+
+def warn(msg):
+    sys.stderr.write(f"review-queue: 警告：{msg}\n")
+
+
+def changed_files(h, *opts, paths=()):
+    args = ["diff-tree", "--no-commit-id", "--name-only", "-r", "--root", "--diff-merges=first-parent", *opts, h]
+    out = git(*args, *(["--", *paths] if paths else [])).stdout
+    return [f for f in out.splitlines() if f]
+
+
+def frontmatter_has_draft(text):
+    for fence, pattern in (("---", YAML_DRAFT), ("+++", TOML_DRAFT)):
+        lines = text.split("\n")
+        if lines and lines[0].strip() == fence:
+            for i in range(1, len(lines)):
+                if lines[i].strip() == fence:
+                    return bool(pattern.search("\n".join(lines[1:i])))
+            return False
+    return False
 
 
 def main():
-    if len(sys.argv) > 1:
-        sys.stderr.write("用法：bin/review-queue（不帶參數）\n")
+    args = sys.argv[1:]
+    mode, target = None, None
+    if len(args) == 2 and args[0] in ("--history", "--check", "--file") and args[1].strip():
+        mode, target = args[0], args[1].strip()
+    elif args:
+        sys.stderr.write(USAGE)
         sys.exit(2)
     git("rev-parse", "--git-dir")
+    prefix = git("rev-parse", "--show-prefix").stdout.strip()
+    os.chdir(git("rev-parse", "--show-toplevel").stdout.strip())
+    if git("rev-parse", "--is-shallow-repository").stdout.strip() == "true":
+        fail("這是淺 clone，讀不到較舊的草稿；先跑 git fetch --unshallow")
+    base = "main" if git("rev-parse", "--verify", "-q", "refs/heads/main", ok=(0, 1)).returncode == 0 else "HEAD"
+
+    if mode == "--file":
+        print_file(os.path.normpath(os.path.join(prefix, target)), base)
+        return
+
     fmt = (
         f"%H%x00%s%x00%(trailers:key={PENDING},valueonly,separator=%x1f)"
-        f"%x00%(trailers:key={REVIEWED},valueonly,separator=%x20)%x1e"
+        f"%x00%(trailers:key={REVIEWED},valueonly,separator=%x20)"
+        f"%x00%(trailers:key={ROUND},valueonly,separator=%x1f)%x1e"
     )
-    out = git("log", "--reverse", f"--format={fmt}", "HEAD")
+    out = git("log", "--reverse", f"--format={fmt}", base).stdout
+    all_hashes = []
+    subjects = {}
     marked = []  # (hash, subject, [units])，由舊到新
+    rounds = []  # (hash, [units])，由舊到新
     reviewed_refs = []
+    say = warn if mode is None else (lambda msg: None)
     for rec in out.split(RS):
         rec = rec.strip("\n")
         if not rec:
             continue
-        h, subject, pend, rev = (rec.split("\x00") + ["", "", "", ""])[:4]
-        units = [u.strip() for u in pend.split(US) if u.strip()]
+        h, subject, pend, rev, rnd = (rec.split("\x00") + [""] * 5)[:5]
+        all_hashes.append(h)
+        subjects[h] = subject
+        units = list(dict.fromkeys(u.strip() for u in pend.split(US) if u.strip()))
         if units:
             marked.append((h, subject, units))
-        reviewed_refs += [x for x in re.split(r"[\s,]+", rev) if x]
+            if len(units) > 1:
+                say(f"{h[:8]} 帶了 {len(units)} 個單位的 {PENDING}（{'、'.join(units)}），一個草稿 commit 只寫一個審查單位")
+        round_units = list(dict.fromkeys(u.strip() for u in rnd.split(US) if u.strip()))
+        if round_units:
+            rounds.append((h, round_units))
+        reviewed_refs += [(x, h) for x in re.split(r"[\s,]+", rev) if x]
 
+    order = {h: i for i, h in enumerate(all_hashes)}
+    unit_of = {h: us for h, _, us in marked}
     reviewed = set()
-    for ref in reviewed_refs:
-        hits = [h for h, _, _ in marked if len(ref) >= 7 and h.startswith(ref.lower())]
-        if not hits:
-            sys.stderr.write(f"review-queue: 警告：Reviewed 列的 {ref} 對不到任何 {PENDING} commit\n")
-        reviewed.update(hits)
+    listed_by = {}  # 修正 commit → 它列到的 Review-Pending commit
+    for ref, src in reviewed_refs:
+        if len(ref) < 7:
+            say(f"{src[:8]} 的 {REVIEWED} 列的 {ref} 對不到任何 commit")
+            continue
+        key = ref.lower()
+        hits = [h for h, _, _ in marked if h.startswith(key)]
+        if len(hits) > 1:
+            say(f"{src[:8]} 的 {REVIEWED} 列的 {ref} 同時對到 {len(hits)} 個 commit，不算任何一個審過")
+        elif hits:
+            reviewed.add(hits[0])
+            listed_by.setdefault(src, []).append(hits[0])
+        elif not any(h.startswith(key) for h in all_hashes):
+            say(f"{src[:8]} 的 {REVIEWED} 列的 {ref} 對不到任何 commit")
+
+    # 每個單位最近一次被 Reviewed 列到的位置；之後的 Review-Round commit 是還沒結束的那一次審查
+    last_reviewed = {}
+    for src, hs in listed_by.items():
+        for x in hs:
+            for u in unit_of[x]:
+                last_reviewed[u] = max(last_reviewed.get(u, -1), order[src])
+
+    def open_rounds(u):
+        return [h for h, us in rounds if u in us and order[h] > last_reviewed.get(u, -1)]
 
     units = {}
     for h, subject, us in marked:
@@ -80,24 +212,119 @@ def main():
         for u in us:
             units.setdefault(u, []).append((h, subject))
 
+    def unit_files(u):
+        files = []
+        for h in [h for h, _ in units.get(u, [])] + open_rounds(u):
+            for f in changed_files(h):
+                if f not in files:
+                    files.append(f)
+        return files
+
+    if mode == "--history":
+        print_history(target, marked, listed_by, subjects)
+        return
+    if mode == "--check":
+        if not units.get(target):
+            fail(f"{target} 沒有待審 commit（單位名打錯、已經審完，或草稿的 trailer 沒被讀到）")
+        check(target, base, units, open_rounds(target), unit_files(target), subjects)
+        return
+
+    for src, hs in listed_by.items():
+        if len({tuple(unit_of[h]) for h in hs}) > 1:
+            us = sorted({u for h in hs for u in unit_of[h]})
+            warn(f"{src[:8]} 的 {REVIEWED} 列到 {len(us)} 個單位（{'、'.join(us)}）的 commit")
+    for h, _, us in marked:
+        if h in reviewed:
+            continue
+        for src, hs in listed_by.items():
+            if order[src] > order[h] and any(set(unit_of[x]) & set(us) for x in hs):
+                warn(f"{h[:8]} 比 {src[:8]} 舊，而 {src[:8]} 的 {REVIEWED} 列了同一個單位的其他 commit：多半是漏列了 {h[:8]}")
+                break
+
     pending_commits = set()
     for u, commits in units.items():  # dict 保留插入順序，即最舊待審 commit 的順序
-        files = []
-        for h, _ in commits:
-            for f in git("diff-tree", "--no-commit-id", "--name-only", "-r", "--root", h).splitlines():
-                if f and f not in files:
-                    files.append(f)
         print(f"unit: {u}")
         for h, subject in commits:
             print(f"  pending: {h[:8]} {subject}")
             pending_commits.add(h)
         print(f"  latest: {commits[-1][0][:8]}")
-        for f in files:
+        for f in unit_files(u):
             print(f"  file: {f}")
     sys.stderr.write(
         f"review-queue: {len(units)} pending unit(s), {len(pending_commits)} pending commit(s) "
         f"of {len(marked)} marked commit(s)\n"
     )
+
+
+def check(unit, base, units, round_hashes, files, subjects):
+    print(f"base: {git('rev-parse', '--short=8', base).stdout.strip()}")
+    if git("merge-base", "--is-ancestor", base, "HEAD", ok=(0, 1)).returncode == 1:
+        print(f"behind: {git('rev-parse', '--short=8', 'HEAD').stdout.strip()}")
+    state = "in-progress" if round_hashes else "ready"
+    print(f"state: {state}")
+    for h in round_hashes:
+        print(f"round: {h[:8]} {subjects[h]}")
+    dirty = []
+    if files:
+        # -z：路徑不加引號；改名的項目後面多一段原路徑，跳過
+        parts = git("status", "--porcelain", "-z", "--", *files).stdout.split("\0")
+        i = 0
+        while i < len(parts):
+            entry = parts[i]
+            i += 1
+            if len(entry) < 4:
+                continue
+            if entry[0] in "RC":
+                i += 1
+            path = entry[3:]
+            if path not in dirty:
+                dirty.append(path)
+    for p in dirty:
+        print(f"dirty: {p}")
+    new_drafts = []
+    for h, _ in units[unit]:
+        for f in changed_files(h, "--diff-filter=A", paths=("content/",)):
+            r = git("show", f"{base}:{f}", ok=(0, 128))
+            if r.returncode == 0 and frontmatter_has_draft(r.stdout) and f not in new_drafts:
+                new_drafts.append(f)
+    for f in new_drafts:
+        print(f"new-draft: {f}")
+    sys.stderr.write(
+        f"review-queue: {unit}: {state}, {len(units[unit])} pending commit(s), {len(round_hashes)} round commit(s), "
+        f"{len(dirty)} dirty file(s), {len(new_drafts)} new draft(s)\n"
+    )
+
+
+def print_history(unit, marked, listed_by, subjects):
+    drafts = [(h, s) for h, s, us in marked if unit in us]
+    n_reviewed = 0
+    for h, subject in drafts:
+        print(f"draft: {h[:8]} {subject}")
+        srcs = [src for src, hs in listed_by.items() if h in hs]
+        if srcs:
+            n_reviewed += 1
+        for src in srcs:
+            print(f"  reviewed-by: {src[:8]} {subjects[src]}")
+    sys.stderr.write(f"review-queue: {unit}: {len(drafts)} draft commit(s), {n_reviewed} reviewed\n")
+
+
+def print_file(path, base):
+    if git("cat-file", "-e", f"{base}:{path}", ok=(0, 128)).returncode != 0:
+        fail(f"{path} 在 {base} 裡不存在；改正路徑再跑")
+    fmt = f"%H%x00%s%x00%(trailers:key={PENDING},valueonly,separator=%x1f)%x1e"
+    # --follow 與 --reverse 一起用時 git 不保證跟得到改名，所以照新到舊讀、再反轉
+    out = git("log", "--follow", f"--format={fmt}", base, "--", path).stdout
+    n = 0
+    for rec in reversed(out.split(RS)):
+        rec = rec.strip("\n")
+        if not rec:
+            continue
+        h, subject, pend = (rec.split("\x00") + [""] * 3)[:3]
+        units = [u.strip() for u in pend.split(US) if u.strip()]
+        if units:
+            n += 1
+            print(f"marked: {h[:8]} {'、'.join(dict.fromkeys(units))} {subject}")
+    sys.stderr.write(f"review-queue: {path}: {n} marked commit(s)\n")
 
 
 if __name__ == "__main__":

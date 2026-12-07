@@ -125,8 +125,9 @@ rg -n "\\]\\((/|content/|\\.\\./\\.\\./)|(/report/|/posts/|/skills/|content/repo
 
 ### 推送前的檢查
 
-推送 skill 到共用庫之前確認三件事，細節以 `.claude/skills/skill-sync/SKILL.md` 為準：
+推送 skill 到共用庫之前確認下列各項，`skill-sync` 的細節以 `.claude/skills/skill-sync/SKILL.md` 為準：
 
+- **這支 skill 沒有待審的草稿**：跑 `bin/review-queue`，`.claude/skills/<name>/` 底下的檔案出現在任何單位的 `file:` 裡時不推，寫進最後一則總結（`AGENTS.md`〈延到工作結束之後的動作〉）：那是照 `multi-session.md` 分 session 寫、還沒審完的草稿，推上共用庫之後別的專案會拉到沒審過的版本。等每個單位的 `file:` 都不再列出這支 skill 的檔案（審查 session 推送了帶 `Reviewed` 的修正 commit）之後再推。`bin/review-queue` 的 exit 不是 0，或計數行的 K（`of K marked commit(s)`）是 0 時，`file:` 讀不出待審的草稿，同樣不推，寫進最後一則總結。`skill-sync pull` 報告 `[SHOULD PUSH]` 或 `[SKIP]` 而要推的時候也照這一項。
 - **用兩段式**：`echo n | skill-sync push <name> -m "…"` 取預覽，讀完再 `echo y | …`。agent 的 shell 沒有互動輸入，直接跑會被當成 N 而中止。
 - **預覽裡出現任何一行 `[WARNING]` 就不跑 `echo y`**：每一種警告的意思與處置照 skill-sync SKILL.md〈Report categories and non-interactive use〉的警告表，處理完重跑預覽。宣告 portable 的 skill 印出 `[Portability]` 清單並中止時，照〈Skill 的撰寫規則〉的可攜性掃描修掉再推。
 - **不帶 `--force`**：`--force` 拿掉警告之後的停點，並放行 portable skill 的可攜性閘門。沒有使用者在這次的指示裡明說就不帶（`AGENTS.md`〈沒有使用者明說就不做的動作〉），被放行的那幾條寫進這次 `skill-sync push -m` 的訊息。

@@ -6,8 +6,8 @@ hook 查 transcript，對應的分冊裡有還沒讀的，就拒絕這次工具�
 
 對應的分冊：
 - Write、Edit、MultiEdit、NotebookEdit：`bin/rule-route` 對目標路徑列出的分冊。
-- Bash 指令在命令的位置呼叫 `bin/commit-files`、`bin/push-main`：`commit-push.md`；呼叫 `ssh`：
-  `remote.md`。
+- Bash 指令在命令的位置呼叫 `bin/commit-files`、`bin/push-main`：`commit-push.md`；呼叫
+  `bin/review-queue`：`multi-session.md`；呼叫 `ssh`：`remote.md`。
 
 算「讀過」的條件：
 - 這個 agent 自己的 transcript 裡有一次成功的 Read。主 session 與 subagent 各算各的；fork 繼承了
@@ -41,6 +41,7 @@ COMPACTIONS = {"compact_boundary", "microcompact_boundary"}
 COMMAND_START = r"(?:^|[;&|(\n])\s*"
 BASH_ACTIONS = (
     (re.compile(COMMAND_START + r"(?:\S*/)?bin/(?:commit-files|push-main)(?:\s|$)"), "docs/rules/commit-push.md"),
+    (re.compile(COMMAND_START + r"(?:\S*/)?bin/review-queue(?:\s|$)"), "docs/rules/multi-session.md"),
     (re.compile(COMMAND_START + r"ssh(?:\s|$)"), "docs/rules/remote.md"),
 )
 

@@ -1,6 +1,6 @@
-# 草稿 commit message 的範本與一次實際走過的例子
+# 草稿 commit message 的範本與可以對照的既有草稿 commit
 
-這份 reference 給 `multi-session-writing` 的討論 session 與延伸文章 session 寫草稿 commit 的 message 時用：先照範本填欄位，再對照例子檢查有沒有漏掉素材說法清單這一類審查 session 從 repo 讀不到的材料。每個欄位要寫什麼，規則在 `docs/rules/writing-process.md`〈分給不同 session 的寫作流程〉的草稿 commit 那一項。
+這份 reference 給 `multi-session-writing` 的討論 session 與延伸文章 session 寫草稿 commit 的 message 時用：照範本填欄位，範本的每一段都留著（標「選填」的段除外），不適用的段寫出判成不適用的依據；審查 session 從 repo 讀不到的材料（方向、素材說法清單）寫在哪裡，可以另外對照既有的草稿 commit `b63fedf4`。逐類表、術語處置表、路由驗證與完稿檢查清單那幾段的格式在 `docs/rules/writing-process.md`〈掃描與探針的紀錄寫進 repo〉。每個欄位要寫什麼，規則在 `docs/rules/multi-session.md`〈紀錄寫在草稿 commit 與修正 commit〉的草稿 commit 那一項；最後一段的寫法在 SKILL.md〈交接寫在 commit message 裡〉。
 
 ## 範本
 
@@ -9,23 +9,29 @@
 
 <改了什麼>
 
-這是照 writing-process〈分給不同 session 的寫作流程〉拆開的草稿提交：多輪審查由審查
-session 在這個 commit 之後跑。
+這是照 multi-session.md 分給不同 session 寫的草稿提交：多輪審查由審查 session 在這個
+commit 之後跑。
 
-級別：<級別>。改動的段落：<…>
+級別：<級別>。改動的段落：<…>（規則級另寫改到哪幾條規則）
 
 ## 使用者確認過的方向
 
+（`writing-process.md`〈新文章動筆前對齊方向〉不適用的單位寫「不適用：<哪一種>」，不寫下面各項；哪幾種不適用寫在那一節開頭。改稿再送審時寫「同 <寫了方向段的那個草稿 commit 的 hash>」，再列這次改了的方向項目）
 - 讀者：<…>
-- 切入角度：<…>（使用者修正過：<原本的> → <修正後的>）
+- 切入角度：<…>
 - 起點：<…>
 - 不寫什麼：<…>
+- 使用者修正過的項目：<項目>：<原本的> → <修正後的>（沒有時寫「無」）
+
+## 撰寫者自己決定、審查可以改的項目
+
+<…>（沒有時寫「無」）
 
 ## 素材說法清單
 
-（素材沒有外部說法時寫「無外部素材」）
-- <說法一：原文或忠實的轉述，不寫發言者的名字>
-- <說法二>
+（素材沒有外部說法時寫「無外部素材」；範圍照 `compositional-writing` bank〈素材的說法當討論對象〉的「素材說法的範圍」）
+- <說法：原文或忠實的轉述，不寫發言者的名字>
+- <說法>
 
 ## frame 建議（選填）
 
@@ -39,9 +45,17 @@ session 在這個 commit 之後跑。
 
 <…>
 
+## 路由驗證
+
+<每一條跨模組路由：目的地的 slug，與那一頁討論這個主題的段標>
+
+## 完稿檢查清單裡判成不適用的項目
+
+<項目與構成不適用的段落>
+
 ## 其他檢查
 
-<…>
+<測試、lint 與工具的計數行>
 
 ## 審查與探針
 
@@ -52,19 +66,6 @@ Review-Pending: <審查單位名>
 Co-Authored-By: <…>
 ```
 
-`Review-Pending` 那一段前面要空一行，那一段裡只放 `Key: value` 格式的行；寫進正文的 `Review-Pending:` 不算標記，`bin/review-queue` 讀不到。
+## 可以對照的既有草稿 commit
 
-## 一次實際走過的例子：DevOps 模組「技術的成本面向」
-
-這是本 repo 第一次照這個分工寫一個模組，`content/devops/cost-dimensions/` 的綜論與 CI 綜合案例。當時這份 skill 還沒有寫成，交接用的是 SendMessage 傳訊息加 scratchpad 的交接檔，討論 session 在對話裡稱為「主 session」。
-
-1. **討論 session 對齊方向**：寫出讀者、切入角度、起點、不寫什麼之後，使用者修正了一次切入角度，討論 session 照修正後的角度寫。
-2. **討論 session 寫稿並提交草稿**：寫了模組目錄頁、綜論與 CI 綜合案例，各「面向 × 技術模組」的實務篇登記在模組目錄頁的 Backlog；跑完字句層掃描、術語處置、`bin/lint-delta` 與 `bin/empty-sections`，提交草稿 `e9c102a9` 並推送。
-3. **討論 session 交付**：用 SendMessage 送給名為「多輪審查」的 session，訊息附 scratchpad 的交接檔，內容是方向、字句層逐類表、frame 判定。
-4. **審查 session 回頭補要素材說法清單**：審查 session 跑素材核對那一類 frame 時，要比對文章與外部素材的說法，而交接檔裡沒有素材說法清單，只好回頭問討論 session。這是範本把「素材說法清單」列成一段的由來。
-
-照現行做法，這次的不同在三處：
-
-- **交接方式**：方向與素材說法清單寫進 `e9c102a9` 的 message，最後一段加 `Review-Pending: cost-dimensions`，推送之後就完成交接，不傳訊息、不留 scratchpad 的交接檔。審查 session 清空之後跑 `bin/review-queue` 找到它。
-- **frame 判定**：這次由討論 session 預先判定；現行做法由審查 session 判定，討論 session 只在「frame 建議」段寫已知的風險。
-- **逐類表**：這次在 commit message 與交接檔各有一份；現行做法只在 commit message。
+本 repo 第一個帶 `Review-Pending` 的草稿 commit 是 `b63fedf4`（這份 skill 0.4.0 的草稿），用 `git show -s b63fedf4` 讀。只拿來對照方向段的分組寫法；段落的齊全以範本為準，它跟範本的出入如下：方向段沒有照讀者、切入角度、起點、不寫什麼四項寫，改成分「使用者已定案」與「撰寫者自己決定、審查可以提出改方向的」兩組（後一組就是範本的「撰寫者自己決定、審查可以改的項目」段）；檢查段叫「檢查」，另有「檢討」段；沒有術語處置、路由驗證與完稿檢查清單裡判成不適用的項目這幾段。

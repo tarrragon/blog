@@ -10,7 +10,7 @@
 
 - **動筆**：寫之前的查核、讀範本、決定體例與大綱，以及寫或改書面產出的文字的當下。補 `description` 與 `tags`、修 lint、補卡與照審查意見改稿都算。
 - **審查**：檢查已經寫好的稿件時，包括跑掃描、照清單逐項確認、派 reviewer 或探針。這次要提交的稿件，在補完 `commit-push.md`〈提交〉的欄位、修完 lint 之後做。
-- **收尾**：審查跑完之後、跑 `bin/commit-files` 之前，做檢討，並把各節正文要求的紀錄寫進 commit message，判成不跑或不適用的項目也寫。照〈分給不同 session 的寫作流程〉拆開時，收尾分在草稿 commit 與審查 session 的修正 commit 兩次做，各自寫哪些紀錄見那一節。
+- **收尾**：審查跑完之後、跑 `bin/commit-files` 之前，做檢討，並把各節正文要求的紀錄寫進 commit message，判成不跑或不適用的項目也寫。照 `multi-session.md` 分給不同 session 寫時，收尾分在草稿 commit 與審查 session 的修正 commit 做，各自寫哪些紀錄見 `multi-session.md`〈紀錄寫在草稿 commit 與修正 commit〉。
 
 一節標了兩個時機時，兩個時機都用。審查或收尾時又改了書面產出的文字，改到的部分回到動筆與審查；是否再派 reviewer 或探針，照 `review.md`〈多輪審查〉判斷。審查一份稿件時，依據是這份稿件適用的全部規則，只標動筆的節也在內；標了審查的節，正文另外寫了審查時要做的掃描或判定。
 
@@ -33,7 +33,7 @@
 
 使用者這次已經寫明的項目也要寫出來，並寫出打算怎麼落實到章節：方向的錯誤可能出在執行者對已寫明的方向的解讀，例如使用者要文章寫聽眾對演出的期待，執行者寫成進場逐項驗收。使用者這次明說不要停下來確認時，執行者照那個指示直接寫文章，不必先寫出這些項目（含使用者已寫明的項目）；〈動筆前讀寫作方向〉照樣先讀。派 agent 寫稿時，派發的一方先做這項對齊、等使用者回覆，再把結果或使用者說不用確認的原話寫進 prompt；受派的 agent 在 prompt 裡兩者都找不到時不動筆，回報派發的一方。一次要寫幾篇時，在同一則回覆逐篇列出，這幾篇算一次對齊。
 
-理由是每篇文章的讀者與切入角度都不同，規則文字寫不成通則；方向選錯時，使用者要等文章寫完才能糾正，修法是重寫。做過對齊不在 commit message 留紀錄，因為使用者在對話裡看過並回覆了提案。這個做法試行過一段時間之後決定留用，依據與試行時使用者在對齊時改了哪幾項，在 [改規則之前先把使用者的糾正逐則歸因：依讀起來模糊挑出來改的規則，多半不是出過事的那幾條](/report/attribute-recorded-corrections-before-rewriting-rules/)。
+理由是每篇文章的讀者與切入角度都不同，規則文字寫不成通則；方向選錯時，使用者要等文章寫完才能糾正，修法是重寫。做過對齊不在 commit message 留紀錄，因為使用者在對話裡看過並回覆了提案；照 `multi-session.md` 分 session 寫時例外，方向寫進草稿 commit 的方向段（`multi-session.md`〈紀錄寫在草稿 commit 與修正 commit〉），因為審查 session 讀不到那段對話。這個做法試行過一段時間之後決定留用，依據與試行時使用者在對齊時改了哪幾項，在 [改規則之前先把使用者的糾正逐則歸因：依讀起來模糊挑出來改的規則，多半不是出過事的那幾條](/report/attribute-recorded-corrections-before-rewriting-rules/)。
 
 ### 文章產出流程
 
@@ -47,31 +47,10 @@
 4. **字句層掃描**：照 `compositional-writing` skill 的「字句層 keyword bank（完整清單）」逐類掃這次新增與改動的行（skill 在動筆之前就已經叫用；檔案集的取法見〈字句層掃描的檔案集〉：新文章是全文，改既有文章是新增與改動的行）。bank 的清單以 skill 為準；`markdown.md`〈工具會擋的類別與要自己跑的類別〉只列哪些類別由工具擋下。每個命中都要走一次語意判定，命中是候選，不是判決。
 5. **結構掃描**：去掉重複、補交叉引用與路由；每條跨模組路由去目的地驗一次它承接這個主題、到站第一屏看得到；跑 `scripts/index-leak-check.py --anchors` 與 `--all`（`content-folders.md`〈目錄頁 `_index.md` 與文章檔的分工〉）。
 6. **完稿檢查**：照〈完稿檢查清單〉逐項確認。
-7. **審查**：照 `review.md`〈多輪審查〉的「什麼時候跑」判斷，要跑的在 commit 之前跑完；照〈分給不同 session 的寫作流程〉拆開時，改在草稿 commit 之後由審查 session 跑。
+7. **審查**：照 `review.md`〈多輪審查〉的「什麼時候跑」判斷，要跑的在 commit 之前跑完；照 `multi-session.md` 分給不同 session 寫時，改在草稿 commit 之後由審查 session 跑。
 8. **檢討**：〈寫完之後的檢討〉的觸發條件成立時做。
 
 檢查發現違規時，先修文，再進下一章。
-
-### 分給不同 session 的寫作流程
-
-**時機**：動筆、審查、收尾。
-
-使用者在這次對話裡要求把一篇文章或一個模組的寫作分給不同 session 時，〈文章產出流程〉的步驟分給討論 session、審查 session 與延伸文章 session 做，多輪審查改排在草稿 commit 之後。拆開的理由：寫文章的輸出與多輪審查收到的 reviewer 報告都佔掉大量 context，context 被壓縮之後 session 記得的對話內容變得不精確，而跟使用者討論方向的那個 session 最需要精確記得使用者確認過什麼。使用者沒有這樣要求時，照〈文章產出流程〉在一個 session 裡走完：拆開要多一次交接，交接時漏給的材料（例如素材的原話），審查 session 要回頭向討論 session 要。
-
-交接寫在 commit message 裡，session 之間不另外傳訊息：草稿 commit 在 message 最後一段（trailer）寫 `Review-Pending: <審查單位名>`，審查 session 的修正 commit 寫 `Reviewed: <被審的草稿 commit hash...>`，`bin/review-queue` 從 git log 列出還沒被審的單位。審查單位是一次一起審的那一組檔案（一篇文章與它改到的目錄頁、一支 skill 與它改到的規則分冊），名字取它的內容（`cost-dimensions`、`multi-session-writing`）；同一個單位的草稿可以分好幾個 commit，每個都寫同一個名字。commit message 的範本與工具輸出的讀法在 `multi-session-writing` skill。
-
-- **討論 session**：跟使用者問答，照〈新文章動筆前對齊方向〉對齊，走〈文章產出流程〉從更新模組大綱到完稿檢查的步驟，提交帶 `Review-Pending` 的草稿並推送；推送之後交接就完成。不跑多輪審查與探針。草稿推送之後、`bin/review-queue` 不再列出這個單位之前，不改受審的檔案：兩個 session 改同一個檔案時，提交的一方會被 `bin/commit-files` 的編輯紀錄比對擋下（`[ASK-USER]`），審查的一方審的是過期的版本。
-- **審查 session**：跑 `bin/review-queue`，審列出的最舊一個單位（使用者指定單位時照指定），以那個單位最新的待審 commit 為準；方向與素材說法清單從那個單位每個待審 commit 的 message 讀。走〈文章產出流程〉的審查與檢討，提交帶 `Reviewed` 的修正並推送，`Reviewed` 列出這個單位每個待審 commit 的 hash。修正不改使用者確認過的方向（讀者、切入角度、起點、不寫什麼）：finding 的修法要改這幾項時不修，寫進修正 commit 的 message 的「待討論 session 決定」段，並在給使用者的回覆裡列出，由使用者帶給討論 session，因為審查 session 沒有參與確認方向的那段對話。審查 session 讀過 commit message 裡的方向說明，是同源的審查者（定義在〈掃描與探針的紀錄寫進 repo〉），派探針與冷讀 reviewer 時 prompt 不附這些說明。
-- **延伸文章 session**：寫模組 `## Backlog` 裡的一篇，或改既有的延伸文章，對自己那一篇走討論 session 的流程，方向對齊也跟使用者做，審查單位用那一篇自己的名字。要改綜論時不直接改，把位置、改法與理由交給討論 session，由它對照使用者確認過的方向決定改不改。
-
-一個審查 session 一次只審一個單位。修正推送之後，審查 session 在給使用者的回覆裡請使用者清空它的 context（Claude Code 的 `/clear`），清空之後才跑 `bin/review-queue` 挑下一個。理由：上一個單位的稿件、reviewer 報告與 commit message 裡的方向留在 context 裡，下一個單位的審查要在剩下的 context 裡做，壓縮更早發生，審查 session 也可能拿上一個單位使用者確認過的方向去判讀這一個。`bin/review-queue` 不記錄誰在審哪一個，所以同一時間只有一個審查 session 從它挑；使用者另開審查 session 時，指定它審哪一個單位。
-
-草稿先提交再審查，是因為 `bin/commit-files` 只重播提交者自己 session 的 Edit 與 Write（`claude-code.md`〈提交前對照編輯紀錄〉）：草稿沒有提交就交給審查 session，審查 session 提交時一定印 `[ASK-USER]`；`bin/review-queue` 也只找得到已經提交的草稿。所以受審的是規則類文件時，這個流程是 `review.md`〈審查規則類文件時〉「不為了取得 hash 先提交草稿」的例外，reviewer 與探針的 prompt 寫死草稿 commit 的 hash。
-
-紀錄分寫在兩個 commit 的 message（〈掃描與探針的紀錄寫進 repo〉）：
-
-- **草稿 commit**：級別判定、術語處置表、字句層逐類表、路由驗證、完稿檢查清單判成不適用的項目；多輪審查、理解探針、術語探針寫「未跑，排在審查 session」，並列出 `rg '\p{Han}（[A-Za-z]' <檔案>` 列出的譯名候選；另寫一句說明這是照本節拆開的草稿提交。審查 session 從 repo 讀不到的材料也寫在這裡：使用者確認過的方向（讀者、切入角度、起點、不寫什麼，以及使用者修正過哪一項、改成什麼）；素材含外部說法（論壇、問答、訪談、AI 回答）時，逐條寫素材說法清單，寫原文或忠實的轉述，不寫發言者的名字，審查 session 核對文章引用素材時有沒有超譯要用。這些內容跟著 commit 推上遠端，所以只寫審查用得到的部分。最後一段寫 `Review-Pending: <審查單位名>`。
-- **審查 session 的修正 commit**：多輪審查的輪數、frame、finding 數與處置，探針的歸因與術語探針的判定，檢討的判定，這次修正的級別與修正行的字句層逐類表，以及有的話「待討論 session 決定」段。最後一段寫 `Reviewed: <這個單位每個待審 commit 的 hash>`。
 
 ### 字句層掃描的檔案集
 
@@ -89,7 +68,7 @@ bin/changed-lines <這次的檔案...> > <暫存目錄>/added.txt   # 新增行�
 
 **時機**：動筆、審查、收尾。
 
-`bin/changed-lines`、`bin/lint-delta`、`bin/session-edits-check`、`bin/skill-version-check`、`bin/term-prompt-count`、`bin/report-weight`、`bin/content-move`、`bin/empty-sections`、`bin/alias-check`、`bin/autolink-dict`、`bin/rule-route`、`bin/review-queue` 在結尾印計數，格式寫在各工具的檔頭。交給它檔案清單的工具，計數要對得上交給它的數量；自己找檔案的工具（`bin/term-prompt-count`、`bin/report-weight`、`bin/content-move`、`bin/empty-sections`、`bin/alias-check`、`bin/autolink-dict`），代表掃描範圍的那一個計數是 0、或 stderr 列出讀不到的來源時，檔案集不對；那一個計數是 `content-move` 的 `page(s) moved`、`empty-sections` 的 `section(s) scanned`、`alias-check` 的 `page(s)`、`autolink-dict` 的 `card(s)`，同一行的其他計數（`collision(s)`、`empty`）是 0 代表通過（`autolink-dict` 沒有這種計數，看 exit）。
+`bin/changed-lines`、`bin/lint-delta`、`bin/session-edits-check`、`bin/skill-version-check`、`bin/term-prompt-count`、`bin/report-weight`、`bin/content-move`、`bin/empty-sections`、`bin/alias-check`、`bin/autolink-dict`、`bin/rule-route`、`bin/review-queue` 在結尾印計數，格式寫在各工具的檔頭。交給它檔案清單的工具，計數要對得上交給它的數量；自己找檔案的工具（`bin/term-prompt-count`、`bin/report-weight`、`bin/content-move`、`bin/empty-sections`、`bin/alias-check`、`bin/autolink-dict`），代表掃描範圍的那一個計數是 0、或 stderr 列出讀不到的來源時，檔案集不對；那一個計數是 `content-move` 的 `page(s) moved`、`empty-sections` 的 `section(s) scanned`、`alias-check` 的 `page(s)`、`autolink-dict` 的 `card(s)`，同一行的其他計數（`collision(s)`、`empty`）是 0 代表通過（`autolink-dict` 沒有這種計數，看 exit）。`bin/review-queue` 讀的是 git log，不屬於交給它檔案清單的工具，也不屬於自己找檔案的工具：不帶參數時的計數讀法在 `multi-session.md`〈交接：`Review-Pending` 與 `Reviewed`〉，`--file` 的在 `multi-session.md`〈什麼時候拆，三種 session〉，`--history` 與 `--check` 的在工具的檔頭。
 
 ### 教學模組的產出流程
 

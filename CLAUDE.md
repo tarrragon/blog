@@ -22,7 +22,7 @@ Claude Code 依 `.claude/skills/<name>/SKILL.md` frontmatter 的 `description` �
 
 ## 規則分冊的讀取檢查
 
-`.claude/hooks/rule_read_guard.py` 在寫入 repo 內的檔案、`bin/commit-files`、`bin/push-main` 與 `ssh` 之前查這個 agent 的 transcript，對應的分冊有還沒讀的就拒絕這次工具呼叫，拒絕理由列出要讀的檔案。用 Read 整份讀完（不帶 offset 與 limit）之後，照分冊檢查這次的內容或動作，不合規的先改再重送；subagent 要自己讀，context 被壓縮之後要重讀。
+`.claude/hooks/rule_read_guard.py` 在寫入 repo 內的檔案、`bin/commit-files`、`bin/push-main`、`bin/review-queue` 與 `ssh` 之前查這個 agent 的 transcript，對應的分冊有還沒讀的就拒絕這次工具呼叫，拒絕理由列出要讀的檔案。用 Read 整份讀完（不帶 offset 與 limit）之後，照分冊檢查這次的內容或動作，不合規的先改再重送；subagent 要自己讀，context 被壓縮之後要重讀。
 
 ## 提交前對照編輯紀錄
 

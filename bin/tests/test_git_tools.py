@@ -195,6 +195,27 @@ class CommitFiles(Base):
         staged = sh(["git", "diff", "--cached", "--name-only"], self.root).stdout.split()
         self.assertEqual(staged, ["b.md"])  # 對方的 staging 還在，a.md 已對齊 HEAD
 
+    def test_reviewed_only_makes_empty_commit_and_keeps_others_staging(self):
+        write(self.root, "b.md", "別人改的\n")
+        sh(["git", "add", "b.md"], self.root)  # 別的 session staged 的
+        before = sh(["git", "rev-parse", "HEAD"], self.root).stdout.strip()
+        r = tool("commit-files", "--reviewed-only", "-F", self.msg("審查紀錄\n\nReviewed: abcdef12\n"), cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.committed(), [])
+        self.assertEqual(sh(["git", "rev-parse", "HEAD~1"], self.root).stdout.strip(), before)
+        self.assertIn("Reviewed: abcdef12", sh(["git", "log", "-1", "--format=%(trailers)"], self.root).stdout)
+        staged = sh(["git", "diff", "--cached", "--name-only"], self.root).stdout.split()
+        self.assertEqual(staged, ["b.md"])
+
+    def test_reviewed_only_needs_trailer_and_no_paths(self):
+        before = sh(["git", "rev-parse", "HEAD"], self.root).stdout.strip()
+        for text in ("沒有 trailer\n", "x\n\nReviewed: abcdef12\n\n後面還有一段\n", "x\n\nReviewed:\n"):
+            r = tool("commit-files", "--reviewed-only", "-F", self.msg(text), cwd=self.root)
+            self.assertEqual(r.returncode, 1, text + r.stdout + r.stderr)
+        r = tool("commit-files", "--reviewed-only", "-F", self.msg("x\n\nReviewed: abcdef12\n"), "a.md", cwd=self.root)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertEqual(sh(["git", "rev-parse", "HEAD"], self.root).stdout.strip(), before)
+
     def test_locked_shared_index_commits_and_asks_follow_up(self):
         write(self.root, "a.md", "我改的\n")
         open(lock_path(self.root), "w").close()
