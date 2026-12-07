@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""列出還沒審查的草稿 commit，依審查單位分組。
+
+用途：docs/rules/writing-process.md〈分給不同 session 的寫作流程〉。討論 session 提交草稿時在
+commit message 末尾的 trailer 段寫 `Review-Pending: <審查單位名>`；審查 session 提交修正時寫
+`Reviewed: <被審的 commit hash...>`。審查 session 清空 context 之後跑這支工具，挑下一件要審的單位。
+
+用法：
+  bin/review-queue
+
+行為：
+- 掃 HEAD 能到達的全部 commit，只讀 trailer（`git log` 的 `%(trailers:key=...)`），正文裡
+  寫到這兩個字不算。一個 commit 可以帶多行 `Review-Pending`（同時屬於幾個審查單位）。
+- `Reviewed` 的值是以空白或逗號分隔的 hash，長度至少 7，用前綴比對 `Review-Pending` 的 commit。
+  一個 `Review-Pending` commit 被任何一個 commit 的 `Reviewed` 列到，就算審過。
+- 一個審查單位裡有任何一個 commit 沒審過，這個單位就是待審；只列沒審過的那幾個，由舊到新，
+  再印最新的那一個（審查以它的版本為準）與這幾個 commit 改過的檔案。
+- 單位依最舊的待審 commit 排序，最舊的排第一。
+- `Reviewed` 列的 hash 對不到任何 `Review-Pending` commit 時，在 stderr 印一行警告：多半是
+  hash 打錯，那個單位會一直留在待審清單裡。
+- stderr 結尾一定印 `review-queue: N pending unit(s), M pending commit(s) of K marked commit(s)`。
+  K 是帶 `Review-Pending` 的 commit 數；K 是 0 代表這個 repo 還沒有人用這個標記，或標記寫錯了
+  （trailer 要在 commit message 的最後一段，前面空一行）。
+- 不在 git repo 裡、或 git 指令失敗時 exit 2；其餘 exit 0，待審與否看輸出。
+
+為什麼讀 trailer 而不 grep 正文：正文會引用這兩個字（例如規則的 commit message 解釋這個做法），
+grep 正文會把那些 commit 誤當成待審。
+"""
+
+import re
+import subprocess
+import sys
+
+PENDING = "Review-Pending"
+REVIEWED = "Reviewed"
+RS, US = "\x1e", "\x1f"
+
+
+def git(*args):
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.stderr.write(f"review-queue: git {' '.join(args[:2])} 失敗：{r.stderr.strip()}\n")
+        sys.exit(2)
+    return r.stdout
+
+
+def main():
+    if len(sys.argv) > 1:
+        sys.stderr.write("用法：bin/review-queue（不帶參數）\n")
+        sys.exit(2)
+    git("rev-parse", "--git-dir")
+    fmt = (
+        f"%H%x00%s%x00%(trailers:key={PENDING},valueonly,separator=%x1f)"
+        f"%x00%(trailers:key={REVIEWED},valueonly,separator=%x20)%x1e"
+    )
+    out = git("log", "--reverse", f"--format={fmt}", "HEAD")
+    marked = []  # (hash, subject, [units])，由舊到新
+    reviewed_refs = []
+    for rec in out.split(RS):
+        rec = rec.strip("\n")
+        if not rec:
+            continue
+        h, subject, pend, rev = (rec.split("\x00") + ["", "", "", ""])[:4]
+        units = [u.strip() for u in pend.split(US) if u.strip()]
+        if units:
+            marked.append((h, subject, units))
+        reviewed_refs += [x for x in re.split(r"[\s,]+", rev) if x]
+
+    reviewed = set()
+    for ref in reviewed_refs:
+        hits = [h for h, _, _ in marked if len(ref) >= 7 and h.startswith(ref.lower())]
+        if not hits:
+            sys.stderr.write(f"review-queue: 警告：Reviewed 列的 {ref} 對不到任何 {PENDING} commit\n")
+        reviewed.update(hits)
+
+    units = {}
+    for h, subject, us in marked:
+        if h in reviewed:
+            continue
+        for u in us:
+            units.setdefault(u, []).append((h, subject))
+
+    pending_commits = set()
+    for u, commits in units.items():  # dict 保留插入順序，即最舊待審 commit 的順序
+        files = []
+        for h, _ in commits:
+            for f in git("diff-tree", "--no-commit-id", "--name-only", "-r", "--root", h).splitlines():
+                if f and f not in files:
+                    files.append(f)
+        print(f"unit: {u}")
+        for h, subject in commits:
+            print(f"  pending: {h[:8]} {subject}")
+            pending_commits.add(h)
+        print(f"  latest: {commits[-1][0][:8]}")
+        for f in files:
+            print(f"  file: {f}")
+    sys.stderr.write(
+        f"review-queue: {len(units)} pending unit(s), {len(pending_commits)} pending commit(s) "
+        f"of {len(marked)} marked commit(s)\n"
+    )
+
+
+if __name__ == "__main__":
+    main()

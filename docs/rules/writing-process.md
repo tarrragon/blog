@@ -56,20 +56,22 @@
 
 **時機**：動筆、審查、收尾。
 
-使用者在這次對話裡要求把一篇文章或一個模組的寫作分給不同 session 時，〈文章產出流程〉的步驟分給討論 session、審查 session 與延伸文章 session 做，多輪審查改排在草稿 commit 之後。拆開的理由：寫文章的輸出與多輪審查收到的 reviewer 報告都佔掉大量 context，context 被壓縮之後 session 記得的對話內容變得不精確，而跟使用者討論方向的那個 session 最需要精確記得使用者確認過什麼。使用者沒有這樣要求時，照〈文章產出流程〉在一個 session 裡走完：拆開要多一次交接，交接時漏給的材料（例如素材的原話），審查 session 要回頭向討論 session 要。session 之間怎麼傳訊息、交付訊息的欄位、審查 session 手上有審查時交付方怎麼等，以及範本，在 `multi-session-writing` skill。
+使用者在這次對話裡要求把一篇文章或一個模組的寫作分給不同 session 時，〈文章產出流程〉的步驟分給討論 session、審查 session 與延伸文章 session 做，多輪審查改排在草稿 commit 之後。拆開的理由：寫文章的輸出與多輪審查收到的 reviewer 報告都佔掉大量 context，context 被壓縮之後 session 記得的對話內容變得不精確，而跟使用者討論方向的那個 session 最需要精確記得使用者確認過什麼。使用者沒有這樣要求時，照〈文章產出流程〉在一個 session 裡走完：拆開要多一次交接，交接時漏給的材料（例如素材的原話），審查 session 要回頭向討論 session 要。
 
-- **討論 session**：跟使用者問答，照〈新文章動筆前對齊方向〉對齊，走〈文章產出流程〉從更新模組大綱到完稿檢查的步驟，提交草稿並推送，再交付給審查 session；不跑多輪審查與探針。交付之後、收到審查 session 的結果之前，不改受審的檔案：兩個 session 改同一個檔案時，提交的一方會被 `bin/commit-files` 的編輯紀錄比對擋下（`[ASK-USER]`），審查的一方審的是過期的版本。
-- **審查 session**：在草稿 commit 之後走〈文章產出流程〉的審查與檢討，提交並推送自己的修正，回給交付方一行結果。修正不改使用者確認過的方向（讀者、切入角度、起點、不寫什麼）：finding 的修法要改這幾項時不修，交回討論 session 帶給使用者決定，因為審查 session 沒有參與確認方向的那段對話。審查 session 讀過交付訊息裡的方向說明，是同源的審查者（定義在〈掃描與探針的紀錄寫進 repo〉），派探針與冷讀 reviewer 時 prompt 不附這些說明。
-- **延伸文章 session**：寫模組 `## Backlog` 裡的一篇，或改既有的延伸文章，對自己那一篇走討論 session 的流程，方向對齊也跟使用者做。要改綜論時不直接改，把位置、改法與理由交給討論 session，由它對照使用者確認過的方向決定改不改。
+交接寫在 commit message 裡，session 之間不另外傳訊息：草稿 commit 在 message 最後一段（trailer）寫 `Review-Pending: <審查單位名>`，審查 session 的修正 commit 寫 `Reviewed: <被審的草稿 commit hash...>`，`bin/review-queue` 從 git log 列出還沒被審的單位。審查單位是一次一起審的那一組檔案（一篇文章與它改到的目錄頁、一支 skill 與它改到的規則分冊），名字取它的內容（`cost-dimensions`、`multi-session-writing`）；同一個單位的草稿可以分好幾個 commit，每個都寫同一個名字。commit message 的範本與工具輸出的讀法在 `multi-session-writing` skill。
 
-一個審查 session 一次只審一件。手上那件的結果回給交付方之後，審查 session 在給使用者的回覆裡請使用者清空它的 context（Claude Code 的 `/clear`）；使用者清空之後，交付方才送下一件審查請求。理由：上一件的稿件、reviewer 報告與交付材料留在 context 裡，下一件的審查要在剩下的 context 裡做，壓縮更早發生，審查 session 也可能拿上一件使用者確認過的方向去判讀這一件。審查 session 手上有審查時，交付方不送請求、不在對方那裡排隊：把交付訊息存進 scratchpad 檔，在給使用者的回覆裡寫出它在等哪一個審查 session 完成並清空；要不要另開一個審查 session 由使用者決定。審查 session 在手上有審查時收到別的請求，不接，回給送來的一方「手上有審查，完成並清空之後再送」。
+- **討論 session**：跟使用者問答，照〈新文章動筆前對齊方向〉對齊，走〈文章產出流程〉從更新模組大綱到完稿檢查的步驟，提交帶 `Review-Pending` 的草稿並推送；推送之後交接就完成。不跑多輪審查與探針。草稿推送之後、`bin/review-queue` 不再列出這個單位之前，不改受審的檔案：兩個 session 改同一個檔案時，提交的一方會被 `bin/commit-files` 的編輯紀錄比對擋下（`[ASK-USER]`），審查的一方審的是過期的版本。
+- **審查 session**：跑 `bin/review-queue`，審列出的最舊一個單位（使用者指定單位時照指定），以那個單位最新的待審 commit 為準；方向與素材說法清單從那個單位每個待審 commit 的 message 讀。走〈文章產出流程〉的審查與檢討，提交帶 `Reviewed` 的修正並推送，`Reviewed` 列出這個單位每個待審 commit 的 hash。修正不改使用者確認過的方向（讀者、切入角度、起點、不寫什麼）：finding 的修法要改這幾項時不修，寫進修正 commit 的 message 的「待討論 session 決定」段，並在給使用者的回覆裡列出，由使用者帶給討論 session，因為審查 session 沒有參與確認方向的那段對話。審查 session 讀過 commit message 裡的方向說明，是同源的審查者（定義在〈掃描與探針的紀錄寫進 repo〉），派探針與冷讀 reviewer 時 prompt 不附這些說明。
+- **延伸文章 session**：寫模組 `## Backlog` 裡的一篇，或改既有的延伸文章，對自己那一篇走討論 session 的流程，方向對齊也跟使用者做，審查單位用那一篇自己的名字。要改綜論時不直接改，把位置、改法與理由交給討論 session，由它對照使用者確認過的方向決定改不改。
 
-草稿先提交再審查，是因為 `bin/commit-files` 只重播提交者自己 session 的 Edit 與 Write（`claude-code.md`〈提交前對照編輯紀錄〉）：草稿沒有提交就交給審查 session，審查 session 提交時一定印 `[ASK-USER]`。所以受審的是規則類文件時，這個流程是 `review.md`〈審查規則類文件時〉「不為了取得 hash 先提交草稿」的例外，reviewer 與探針的 prompt 寫死草稿 commit 的 hash。
+一個審查 session 一次只審一個單位。修正推送之後，審查 session 在給使用者的回覆裡請使用者清空它的 context（Claude Code 的 `/clear`），清空之後才跑 `bin/review-queue` 挑下一個。理由：上一個單位的稿件、reviewer 報告與 commit message 裡的方向留在 context 裡，下一個單位的審查要在剩下的 context 裡做，壓縮更早發生，審查 session 也可能拿上一個單位使用者確認過的方向去判讀這一個。`bin/review-queue` 不記錄誰在審哪一個，所以同一時間只有一個審查 session 從它挑；使用者另開審查 session 時，指定它審哪一個單位。
+
+草稿先提交再審查，是因為 `bin/commit-files` 只重播提交者自己 session 的 Edit 與 Write（`claude-code.md`〈提交前對照編輯紀錄〉）：草稿沒有提交就交給審查 session，審查 session 提交時一定印 `[ASK-USER]`；`bin/review-queue` 也只找得到已經提交的草稿。所以受審的是規則類文件時，這個流程是 `review.md`〈審查規則類文件時〉「不為了取得 hash 先提交草稿」的例外，reviewer 與探針的 prompt 寫死草稿 commit 的 hash。
 
 紀錄分寫在兩個 commit 的 message（〈掃描與探針的紀錄寫進 repo〉）：
 
-- **草稿 commit**：級別判定、術語處置表、字句層逐類表、路由驗證、完稿檢查清單判成不適用的項目；多輪審查、理解探針、術語探針寫「未跑，排在審查 session」，並列出 `rg '\p{Han}（[A-Za-z]' <檔案>` 列出的譯名候選；另寫一句說明這是照本節拆開的草稿提交。
-- **審查 session 的修正 commit**：多輪審查的輪數、frame、finding 數與處置，探針的歸因與術語探針的判定，檢討的判定，以及這次修正的級別與修正行的字句層逐類表。
+- **草稿 commit**：級別判定、術語處置表、字句層逐類表、路由驗證、完稿檢查清單判成不適用的項目；多輪審查、理解探針、術語探針寫「未跑，排在審查 session」，並列出 `rg '\p{Han}（[A-Za-z]' <檔案>` 列出的譯名候選；另寫一句說明這是照本節拆開的草稿提交。審查 session 從 repo 讀不到的材料也寫在這裡：使用者確認過的方向（讀者、切入角度、起點、不寫什麼，以及使用者修正過哪一項、改成什麼）；素材含外部說法（論壇、問答、訪談、AI 回答）時，逐條寫素材說法清單，寫原文或忠實的轉述，不寫發言者的名字，審查 session 核對文章引用素材時有沒有超譯要用。這些內容跟著 commit 推上遠端，所以只寫審查用得到的部分。最後一段寫 `Review-Pending: <審查單位名>`。
+- **審查 session 的修正 commit**：多輪審查的輪數、frame、finding 數與處置，探針的歸因與術語探針的判定，檢討的判定，這次修正的級別與修正行的字句層逐類表，以及有的話「待討論 session 決定」段。最後一段寫 `Reviewed: <這個單位每個待審 commit 的 hash>`。
 
 ### 字句層掃描的檔案集
 
@@ -87,7 +89,7 @@ bin/changed-lines <這次的檔案...> > <暫存目錄>/added.txt   # 新增行�
 
 **時機**：動筆、審查、收尾。
 
-`bin/changed-lines`、`bin/lint-delta`、`bin/session-edits-check`、`bin/skill-version-check`、`bin/term-prompt-count`、`bin/report-weight`、`bin/content-move`、`bin/empty-sections`、`bin/alias-check`、`bin/autolink-dict`、`bin/rule-route` 在結尾印計數，格式寫在各工具的檔頭。交給它檔案清單的工具，計數要對得上交給它的數量；自己找檔案的工具（`bin/term-prompt-count`、`bin/report-weight`、`bin/content-move`、`bin/empty-sections`、`bin/alias-check`、`bin/autolink-dict`），代表掃描範圍的那一個計數是 0、或 stderr 列出讀不到的來源時，檔案集不對；那一個計數是 `content-move` 的 `page(s) moved`、`empty-sections` 的 `section(s) scanned`、`alias-check` 的 `page(s)`、`autolink-dict` 的 `card(s)`，同一行的其他計數（`collision(s)`、`empty`）是 0 代表通過（`autolink-dict` 沒有這種計數，看 exit）。
+`bin/changed-lines`、`bin/lint-delta`、`bin/session-edits-check`、`bin/skill-version-check`、`bin/term-prompt-count`、`bin/report-weight`、`bin/content-move`、`bin/empty-sections`、`bin/alias-check`、`bin/autolink-dict`、`bin/rule-route`、`bin/review-queue` 在結尾印計數，格式寫在各工具的檔頭。交給它檔案清單的工具，計數要對得上交給它的數量；自己找檔案的工具（`bin/term-prompt-count`、`bin/report-weight`、`bin/content-move`、`bin/empty-sections`、`bin/alias-check`、`bin/autolink-dict`），代表掃描範圍的那一個計數是 0、或 stderr 列出讀不到的來源時，檔案集不對；那一個計數是 `content-move` 的 `page(s) moved`、`empty-sections` 的 `section(s) scanned`、`alias-check` 的 `page(s)`、`autolink-dict` 的 `card(s)`，同一行的其他計數（`collision(s)`、`empty`）是 0 代表通過（`autolink-dict` 沒有這種計數，看 exit）。
 
 ### 教學模組的產出流程
 
