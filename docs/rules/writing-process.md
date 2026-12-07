@@ -56,11 +56,13 @@
 
 **時機**：動筆、審查、收尾。
 
-使用者在這次對話裡要求把一篇文章或一個模組的寫作分給不同 session 時，〈文章產出流程〉的步驟分給討論 session、審查 session 與延伸文章 session 做，多輪審查改排在草稿 commit 之後。拆開的理由：寫文章的輸出與多輪審查收到的 reviewer 報告都佔掉大量 context，context 被壓縮之後 session 記得的對話內容變得不精確，而跟使用者討論方向的那個 session 最需要精確記得使用者確認過什麼。使用者沒有這樣要求時，照〈文章產出流程〉在一個 session 裡走完：拆開要多一次交接，交接時漏給的材料（例如素材的原話），審查 session 要回頭向討論 session 要。session 之間怎麼傳訊息、交付訊息的欄位、審查排隊的處置與範本，在 `multi-session-writing` skill。
+使用者在這次對話裡要求把一篇文章或一個模組的寫作分給不同 session 時，〈文章產出流程〉的步驟分給討論 session、審查 session 與延伸文章 session 做，多輪審查改排在草稿 commit 之後。拆開的理由：寫文章的輸出與多輪審查收到的 reviewer 報告都佔掉大量 context，context 被壓縮之後 session 記得的對話內容變得不精確，而跟使用者討論方向的那個 session 最需要精確記得使用者確認過什麼。使用者沒有這樣要求時，照〈文章產出流程〉在一個 session 裡走完：拆開要多一次交接，交接時漏給的材料（例如素材的原話），審查 session 要回頭向討論 session 要。session 之間怎麼傳訊息、交付訊息的欄位、審查 session 手上有審查時交付方怎麼等，以及範本，在 `multi-session-writing` skill。
 
 - **討論 session**：跟使用者問答，照〈新文章動筆前對齊方向〉對齊，走〈文章產出流程〉從更新模組大綱到完稿檢查的步驟，提交草稿並推送，再交付給審查 session；不跑多輪審查與探針。交付之後、收到審查 session 的結果之前，不改受審的檔案：兩個 session 改同一個檔案時，提交的一方會被 `bin/commit-files` 的編輯紀錄比對擋下（`[ASK-USER]`），審查的一方審的是過期的版本。
 - **審查 session**：在草稿 commit 之後走〈文章產出流程〉的審查與檢討，提交並推送自己的修正，回給交付方一行結果。修正不改使用者確認過的方向（讀者、切入角度、起點、不寫什麼）：finding 的修法要改這幾項時不修，交回討論 session 帶給使用者決定，因為審查 session 沒有參與確認方向的那段對話。審查 session 讀過交付訊息裡的方向說明，是同源的審查者（定義在〈掃描與探針的紀錄寫進 repo〉），派探針與冷讀 reviewer 時 prompt 不附這些說明。
 - **延伸文章 session**：寫模組 `## Backlog` 裡的一篇，或改既有的延伸文章，對自己那一篇走討論 session 的流程，方向對齊也跟使用者做。要改綜論時不直接改，把位置、改法與理由交給討論 session，由它對照使用者確認過的方向決定改不改。
+
+一個審查 session 一次只審一件。手上那件的結果回給交付方之後，審查 session 在給使用者的回覆裡請使用者清空它的 context（Claude Code 的 `/clear`）；使用者清空之後，交付方才送下一件審查請求。理由：上一件的稿件、reviewer 報告與交付材料留在 context 裡，下一件的審查要在剩下的 context 裡做，壓縮更早發生，審查 session 也可能拿上一件使用者確認過的方向去判讀這一件。審查 session 手上有審查時，交付方不送請求、不在對方那裡排隊：把交付訊息存進 scratchpad 檔，在給使用者的回覆裡寫出它在等哪一個審查 session 完成並清空；要不要另開一個審查 session 由使用者決定。審查 session 在手上有審查時收到別的請求，不接，回給送來的一方「手上有審查，完成並清空之後再送」。
 
 草稿先提交再審查，是因為 `bin/commit-files` 只重播提交者自己 session 的 Edit 與 Write（`claude-code.md`〈提交前對照編輯紀錄〉）：草稿沒有提交就交給審查 session，審查 session 提交時一定印 `[ASK-USER]`。所以受審的是規則類文件時，這個流程是 `review.md`〈審查規則類文件時〉「不為了取得 hash 先提交草稿」的例外，reviewer 與探針的 prompt 寫死草稿 commit 的 hash。
 
