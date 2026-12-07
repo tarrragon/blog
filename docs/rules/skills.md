@@ -154,6 +154,7 @@ rg -n "\\]\\((/|content/|\\.\\./\\.\\./)|(/report/|/posts/|/skills/|content/repo
 - `bibliography-verification`
 - `blogsearch-lifecycle`
 - `content-folder-migration`
+- `multi-session-writing`
 - `vendor-deep-article`
 
 新增一支只給本 repo 用的 skill 時，加進這份清單；清單裡的 skill 沒有使用者在這次的指示裡明說就不推上共用庫（`AGENTS.md`〈沒有使用者明說就不做的動作〉）。
