@@ -35,7 +35,7 @@ Schema = High（其他 Medium-Low）→ **Type A phased translation** 為主、�
 
 ## 為什麼遷：cost / vendor / cloud-native 三條 driver
 
-- **Cost**：Jenkins self-hosted 是「免費 software + 高 ops cost」、GHA 按 minute 計費對中小團隊更便宜
+- **Cost**：Jenkins self-hosted 是「免費 software + 高 ops cost」、GHA 按 minute 計費對中小團隊更便宜。按分鐘計費是否比較便宜取決於 runner 的使用率：Jenkins agent 按時間計費，沒有 job 的閒置時間也付費；使用率低於損益兩平點時，按分鐘計費比較便宜，高於這個值時，常駐的 agent 比較便宜。損益兩平的使用率怎麼算，在 [CI pipeline 的成本面向](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈財務成本：按時間計費、按用量計費與共用既有叢集〉
 - **Vendor consolidation**：repository 已在 GitHub、整合進 GHA 省一個外部系統
 - **Cloud-native**：GHA matrix build + reusable workflow 對 cloud-native deploy（K8s / serverless）有 first-class action
 
@@ -165,6 +165,8 @@ Diff dashboard 列「test pass rate / build time / failure mode」三 metric、�
 **徵兆**：cutover 後 build time 從 5 分鐘漲到 20 分鐘；Maven / Gradle / node_modules / Docker layer 每次都重抓。
 
 **根因**：Jenkins agent workspace persistent、build cache 跨 build 保留；GHA ephemeral runner 每次新 VM、cache 預設沒帶。
+
+漲出來的 build time 是每個 job 的準備時間：下載相依套件與 Docker layer 這段工作在 Jenkins 上只在 cache 失效時做一次，在 ephemeral runner 上每個 job 都做一次，所以 job 數越多、測試本身越短，準備時間佔 job 的比例越高。下面的修法都在把這段準備移到 job 之前或跨 job 保留；各種手段縮短的是哪一段、自架時多出哪些維護，在 [CI pipeline 的成本面向](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈job 的準備時間：預建映像檔、快取與預熱環境〉。
 
 **修法**：
 

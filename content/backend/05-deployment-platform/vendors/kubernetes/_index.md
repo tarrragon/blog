@@ -95,7 +95,7 @@ Pod lifecycle 是 K8s 的核心抽象。子議題：
 
 對應案例 [5.C1 Tradeshift self-managed → EKS](/backend/05-deployment-platform/cases/tradeshift-self-managed-k8s-to-eks/)、[5.C2 Condé Nast EKS](/backend/05-deployment-platform/cases/conde-nast-platform-modernization-eks/)、[5.C3 Orbitera managed K8s](/backend/05-deployment-platform/cases/orbitera-managed-kubernetes-migration/)、[5.C4 Mobileye EKS](/backend/05-deployment-platform/cases/mobileye-workloads-to-eks/)、[5.C5 Miro EKS](/backend/05-deployment-platform/cases/miro-managed-eks-migration/)。子議題：
 
-- Self-managed（kubeadm / Cluster API）的 control plane 維運成本
+- Self-managed（kubeadm / Cluster API）的 control plane 維運成本：資源成本裡固定的部分（control plane 的常駐元件在沒有任何工作時也佔著記憶體與 CPU，工作量越小佔比越高）；會壞的元件（control plane、網路外掛、叢集憑證；kubeadm 簽發的 client 憑證效期一年，只在升級 control plane 時自動續期，一年沒升級就過期、`kubectl` 連不上 API server）；單機的個人服務沒有多節點、自動復原或滾動更新的需求時，這兩項付出換不到對應的能力，`docker compose` 加上幾支腳本的總成本較低。這幾項放在選型、導入、日常運行與出事各時點的樣子，在 [技術的成本面向與降低手段](/devops/cost-dimensions/cost-dimensions-framework/) 的〈時點：同一個面向在選型、導入、日常運行與出事時的樣子〉與〈逐面向檢查的例子：SQLite 記帳、Docker 排程腳本、自架 Kubernetes〉
 - Managed（GKE / EKS / AKS）的限制（版本鎖定 / managed addon）
 - 遷移路徑跟回退設計
 

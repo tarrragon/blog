@@ -69,6 +69,7 @@ jobs:
 - 內網資源 / 特殊硬體（GPU）/ macOS
 - Runner group + scaling
 - Security：ephemeral runner（每次新建）
+- 自架 runner 什麼時候比託管 runner 划算：同時進行的 PR 數、準備時間的佔比、單次建置時間與每月 job 數、既有的 Kubernetes 叢集或機房容量、能投入的維護工時這幾個變數的組合，判法在 [CI pipeline 的成本面向](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈選 runner 配置時要查的變數〉
 - 對應 [07 security](/backend/07-security-data-protection/)
 
 ### OIDC + cloud auth

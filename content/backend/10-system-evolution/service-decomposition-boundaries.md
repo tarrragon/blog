@@ -92,7 +92,7 @@ Monolith 用「同一個程式碼庫、同一個部署單位、同一個資料�
 
 - 已經出現過跨團隊事故、且復盤結論是「無法分離責任」
 - DB 連線池在多個業務間爭搶、無法用 connection pool 隔離解決
-- 部署平台跑不動：CI 太慢、build 太大、本地開發無法啟動完整環境
+- 部署平台跑不動：CI 太慢、build 太大、本地開發無法啟動完整環境。CI 太慢在慢的來源是單一服務的建置與測試範圍太大時，才是拆服務的訊號；CI 的時長還包含等 runner 的排隊、每個 job 重新安裝相依套件的準備時間，以及多個 PR 依序合併造成的重跑，這三段各自有不必拆服務就能降低的手段（增加 runner、預建映像檔與快取、[Merge Queue（合併佇列）](/devops/ci/knowledge-cards/merge-queue/)）。CI 的時長分出排隊、準備、執行與重跑各佔多少之後，才看得出慢的來源是不是服務的建置範圍，讀法在 [CI pipeline 的成本面向](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈從 pipeline 的量測值判斷成本落在哪個面向〉
 
 ## 拆分代價與回退路徑
 

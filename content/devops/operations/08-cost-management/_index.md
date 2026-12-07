@@ -38,3 +38,4 @@ aliases: ["/operations/08-cost-management/"]
 - → [infra 模組八 治理好習慣](/devops/infra/08-governance-habits/)：成本歸因的 tagging 地基 — tag 在 IaC 裡強制長出來，這裡的部門歸屬與帳單拆分才有依據
 - → [monitoring 模組六 商業方案](/devops/monitoring/06-commercial-comparison/)：監控 SaaS 的帳單也是成本管理的一部分
 - → [維運 模組九 單台主機的長期維護、服務暫停與恢復上線](/devops/operations/09-host-lifecycle/)：單台主機暫停時仍在計費的資源（磁碟、保留的 IP、備份、網路元件）與在作業系統裡關機不停止計費的情形；本模組處理帳單層的監控
+- → [技術的成本面向與降低手段](/devops/cost-dimensions/cost-dimensions-framework/)：把一項技術的成本依消耗發生的活動拆成知識、重複與遺忘、可見性、等待、資源、財務、協作成本與故障面，財務只是其中一個面向；本模組處理財務那一個面向在帳單上的計費結構、規格調整、費用規劃與監控，綜論交代財務跟其他面向之間的取捨（例如按用量計費降低固定費用、同時帶進每次重新準備的等待）

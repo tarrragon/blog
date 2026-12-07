@@ -77,7 +77,7 @@ CI 環境的隔離程度決定了測試結果的可信度下限。
 
 ### Runner 隔離
 
-shared runner 會把不同 PR 的測試跑在同一台機器上。當 integration test 需要佔用 port、寫入 local state 或消耗大量記憶體，跨 job 干擾就會出現。ephemeral runner（每次 job 用乾淨環境）消除這類問題，但成本更高。判斷點是測試是否依賴 local state — 有依賴就用 ephemeral。
+shared runner 會把不同 PR 的測試跑在同一台機器上。當 integration test 需要佔用 port、寫入 local state 或消耗大量記憶體，跨 job 干擾就會出現。ephemeral runner（每次 job 用乾淨環境）消除這類干擾，代價是每個 job 都從頭準備環境：啟動機器、下載映像檔、安裝相依套件，準備時間比在 job 之間留著快取的常駐 runner 長。帳單不一定比較貴：按分鐘計費的 ephemeral runner 不為沒有 job 的閒置時間付費，機器的使用率低於損益兩平點時，總費用比按時間計費的常駐 runner 低。縮短準備時間的手段在 [CI pipeline 的成本面向](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈job 的準備時間：預建映像檔、快取與預熱環境〉，兩種計費方式的比較與損益兩平的算法在同一篇的〈財務成本：按時間計費、按用量計費與共用既有叢集〉。判斷點是測試是否依賴 local state — 有依賴就用 ephemeral。
 
 ### Secret 管理
 
@@ -119,6 +119,8 @@ Google 的 [error budget 政策](/backend/06-reliability/cases/google/error-budg
 | env var 跨環境寫死                        | staging 與 prod 行為不同            | 改用 per-environment secret injection                                   |
 | retry 成功率 > 20% 且被視為 pipeline 通過 | 真回歸被 flaky retry 遮蓋           | retry pass 不等於 gate pass，需人工確認                                 |
 | flaky test 無 owner、修復靠志願者         | test 跟 team 責任未對齊             | 建立 test ownership registry、每個 test file 或 suite 有明確 owner team |
+
+CI 時長超過 30 分鐘時，fast path 混入 slow path 測試是其中一種成因；job 等 runner 的排隊時間、每個 job 的環境準備時間，以及 PR 因為 main 前進而在新 commit 上重跑，同樣會拉長時長，而重新分層只縮短得了測試本身的執行時間。從 job 紀錄分出排隊、準備與執行各佔多少之後，才判斷得出重新分層、增加 runner 還是縮短準備時間對這條 pipeline 有效，各步驟時間的讀法在 [CI pipeline 的成本面向](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈從 pipeline 的量測值判斷成本落在哪個面向〉。
 
 ## 交接路由
 

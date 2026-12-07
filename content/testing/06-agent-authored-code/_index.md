@@ -22,6 +22,8 @@ tags: ["testing", "ai-generated-code", "test-oracle", "mutation-testing", "accep
 | 有人會讀完程式碼       | 逐行讀的成本高到多數人不做，而閱讀原本承擔的那件事沒有自動移交 | [判斷標準的推導來源](/testing/06-agent-authored-code/test-provenance-independence/)（人審的位置要跟著移動） |
 | 預期值人算得出來       | 產出規模與速度讓逐例斷言跟不上                                 | [測試判斷標準的形態](/testing/06-agent-authored-code/oracle-beyond-examples/)                               |
 
+「有人會讀完程式碼」這個假設失效時，agent 產出裡沒有人讀完的程式在合併時看不出代價：測試通過、服務照常運作；理解這些程式的成本延到出事的時候，以排查時間的形式付回來，排查的人要在服務停著的當下補學當初沒讀的程式。這種延後的理解成本叫 [Comprehension Debt（理解債）](/backend/knowledge-cards/comprehension-debt/)。本模組處理的是讓驗證不依賴有人讀完產出（判斷標準的來源獨立於實作、閘門量的是斷言的強度）；驗證通過之後，沒有人理解產出的成本仍然留著，也就是理解債；理解債在成本面向裡的位置與 AI 帶進的其他成本，在 [技術的成本面向與降低手段](/devops/cost-dimensions/cost-dimensions-framework/) 的〈AI：降低「知道要寫什麼」的知識成本〉。
+
 ## 這個模組的證據基礎
 
 四章共用的對照實驗、它足以支持與不足以支持的宣稱，寫在 [negative-test-experiment 對照實驗](shared-experiment-scope/)（讀者要看的內容寫在文章裡，本頁正文不會渲染）。

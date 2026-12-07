@@ -104,6 +104,8 @@ tags: ["backend", "performance", "capacity", "cost"]
 - 一個資深 DBA 在美國年薪 $200K+、台灣 NTD 200-400 萬
 - 工程師時間是有上限的、自管系統佔的時間就是 *無法投入產品開發* 的機會成本
 
+**人力成本依時間花在哪裡再拆開**：學會這項技術、看懂並排查它的錯誤（知識成本），定期重做的升級、備份與換機器，以及隔太久要重新查回步驟（重複與遺忘成本），看出系統現在處在什麼狀態（可見性成本）。這幾種時間能用的降低手段不同：AI 縮短知識成本裡寫出設定與讀懂錯誤訊息那一段，腳本把定期重做的步驟固定在檔案裡，圖形介面與監控縮短看出狀態的時間；managed 服務把 patch、backup、failover 這些維運工作交給 vendor。上面 3-10 倍的人力差距，在自建的團隊對這幾種時間各自用了哪種手段之後會變動。拆法與各手段帶進的新成本，在 [技術的成本面向與降低手段](/devops/cost-dimensions/cost-dimensions-framework/) 的〈成本的面向：每一種成本由誰承擔、用什麼單位量〉。
+
 **「90% 工程工時下降」是管理 ROI 的關鍵**：重點是把工程資源從 *維持* 轉移到 *建構*、不是拿來吹噓技術。這條自建 vs managed 的人力成本對比、是 [0.22 能力級買 vs 建](/backend/00-service-selection/capability-buy-vs-build/) 裡「計費隨規模成長、自建 TCO 出現交叉點」那條 tripwire 的算法側 — 選型方向在 0.22 判、成本量化在這裡做。
 
 對應案例：[Spotify Kafka → Pub/Sub](/backend/09-performance-capacity/cases/spotify-kafka-to-pubsub-migration-gcp/) — 理由是 Spotify 規模下自管 Kafka 的人力成本不划算，而不是 Pub/Sub 便宜；[Lemino 90% 工程工時降](/backend/09-performance-capacity/cases/ntt-docomo-lemino-japanese-streaming/) — managed 路線讓電信商級新串流服務只用 5-10 個工程師 launch；[Capcom DBA 釋放](/backend/09-performance-capacity/cases/capcom-gaming-dynamodb-eks/) — 把 DBA 時間從 patching 轉到遊戲品質。

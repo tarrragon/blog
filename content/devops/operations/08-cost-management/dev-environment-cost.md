@@ -25,7 +25,7 @@ ephemeral 的好處不只省錢，還順帶解掉了環境漂移的問題——�
 
 ## CI 與批次工作跑 spot
 
-CI 跟批次工作是 spot instance 的理想場景。spot 便宜（單位成本遠低於 on-demand），代價是可能被中斷——而 CI 本來就能容忍中斷：一個 job 被收回，重跑就好，不像 production 服務中斷會影響用戶。把 CI runner、批次的資料處理、壓測這類「可中斷、失敗可重跑」的工作放到 spot，成本大幅下降而不影響正確性。
+CI 跟批次工作是 spot instance 的理想場景。spot 便宜（單位成本遠低於 on-demand），代價是可能被中斷——而 CI 本來就能容忍中斷：一個 job 被收回，重跑就好，不像 production 服務中斷會影響用戶。重跑的那一次要再花一次準備時間：跑在 spot 上的 runner 多半是用完即銷毀的，被收回的 job 換到另一台機器時，要重新啟動機器、下載映像檔、安裝相依套件，所以準備時間佔 job 的比例越高，每一次收回多付的時間與費用越多。準備時間的組成與縮短它的手段，在 [CI pipeline 的成本面向](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈job 的準備時間：預建映像檔、快取與預熱環境〉。把 CI runner、批次的資料處理、壓測這類「可中斷、失敗可重跑」的工作放到 spot，成本大幅下降而不影響正確性。
 
 要讓 spot 的中斷不變成整批失敗，除了靠多機型、多可用區分散降低同時被收回的機率（這條在 [模組五 成本模型](/devops/operations/05-capacity-planning/cost-model/) 講過），還要讓工作本身能優雅承接中斷。雲商通常在收回前提前約兩分鐘發中斷通知，job 收到通知時該做的是把當前工作標記成待重跑、或 checkpoint 進度，讓它換一台接續而不是靜默地掉在半路。對無狀態、冪等的 CI job 這幾乎是免費的（重跑就好）；對有中間狀態的批次，checkpoint 讓被收回的那段能接續而非從頭。spot 省的錢，前提是中斷處理做對。
 

@@ -581,6 +581,11 @@
    "module": "devops"
   },
   {
+   "name": "Break-even Point",
+   "card": "backend/knowledge-cards/break-even-point",
+   "module": "backend"
+  },
+  {
    "name": "Break-Glass Access",
    "card": "backend/knowledge-cards/break-glass-access",
    "module": "backend"
@@ -1039,6 +1044,11 @@
    "name": "Compositor",
    "card": "linux/dotfile/knowledge-cards/compositor",
    "module": "linux"
+  },
+  {
+   "name": "Comprehension Debt",
+   "card": "backend/knowledge-cards/comprehension-debt",
+   "module": "backend"
   },
   {
    "name": "Computed Style",
@@ -3444,6 +3454,11 @@
    "name": "Memory-Hard Function",
    "card": "backend/knowledge-cards/memory-hard-function",
    "module": "backend"
+  },
+  {
+   "name": "Merge Queue",
+   "card": "devops/ci/knowledge-cards/merge-queue",
+   "module": "devops"
   },
   {
    "name": "Mesh VPN",
@@ -6966,6 +6981,11 @@
    "module": "devops"
   },
   {
+   "name": "合併佇列",
+   "card": "devops/ci/knowledge-cards/merge-queue",
+   "module": "devops"
+  },
+  {
    "name": "合併報表",
    "card": "business/knowledge-cards/consolidated-financial-statements",
    "module": "business"
@@ -7411,6 +7431,11 @@
    "module": "fundamentals"
   },
   {
+   "name": "損益兩平點",
+   "card": "backend/knowledge-cards/break-even-point",
+   "module": "backend"
+  },
+  {
    "name": "操作暗示",
    "card": "ux-design/knowledge-cards/affordance",
    "module": "ux-design"
@@ -7794,6 +7819,11 @@
    "name": "現金流量表",
    "card": "business/knowledge-cards/cash-flow-statement",
    "module": "business"
+  },
+  {
+   "name": "理解債",
+   "card": "backend/knowledge-cards/comprehension-debt",
+   "module": "backend"
   },
   {
    "name": "環境 as code 的三個尺度",

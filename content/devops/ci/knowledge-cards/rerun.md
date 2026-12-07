@@ -13,6 +13,8 @@ Rerun 的核心概念是「用明確條件重新執行同一段流程」。它�
 
 Rerun 位在測試失敗、[部署預演](/devops/ci/knowledge-cards/deployment-dry-run/)失敗、資料任務失敗或 pipeline repair 之後，負責判斷重新執行是否會改變輸出或擴大副作用。
 
+CI 上另有一種也叫重跑的情形：pull request 因為 main 前進或作者 rebase，在新的 commit 上再跑一次 pipeline。這一種的輸入是另一個 commit，跑的是新的一次驗證，要算的是重跑的次數與每次的等待；輸出與副作用的判斷屬於同一段流程的重新執行。它的成因（分支落後 main、文字衝突）與各自的降低手段，包括 [Merge Queue（合併佇列）](/devops/ci/knowledge-cards/merge-queue/)，在 [CI pipeline 的成本面向](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈協作成本：重跑的成因與各自的降低手段〉。
+
 ## 可觀察訊號
 
 - 同一 commit 的測試結果前後不一致。
