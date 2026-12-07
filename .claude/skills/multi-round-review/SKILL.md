@@ -88,9 +88,9 @@ metadata:
 
 詳見 [定位決定體例](references/principles/positioning-decides-form-before-any-rule-applies.md)，那裡有七種會讓稿件被讀成手冊的裝置。
 
-## 規則類文件：派發之前先寫範圍清單
+## 規則類文件：修法新增的句子先拿原話對照
 
-**審查對象是規則類文件（規則檔、規範、agent 指令、skill）時，主 session 派 Round 1 之前，從要求這一批改動的指示原話列出這一批處理的情形（範圍清單）；整合每一輪的 finding 時，讓某一種情形得到新處置的修法要對得到這份清單。** 理由是 reviewer 常指出「這種情形沒有規則管」並判成必修，照它補寫的處理又有自己的條件，下一輪在那些條件的邊界上找到新的情形，審查可能因此不收斂。清單怎麼寫、修法怎麼判、清單外的情形怎麼處理，在 `references/integrating-findings.md`〈範圍清單與修法的形狀（規則類文件）〉。
+**審查對象是規則類文件（規則檔、規範、agent 指令、skill）時，主 session 派 Round 1 之前取一次要求這一批改動的原話；每一輪整合 finding、照修法草稿動手之前，拿原話對照草稿新增的每一句，寫出它對到原話的哪個詞或「原話沒有」。** 理由是 reviewer 常指出「這種情形沒有規則管」並判成必修，主 session 照 finding 補寫的處理又有自己的條件，下一輪的 reviewer 在那些條件的邊界上找到新的情形，審查可能因此不收斂。什麼時候對照、原話怎麼取、留下什麼，在 `references/integrating-findings.md`〈修法新增的句子拿原話對照（規則類文件）〉。
 
 ## 這一批要跑哪些 frame
 
@@ -159,7 +159,7 @@ Round 1-3 是硬底線、直接跑不問（例外見〈基本原則〉「至少�
 | 派 Round 3 之前；拆章 / 併章 / 大幅改寫之後                           | `references/round-3-self-application.md` | 3-A 到 3-I 各一節、〈預期 finding 類型〉、〈重組後遺症 frame（拆章 / 併章 / 大幅改寫之後專用）〉                        |
 | 規劃任何一輪之前對照〈反模式〉；每一輪整合完、派下一輪之前查〈大綱稽核〉的觸發（規則類文件是〈設計稽核〉，在照 finding 修之前查）；Round 3 跑完、判定要不要 Round 4 時 | `references/planning-and-stopping.md`    | 〈Round N 規劃判讀〉（含〈大綱稽核〉〈設計稽核〉〈停止訊號〉）、〈收尾清單〉、〈反模式〉                                                                          |
 | 寫 reviewer 的 prompt 時                                              | `references/reviewer-prompt.md`          | 〈每個 frame 的產出契約〉、〈Reviewer prompt 結構〉                                                                     |
-| 拿到 finding 清單準備修時；修完要驗證時；審查對象是規則類文件時，派 Round 1 之前 | `references/integrating-findings.md`     | 〈整合 finding 跟 fix 工作流〉（含〈範圍清單與修法的形狀（規則類文件）〉）、〈修法的反模式〉、〈register 違規的異源複核操作〉、〈判斷兩個維度該不該合併：隔離實驗〉 |
+| 拿到 finding 清單準備修時；修完要驗證時；審查對象是規則類文件時，派 Round 1 之前 | `references/integrating-findings.md`     | 〈整合 finding 跟 fix 工作流〉（含〈修法新增的句子拿原話對照（規則類文件）〉）、〈修法的反模式〉、〈register 違規的異源複核操作〉、〈判斷兩個維度該不該合併：隔離實驗〉 |
 | 要把修正交給其他執行者之前；修正交給其他執行者或分步做完、要宣告 finding 已解決之前 | `references/declaring-findings-resolved.md` | 全檔（H1〈宣告 finding 已解決之前，逐條核對現行內容〉）：觸發、核對的派法、核對時找到的新缺陷、沒有自動檢查的 finding 依檔案分工修、複核的範圍、逐條核對跟 `integrating-findings.md` 各項驗收的分工 |
 
 ## 跟既有 skill 的關係
