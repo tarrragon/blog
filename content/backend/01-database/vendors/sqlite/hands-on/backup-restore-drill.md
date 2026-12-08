@@ -97,4 +97,4 @@ time (cp backup/app-backup.db restore/app-restored.db && sqlite3 restore/app-res
 
 Known gap 的核心責任是讓 lab 結果誠實。這個 drill 驗證 SQLite-aware backup 與 restore path；它尚未覆蓋 object storage credential、remote retention、large database restore time、encrypted disk、user device support flow 與 legal retention。
 
-完成本篇後，下一步可以進入 [WAL busy reproduction](/backend/01-database/vendors/sqlite/hands-on/wal-busy-reproduction/) 觀察 writer boundary，或進入 [migration fixture lab](/backend/01-database/vendors/sqlite/hands-on/migration-fixture-lab/) 建立 schema change evidence。
+完成本篇後，下一步可以進入 [WAL busy reproduction](/backend/01-database/vendors/sqlite/hands-on/wal-busy-reproduction/) 觀察 writer boundary，或進入 [migration fixture lab](/backend/01-database/vendors/sqlite/hands-on/migration-fixture-lab/) 建立 schema change evidence。把這裡的備份與還原寫成每日、每週排程的腳本，送到另一台機器並依份數輪替，在 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/)。

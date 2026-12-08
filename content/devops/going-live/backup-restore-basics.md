@@ -13,7 +13,7 @@ aliases: ["/going-live/backup-restore-basics/"]
 
 備份會**無聲地失敗**：排程壞了沒人發現、備出來的檔案是空的或損毀、備了但少備了關鍵那張表、加密備份的金鑰弄丟了解不開。這些在你「需要還原」的那一刻才會爆——而那一刻通常是最糟的時刻（資料已經沒了）。
 
-所以該有的紀律是：**定期真的做一次還原演練**——把備份拉到一個乾淨環境、還原、確認資料完整、app 接得上。演練同時量「還原花多久」——一份要跑半天才還原完的備份，對某些服務等於不可用，這個還原耗時就是還原時間目標（RTO）。演練過的備份才是資產，沒演練過的只是「你以為有」的安全感。各資料庫的還原演練實作見 vendor drills，如 [PostgreSQL PITR 演練](/backend/01-database/vendors/postgresql/hands-on/pitr-restore-drill/)、[MySQL 備份還原演練](/backend/01-database/vendors/mysql/hands-on/backup-restore-drill/)。
+所以該有的紀律是：**定期真的做一次還原演練**——把備份拉到一個乾淨環境、還原、確認資料完整、app 接得上。演練同時量「還原花多久」——一份要跑半天才還原完的備份，對某些服務等於不可用，這個還原耗時就是還原時間目標（RTO）。演練過的備份才是資產，沒演練過的只是「你以為有」的安全感。各資料庫的還原演練實作見 vendor drills，如 [PostgreSQL PITR 演練](/backend/01-database/vendors/postgresql/hands-on/pitr-restore-drill/)、[MySQL 備份還原演練](/backend/01-database/vendors/mysql/hands-on/backup-restore-drill/)、[SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/)。
 
 ## 該備什麼、不該備什麼
 

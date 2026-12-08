@@ -50,7 +50,7 @@ SQLite backup 的核心責任是取得某一時間點的一致 snapshot。當 da
 | Litestream             | single-primary SQLite 的持續備份     | 適合 DR / restore，不把 SQLite 變成 multi-primary database      |
 | 手動 `cp`              | database 已關閉或已完成 checkpoint   | live WAL database 的一致性風險高，production runbook 應改路由   |
 
-Backup method 的選擇要先回到 [RPO](/backend/knowledge-cards/rpo/) 與 [RTO](/backend/knowledge-cards/rto/)。如果產品可以接受每天一次快照，`VACUUM INTO` 或 scheduled backup 足夠；如果資料損失窗口要降到分鐘級或秒級，就要看 Litestream 類連續複製，或直接升級到 server database 的 PITR / replica 模型。
+Backup method 的選擇要先回到 [RPO](/backend/knowledge-cards/rpo/) 與 [RTO](/backend/knowledge-cards/rto/)。如果產品可以接受每天一次快照，`VACUUM INTO` 或 scheduled backup 足夠（每日 `.backup` 加驗證、送到另一台機器與輪替的排程腳本，在 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/)）；如果資料損失窗口要降到分鐘級或秒級，就要看 Litestream 類連續複製，或直接升級到 server database 的 PITR / replica 模型。
 
 ## Restore drill：SQLite production readiness 看還原，不只看備份成功
 
