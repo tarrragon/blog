@@ -33,7 +33,7 @@
 
 ## 討論 session
 
-跟使用者問答，照 `writing-process.md`〈新文章動筆前對齊方向〉對齊，走 `writing-process.md`〈文章產出流程〉從更新模組大綱到完稿檢查的步驟，提交帶 `Review-Pending` 的草稿並推送；推送之後交接就完成。討論 session 不跑多輪審查與探針。
+跟使用者問答，照〈紀錄寫在草稿 commit 與修正 commit〉方向段的各組對齊（讀者、切入角度、起點、不寫什麼那一組的寫法在 `writing-process.md`〈新文章動筆前對齊方向〉），走 `writing-process.md`〈文章產出流程〉從更新模組大綱到完稿檢查的步驟，提交帶 `Review-Pending` 的草稿並推送；推送之後交接就完成。討論 session 不跑多輪審查與探針。
 
 審查結束之後，討論 session 照修正 commit 的「待討論 session 決定」段改稿（找修正 commit 的方法在 `multi-session-writing` skill〈討論 session 的步驟〉的「等審查結果」）。是否再審改稿照 `review.md`〈多輪審查〉的「什麼時候跑」判斷：要審就在改稿的 commit 帶同一個單位名的 `Review-Pending`，方向段（定義在〈紀錄寫在草稿 commit 與修正 commit〉）寫「同 <寫了方向段的那個草稿 commit 的 hash>」，再列出這次改了的方向項目（原草稿審過之後不再是待審 commit，審查 session 靠這個 hash 讀到沒改的那幾項）；不審時，在 commit message 寫出判斷的依據。修正 commit 沒有「待討論 session 決定」項目、使用者決定不再改方向，或改稿的 commit 判定不再審而提交了時，這個單位的分 session 寫作就完成，之後改這些檔案照一般的流程與〈不改別的單位的檔案〉。
 
@@ -42,7 +42,7 @@
 - **挑單位與版本**：跑 `bin/review-queue`，審列出的第一個單位；使用者指定單位時審那個單位，指定草稿 commit 的 hash 時審它所在的單位；那個 hash 不在列出的單位裡（討論 session 的 trailer 沒被讀到）時，照〈停下來交給使用者的情形〉。開始之前跑 `bin/review-queue --check <單位名>`，照〈停下來交給使用者的情形〉「審查 session 挑單位時」那一款讀。把這時列出的每一行 `pending:` 的 hash 與 `--check` 印的 `base:`（工具讀到的那一條歷史（通常是本地 `main`）上最新的 commit）記進審查筆記（審查 session 自己的暫存檔，context 被壓縮之後從這裡讀回），也寫進最後一輪修正 commit 的紀錄：之後推進來的草稿不在這次審查裡，`Reviewed` 只列記下的那幾個。各輪的受審版本照 `review.md`〈審查規則類文件時〉的「prompt 寫死受審版本」那一款取，受審的是文章或 skill 也照它，因為草稿與各輪修正都在別的 session 推送，`HEAD` 會移動。審查 session 還沒改稿的那一輪，受審版本是記下的 `base:`：不取 `latest`，因為上一個審查 session 在輪與輪之間提交過、或修正 commit 漏列草稿時，`latest` 比這個單位現在的檔案舊；也不取執行時的 `HEAD`，因為在落後 `main` 的分支或 worktree 上，`HEAD` 不含已經推送的草稿。方向與素材說法清單從那個單位每個待審 commit 的 message 讀；有「同 <hash>」的方向段時，連那個 hash 的 message 一起讀；找不到方向段時，照〈停下來交給使用者的情形〉。
 - **frame**：每一輪跑哪些 frame（`multi-round-review` 每一輪裡各個 reviewer 負責的審查角度）由審查 session 讀稿之後判定，草稿 commit 寫的 frame 建議當成參考：判定 frame 要讀稿，審查 session 本來就要讀，討論 session 做這個判定要多讀一次稿，用掉的正是拆開要替它省下的 context。
 - **修正與提交**：走 `writing-process.md`〈文章產出流程〉的審查與檢討。各輪之間提交修正時，標題寫單位名與輪次，最後一段寫 `Review-Round: <單位名>`，不帶 `Reviewed`，也不寫「待討論 session 決定」段（各輪記下的項目收齊在最後一輪那一段）：帶了 `Reviewed` 的話 `bin/review-queue` 就不再列出這個單位，討論 session 會在審查進行中開始改稿。審查 session 在最後一輪的修正 commit 帶 `Reviewed`，列出挑單位時記下的每個待審 commit，再推送；最後一輪拆成幾個 commit 時，`Reviewed`、最後一輪的紀錄與「待討論 session 決定」段都寫在最後一個，前面幾個帶 `Review-Round`。帶 `Reviewed` 的 commit 裡，`bin/review-queue --check` 的 `new-draft:` 列的每一篇拿掉 `draft: true`。最後一輪提交之前再跑一次不帶參數的 `bin/review-queue` 與 `--check`：這個單位的 `pending:` 跟記下的 hash 不同時（挑單位之後有草稿推進來、撤回或換了），或 `--check` 印 `behind:` 時，照〈停下來交給使用者的情形〉，因為別的草稿新增的文章也會列在 `new-draft:`，照它拿掉 `draft: true` 會讓沒審過的文章上線；只比數量的話，撤回一個又推進一個時數量相同。最後一輪沒有要改的檔案（finding 都寫進「待討論 session 決定」段，或審查沒有 finding），而且 `--check` 沒有印 `new-draft:`（單位裡沒有還帶 `draft: true` 的新文章）時，提交只帶紀錄與 `Reviewed` 的 commit（`bin/commit-files --reviewed-only`）。推送之後 `bin/review-queue` 仍列出這個單位、而 `pending:` 還列著的 hash 都在記下的那幾個裡（修正 commit 漏列了它們），同一個審查 session 補一個只帶 `Reviewed` 的 commit 列出它們，格式在 `multi-session-writing` skill〈審查 session 的步驟〉的「提交與推送」。已經推送的 commit 不 amend：amend 之後要強制推送，別的 session 已經讀到、或 `Reviewed` 已經列出的 hash 就對不到任何 commit。
-- **方向不改**：修正不改使用者確認過的方向（讀者、切入角度、起點、不寫什麼）：finding 的修法要改這幾項時不修，收進最後一輪修正 commit 的「待討論 session 決定」段，並在給使用者的回覆裡列出，由使用者帶給討論 session，因為審查 session 沒有參與確認方向的那段對話。討論 session 在草稿 commit 另外列出自己決定、審查可以改的項目時，那些項目不是使用者確認過的方向，finding 的修法要改它們時照常修。
+- **方向不改**：修正不改使用者確認過的方向（方向段的各組，定義在〈紀錄寫在草稿 commit 與修正 commit〉）：finding 的修法要改方向段寫的內容時不修，收進最後一輪修正 commit 的「待討論 session 決定」段，並在給使用者的回覆裡列出，由使用者帶給討論 session，因為審查 session 沒有參與確認方向的那段對話。討論 session 在草稿 commit 另外列出自己決定、審查可以改的項目時，那些項目不是使用者確認過的方向，finding 的修法要改它們時照常修。
 - **派發**：審查 session 讀過 commit message 裡的方向與素材說法清單，是同源的審查者（定義在 `writing-process.md`〈掃描與探針的紀錄寫進 repo〉），派探針與冷讀 reviewer 時 prompt 不附這些說明。
 - **一次一個單位**：修正推送之後，審查 session 在給使用者的回覆裡請使用者清空它的 context（Claude Code 的 `/clear`），清空之後才跑 `bin/review-queue` 挑下一個。理由：上一個單位的稿件、reviewer 報告與 commit message 裡的方向留在 context 裡，下一個單位的審查要在剩下的 context 裡做，壓縮更早發生，審查 session 也可能拿上一個單位使用者確認過的方向去判讀這一個。`bin/review-queue` 不記錄誰在審哪一個單位，兩個審查 session 同時跑它會挑到同一個單位；所以同時開兩個審查 session 時，由使用者指定各自審哪一個單位。
 
@@ -66,9 +66,9 @@
 
 紀錄分寫在兩種 commit 的 message（`writing-process.md`〈掃描與探針的紀錄寫進 repo〉）；審查跑完之後、提交之前要做的檢討與紀錄（`writing-process.md`〈規則的三個時機〉的收尾），分在這兩種 commit 做：
 
-- **草稿 commit**：級別判定、術語處置表、字句層逐類表、路由驗證、完稿檢查清單裡判成不適用的項目；多輪審查、理解探針、術語探針寫「未跑，排在審查 session」，並列出 `rg '\p{Han}（[A-Za-z]' <檔案>` 列出的譯名候選；另寫一句說明這是照本分冊拆開的草稿提交。審查 session 從 repo 讀不到的材料也寫在這裡：使用者確認過的方向寫在 message 裡「使用者確認過的方向」那一段（下稱**方向段**），討論 session 自己決定、審查可以改的項目另外列。方向段的各組如下，每一組寫不寫只看它自己的條件；討論 session 在對齊方向時把這個單位要寫的各組寫出來，交給使用者確認：
+- **草稿 commit**：級別判定、術語處置表、字句層逐類表、路由驗證、完稿檢查清單裡判成不適用的項目；多輪審查、理解探針、術語探針寫「未跑，排在審查 session」，並列出 `rg '\p{Han}（[A-Za-z]' <檔案>` 列出的譯名候選；另寫一句說明這是照本分冊拆開的草稿提交。審查 session 從 repo 讀不到的材料也寫在這裡：使用者確認過的方向寫在 message 裡「使用者確認過的方向」那一段（下稱**方向段**），討論 session 自己決定、審查可以改的項目另外列。方向段的各組如下，討論 session 依每一組自己的條件決定是否寫那一組，在對齊方向時把要寫的各組寫出來交給使用者確認（使用者修正過的項目在使用者回覆之後寫）：
   - **讀者、切入角度、起點、不寫什麼**：`writing-process.md`〈新文章動筆前對齊方向〉適用的單位（條件在那一節）寫這幾項，寫法在那一節；不適用的單位改寫一行「不適用：<哪一種>」。
-  - **使用者的原話與這一批要處理的情形**：單位改到規則類文件（`AGENTS.md`〈改動的級別〉；skill 與規則分冊都算）時寫。原話逐字寫出使用者要求這一批改動的話，不轉述；原話是使用者在寫草稿之前的 session 說的時，從那個 session 的紀錄抄，找不到時寫出找過的位置與「找不到原話」。要處理的情形用使用者的詞寫出跟使用者對齊過的內容。理由：審查 session 在 `multi-round-review` 的 `references/planning-and-stopping.md`〈設計稽核〉要取原話，而討論 session 跟使用者的對話，留在 repo 的只有寫進草稿 commit 的部分；使用者在對齊方向時手上有判斷這一批要處理哪些情形用的前後文，到了審查的停點時沒有。
+  - **使用者的原話與這一批要處理的情形**：單位改到規則類文件（`AGENTS.md`〈改動的級別〉；skill 與規則分冊都算）時寫。原話逐字寫出使用者要求這一批改動的話，不轉述；原話是使用者在寫草稿之前的 session 說的時，從那個 session 的紀錄抄，找不到時寫出找過的位置與「找不到原話」。要處理的情形寫出跟使用者對齊過的內容：使用者的話裡有的詞照用；使用者以一句話採用討論 session 的提議時，逐條寫出被採用的提議，並寫明使用者用哪一句採用。理由：審查 session 在 `multi-round-review` 的 `references/planning-and-stopping.md`〈設計稽核〉要取原話，而討論 session 跟使用者的對話，留在 repo 的只有寫進草稿 commit 的部分；對齊方向時使用者跟討論 session 討論這一批的範圍，判斷要處理哪些情形用的前後文在使用者手上（討論 session 的判斷），到了審查的停點時使用者手上沒有這些前後文（使用者的說明）。
   - **使用者修正過的項目**：每個單位都寫，寫出使用者在對齊方向時修正過哪一項、原本的與修正後的，沒有時寫「無」。
 
   素材含外部說法（範圍照 `compositional-writing` bank〈素材的說法當討論對象〉的「素材說法的範圍」，作者憑記憶寫進稿件的流行說法也算）時，逐條寫素材說法清單，寫原文或忠實的轉述，不寫發言者的名字，審查 session 核對文章引用素材時有沒有超譯要用。這些內容跟著 commit 推上遠端，所以只寫審查用得到的部分，不附對話紀錄。最後一段寫 `Review-Pending: <審查單位名>`。
