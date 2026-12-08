@@ -12,7 +12,7 @@
 
 **至少三輪**（規則類文件改照下一段），Round 3 跑完之前不問「要不要繼續」（大綱稽核或設計稽核到了停點時例外，見 `AGENTS.md`〈要先問使用者的情形〉）：Round 1 與 Round 2 的預設 frame 以已經寫好的內容為對象，Round 3 的 frame 以還沒寫的內容為對象（漏掉的選項、反向引用、搜尋落點、知識卡缺口）。前兩輪偶爾也會撞到後一類，但它不是那兩輪的 frame 要找的對象，沒有任何一輪保證涵蓋它。Round 3 跑完之後，由主 session 判斷要不要再跑。依據：[多輪審查至少三輪是硬底線](/report/multi-round-review-minimum-three-rounds/)。
 
-**規則類文件只把實際發生過的情境列為必修**：審查對象是規則類文件（定義在 `AGENTS.md`〈改動的級別〉）時，主 session 在派 reviewer 的 prompt 寫明：finding 要列為必修，附 `AGENTS.md`〈設想的情境不擴大範圍〉列的實際發生過的紀錄之一；只拿設想的情境指出的 finding 列在報告的候選欄，主 session 照那一節寫進 commit message 的停放段，不修。拿設想的個案走規則的 frame（3-B Steelman、3-F 誤用梯度、3-H 個案實跑）不跑，使用者在對齊範圍時授權了才跑；分 session 寫時，授權寫在草稿 commit 的方向段。一輪沒有必修時，審查結束，不受至少三輪限制。理由：規則還沒被執行過時，reviewer 指出的情境都是設想的；照它們修，就是逐輪把設想寫進規則，下一輪的 reviewer 又從新寫的條件設想出新的情境。依據：[規則檔的修法逐輪製造新歧義：程序寫成有測試的工具，共用的概念只定義一次](/report/rule-patches-breed-new-ambiguity/)、[改規則之前先把使用者的糾正逐則歸因：依讀起來模糊挑出來改的規則，多半不是出過事的那幾條](/report/attribute-recorded-corrections-before-rewriting-rules/)。
+**規則類文件只把實際發生過的情境列為必修**：審查對象是規則類文件（定義在 `AGENTS.md`〈改動的級別〉）時，主 session 在派 reviewer 的 prompt 寫明：finding 要列為必修，附 `AGENTS.md`〈設想的情境不擴大範圍〉列的實際發生過的紀錄之一；只拿設想的情境指出的 finding 列在報告的候選欄，主 session 照那一節寫進 commit message 的停放段，不修。拿設想的個案走規則的 frame（3-B Steelman、3-F 誤用梯度、3-H 個案實跑）不跑，使用者在對齊範圍時授權了才跑；分 session 寫時，授權寫在草稿 commit 的方向段。一輪沒有必修時，審查結束，不受至少三輪限制。理由：規則還沒被執行過時，reviewer 指出的情境，除了引得出原文的衝突與事實錯誤，都是設想的；照它們修，就是逐輪把設想寫進規則，下一輪的 reviewer 又從新寫的條件設想出新的情境。依據：[規則檔的修法逐輪製造新歧義：程序寫成有測試的工具，共用的概念只定義一次](/report/rule-patches-breed-new-ambiguity/)、[改規則之前先把使用者的糾正逐則歸因：依讀起來模糊挑出來改的規則，多半不是出過事的那幾條](/report/attribute-recorded-corrections-before-rewriting-rules/)。
 
 **紀錄**：commit message 寫出跑了幾輪、每輪的 frame、每輪的 finding 數與處置（見 `writing-process.md`〈掃描與探針的紀錄寫進 repo〉）。
 
