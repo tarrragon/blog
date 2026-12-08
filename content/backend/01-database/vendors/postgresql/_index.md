@@ -240,37 +240,38 @@ Managed PG 變體的引用規則是先查 compatibility，再談 migration。Ext
 
 ## Deep article + Migration playbook（已完成）
 
-| 主題                                                  | 文章                                                          | 類型                                                                        |
-| ----------------------------------------------------- | ------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| Streaming replication topology + LSN + slot           | [replication-topology](replication-topology/)                 | Deep article                                                                |
-| pg_repack / pg-osc 跟 PG 內建 ALTER 行為              | [online-schema-change](online-schema-change/)                 | Deep article                                                                |
-| Process-per-connection model + pooler 必要性          | [connection-scaling](connection-scaling/)                     | Deep article                                                                |
-| pgBouncer + PgCat connection pool                     | [pgbouncer-config](pgbouncer-config/)                         | Deep article                                                                |
-| Patroni HA + DCS-based failover                       | [patroni-ha](patroni-ha/)                                     | Deep article                                                                |
-| Autovacuum tuning + bloat 治理                        | [autovacuum-tuning](autovacuum-tuning/)                       | Deep article                                                                |
-| Logical replication + Debezium CDC                    | [logical-replication-debezium](logical-replication-debezium/) | Deep article                                                                |
-| Citus distributed extension                           | [citus-distributed](citus-distributed/)                       | Deep article                                                                |
-| BDR / pgEdge / Bucardo multi-master                   | [bdr-multi-master](bdr-multi-master/)                         | Deep article                                                                |
-| MVCC + lock model（PG 並行控制核心）                  | [mvcc-lock-model](mvcc-lock-model/)                           | Deep article                                                                |
-| EXPLAIN / auto_explain / pg_hint_plan                 | [query-optimization](query-optimization/)                     | Deep article                                                                |
-| Index method 選型決策樹（B-tree / GIN / GiST / BRIN） | [index-selection](index-selection/)                           | Deep article                                                                |
-| Declarative partitioning + pg_partman                 | [declarative-partitioning](declarative-partitioning/)         | Deep article                                                                |
-| JSONB binary storage + GIN index                      | [jsonb-deep-dive](jsonb-deep-dive/)                           | Deep article                                                                |
-| Full-text search（tsvector + pg_trgm）                | [full-text-search](full-text-search/)                         | Deep article                                                                |
-| Extension ecosystem（pgvector / TimescaleDB 等）      | [extension-ecosystem](extension-ecosystem/)                   | Deep article                                                                |
-| TimescaleDB hypertable + CAGG + compression           | [timescaledb-deep-dive](timescaledb-deep-dive/)               | Deep article                                                                |
-| pgvector HNSW / IVFFlat ANN search                    | [pgvector-deep-dive](pgvector-deep-dive/)                     | Deep article                                                                |
-| PostGIS geometry / geography + GiST                   | [postgis-deep-dive](postgis-deep-dive/)                       | Deep article                                                                |
-| PITR + WAL archiving                                  | [pitr-wal-archiving](pitr-wal-archiving/)                     | Deep article                                                                |
-| Replication slot management（含 PG 17 failover slot） | [replication-slot-management](replication-slot-management/)   | Deep article                                                                |
-| SQL features baseline + MySQL 對比                    | [sql-features-baseline](sql-features-baseline/)               | Deep article                                                                |
-| Hands-on 操作路線                                     | [hands-on](hands-on/)                                         | 操作型章節群                                                                |
-| Major version upgrade（N → N+1 pg_upgrade）           | [major-version-upgrade](major-version-upgrade/)               | Migration playbook（5-type 漏類 / 接近 Type B 但需 upgrade-specific audit） |
-| → Aurora PostgreSQL                                   | [migrate-to-aurora](migrate-to-aurora/)                       | Migration playbook（Type C）                                                |
-| → Aurora DSQL（PG wire-compat distributed）           | [migrate-to-aurora-dsql](migrate-to-aurora-dsql/)             | Migration playbook（Type E）                                                |
-| → CockroachDB                                         | [migrate-to-cockroachdb](migrate-to-cockroachdb/)             | Migration playbook（Type E）                                                |
-| Multi-region + GDPR rollout                           | [multi-region-gdpr-rollout](multi-region-gdpr-rollout/)       | Migration playbook（Type F）                                                |
-| Partition redesign                                    | [partition-redesign](partition-redesign/)                     | Migration playbook（Type F）                                                |
+| 主題                                                  | 文章                                                                  | 類型                                                                        |
+| ----------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Streaming replication topology + LSN + slot           | [replication-topology](replication-topology/)                         | Deep article                                                                |
+| pg_repack / pg-osc 跟 PG 內建 ALTER 行為              | [online-schema-change](online-schema-change/)                         | Deep article                                                                |
+| Process-per-connection model + pooler 必要性          | [connection-scaling](connection-scaling/)                             | Deep article                                                                |
+| pgBouncer + PgCat connection pool                     | [pgbouncer-config](pgbouncer-config/)                                 | Deep article                                                                |
+| Patroni HA + DCS-based failover                       | [patroni-ha](patroni-ha/)                                             | Deep article                                                                |
+| Autovacuum tuning + bloat 治理                        | [autovacuum-tuning](autovacuum-tuning/)                               | Deep article                                                                |
+| Logical replication + Debezium CDC                    | [logical-replication-debezium](logical-replication-debezium/)         | Deep article                                                                |
+| Citus distributed extension                           | [citus-distributed](citus-distributed/)                               | Deep article                                                                |
+| BDR / pgEdge / Bucardo multi-master                   | [bdr-multi-master](bdr-multi-master/)                                 | Deep article                                                                |
+| MVCC + lock model（PG 並行控制核心）                  | [mvcc-lock-model](mvcc-lock-model/)                                   | Deep article                                                                |
+| EXPLAIN / auto_explain / pg_hint_plan                 | [query-optimization](query-optimization/)                             | Deep article                                                                |
+| Index method 選型決策樹（B-tree / GIN / GiST / BRIN） | [index-selection](index-selection/)                                   | Deep article                                                                |
+| Declarative partitioning + pg_partman                 | [declarative-partitioning](declarative-partitioning/)                 | Deep article                                                                |
+| JSONB binary storage + GIN index                      | [jsonb-deep-dive](jsonb-deep-dive/)                                   | Deep article                                                                |
+| Full-text search（tsvector + pg_trgm）                | [full-text-search](full-text-search/)                                 | Deep article                                                                |
+| Extension ecosystem（pgvector / TimescaleDB 等）      | [extension-ecosystem](extension-ecosystem/)                           | Deep article                                                                |
+| TimescaleDB hypertable + CAGG + compression           | [timescaledb-deep-dive](timescaledb-deep-dive/)                       | Deep article                                                                |
+| pgvector HNSW / IVFFlat ANN search                    | [pgvector-deep-dive](pgvector-deep-dive/)                             | Deep article                                                                |
+| PostGIS geometry / geography + GiST                   | [postgis-deep-dive](postgis-deep-dive/)                               | Deep article                                                                |
+| PITR + WAL archiving                                  | [pitr-wal-archiving](pitr-wal-archiving/)                             | Deep article                                                                |
+| Replication slot management（含 PG 17 failover slot） | [replication-slot-management](replication-slot-management/)           | Deep article                                                                |
+| SQL features baseline + MySQL 對比                    | [sql-features-baseline](sql-features-baseline/)                       | Deep article                                                                |
+| AI 產出的 schema 與 SQL 要自己讀懂的部分              | [verify-ai-written-schema-and-sql](verify-ai-written-schema-and-sql/) | Deep article                                                                |
+| Hands-on 操作路線                                     | [hands-on](hands-on/)                                                 | 操作型章節群                                                                |
+| Major version upgrade（N → N+1 pg_upgrade）           | [major-version-upgrade](major-version-upgrade/)                       | Migration playbook（5-type 漏類 / 接近 Type B 但需 upgrade-specific audit） |
+| → Aurora PostgreSQL                                   | [migrate-to-aurora](migrate-to-aurora/)                               | Migration playbook（Type C）                                                |
+| → Aurora DSQL（PG wire-compat distributed）           | [migrate-to-aurora-dsql](migrate-to-aurora-dsql/)                     | Migration playbook（Type E）                                                |
+| → CockroachDB                                         | [migrate-to-cockroachdb](migrate-to-cockroachdb/)                     | Migration playbook（Type E）                                                |
+| Multi-region + GDPR rollout                           | [multi-region-gdpr-rollout](multi-region-gdpr-rollout/)               | Migration playbook（Type F）                                                |
+| Partition redesign                                    | [partition-redesign](partition-redesign/)                             | Migration playbook（Type F）                                                |
 
 ## 補充正文路由
 
