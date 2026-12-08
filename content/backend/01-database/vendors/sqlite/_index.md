@@ -189,23 +189,23 @@ SQLite 跟 PostgreSQL / MySQL 承擔不同層級的資料責任：
 
 SQLite 章節群的責任是把單檔正式狀態、embedded process、writer boundary、backup / restore、test fixture、local-first 與 edge SQLite 變體拆成可教學路線。下表列出目前已建立的 deep article、hands-on 與 migration route。
 
-| 層級              | 文件                                                                           | 狀態     | 教學責任                                                          |
-| ----------------- | ------------------------------------------------------------------------------ | -------- | ----------------------------------------------------------------- |
-| Core deep         | [File lifecycle / backup boundary](file-lifecycle-backup-boundary/)            | 已有正文 | WAL sidecar、backup API、restore drill、corruption route          |
-| Hands-on          | [Hands-on 操作路線](hands-on/)                                                 | 已有正文 | local file、backup restore、WAL busy、migration fixture、換機搬遷 |
-| Concurrency       | [WAL concurrency / locking](wal-concurrency-locking/)                          | 已有正文 | single writer、file lock、`SQLITE_BUSY`、checkpoint               |
-| Performance       | [PRAGMA tuning / performance](pragma-tuning-performance/)                      | 已有正文 | journal、sync、cache、mmap、vacuum 的取捨                         |
-| Migration         | [Schema migration / versioning](schema-migration-versioning/)                  | 已有正文 | app release、schema version、rollback、migration evidence         |
-| Testing           | [Test fixture best practice](test-fixture-best-practice/)                      | 已有正文 | SQLite 測試便利性與 production dialect gap                        |
-| Embedded app      | [Mobile / desktop embedded store](mobile-desktop-embedded-store/)              | 已有正文 | device local state、privacy、backup、app version                  |
-| Sync              | [Local-first sync boundary](local-first-sync-boundary/)                        | 已有正文 | 多裝置同步、conflict、server authority                            |
-| Edge variant      | [D1 / Turso / libSQL comparison](d1-turso-libsql-comparison/)                  | 已有正文 | edge SQLite 產品與 local SQLite 的責任差異                        |
-| Replication       | [Litestream / LiteFS replication](litestream-litefs-replication/)              | 已有正文 | continuous backup、read replica、failover boundary                |
-| SQL compatibility | [SQL dialect and index limits](sql-dialect-index-limits/)                      | 已有正文 | type affinity、index、constraint、PostgreSQL / MySQL gap          |
-| Operations        | [Observability / runbook](observability-runbook/)                              | 已有正文 | busy errors、WAL growth、backup evidence、incident route          |
-| Migration route   | [SQLite to PostgreSQL](migrate-to-postgresql/)                                 | 已有正文 | 多 tenant、權限、HA、audit 出現時的升級路線                       |
-| Migration route   | [SQLite to D1 / Turso](migrate-to-d1-turso/)                                   | 已有正文 | edge / serverless 化路線                                          |
-| Migration route   | [PostgreSQL to SQLite simplification](migrate-from-postgresql-simplification/) | 已有正文 | single-user / embedded 工具的反向簡化路線                         |
+| 層級              | 文件                                                                           | 狀態     | 教學責任                                                                              |
+| ----------------- | ------------------------------------------------------------------------------ | -------- | ------------------------------------------------------------------------------------- |
+| Core deep         | [File lifecycle / backup boundary](file-lifecycle-backup-boundary/)            | 已有正文 | WAL sidecar、backup API、restore drill、corruption route                              |
+| Hands-on          | [Hands-on 操作路線](hands-on/)                                                 | 已有正文 | local file、backup restore、排程備份與還原檢查、WAL busy、migration fixture、換機搬遷 |
+| Concurrency       | [WAL concurrency / locking](wal-concurrency-locking/)                          | 已有正文 | single writer、file lock、`SQLITE_BUSY`、checkpoint                                   |
+| Performance       | [PRAGMA tuning / performance](pragma-tuning-performance/)                      | 已有正文 | journal、sync、cache、mmap、vacuum 的取捨                                             |
+| Migration         | [Schema migration / versioning](schema-migration-versioning/)                  | 已有正文 | app release、schema version、rollback、migration evidence                             |
+| Testing           | [Test fixture best practice](test-fixture-best-practice/)                      | 已有正文 | SQLite 測試便利性與 production dialect gap                                            |
+| Embedded app      | [Mobile / desktop embedded store](mobile-desktop-embedded-store/)              | 已有正文 | device local state、privacy、backup、app version                                      |
+| Sync              | [Local-first sync boundary](local-first-sync-boundary/)                        | 已有正文 | 多裝置同步、conflict、server authority                                                |
+| Edge variant      | [D1 / Turso / libSQL comparison](d1-turso-libsql-comparison/)                  | 已有正文 | edge SQLite 產品與 local SQLite 的責任差異                                            |
+| Replication       | [Litestream / LiteFS replication](litestream-litefs-replication/)              | 已有正文 | continuous backup、read replica、failover boundary                                    |
+| SQL compatibility | [SQL dialect and index limits](sql-dialect-index-limits/)                      | 已有正文 | type affinity、index、constraint、PostgreSQL / MySQL gap                              |
+| Operations        | [Observability / runbook](observability-runbook/)                              | 已有正文 | busy errors、WAL growth、backup evidence、incident route                              |
+| Migration route   | [SQLite to PostgreSQL](migrate-to-postgresql/)                                 | 已有正文 | 多 tenant、權限、HA、audit 出現時的升級路線                                           |
+| Migration route   | [SQLite to D1 / Turso](migrate-to-d1-turso/)                                   | 已有正文 | edge / serverless 化路線                                                              |
+| Migration route   | [PostgreSQL to SQLite simplification](migrate-from-postgresql-simplification/) | 已有正文 | single-user / embedded 工具的反向簡化路線                                             |
 
 章節群的讀法是先讀 file lifecycle，再按壓力選 deep article。若問題是 write contention，讀 WAL locking；若問題是測試，讀 test fixture；若問題是 edge / serverless，讀 D1 / Turso comparison；若問題是服務長大，讀 SQLite to PostgreSQL migration。
 
@@ -223,23 +223,23 @@ SQLite 章節群的完成標準是讀者能回答這些問題：SQLite 何時是
 
 撰寫順序要從正式狀態的最低操作責任開始，再逐步擴到應用形狀、edge 變體與 migration。
 
-| 順序 | 文件                                                                                                               | 狀態     | 為什麼排在這裡                                                       |
-| ---- | ------------------------------------------------------------------------------------------------------------------ | -------- | -------------------------------------------------------------------- |
-| 1    | [File lifecycle / backup boundary](/backend/01-database/vendors/sqlite/file-lifecycle-backup-boundary/)            | 已有正文 | 先回答 SQLite 如何成為可恢復的正式狀態                               |
-| 2    | [WAL concurrency / locking](/backend/01-database/vendors/sqlite/wal-concurrency-locking/)                          | 已有正文 | writer boundary 是 SQLite production 判斷的核心                      |
-| 3    | [PRAGMA tuning / performance](/backend/01-database/vendors/sqlite/pragma-tuning-performance/)                      | 已有正文 | 把 journal、sync、cache、mmap 轉成可驗證的設定                       |
-| 4    | [Schema migration / versioning](/backend/01-database/vendors/sqlite/schema-migration-versioning/)                  | 已有正文 | 單檔案 DB 仍需要版本、rollback 與 app release 配合                   |
-| 5    | [Test fixture best practice](/backend/01-database/vendors/sqlite/test-fixture-best-practice/)                      | 已有正文 | SQLite 最常被語言教材引用，需要明確 production gap                   |
-| 6    | [Mobile / desktop embedded store](/backend/01-database/vendors/sqlite/mobile-desktop-embedded-store/)              | 已有正文 | 說明 device local state、backup、sync 與 privacy 責任                |
-| 7    | [Local-first sync boundary](/backend/01-database/vendors/sqlite/local-first-sync-boundary/)                        | 已有正文 | 把 single-device SQLite 與 multi-device sync 分開                    |
-| 8    | [D1 / Turso / libSQL comparison](/backend/01-database/vendors/sqlite/d1-turso-libsql-comparison/)                  | 已有正文 | edge SQLite 變體需要獨立比較，和本地 SQLite 分開                     |
-| 9    | [Litestream / LiteFS replication](/backend/01-database/vendors/sqlite/litestream-litefs-replication/)              | 已有正文 | backup / read replica / failover 的語意要跟 multi-write 分開         |
-| 10   | [SQL dialect and index limits](/backend/01-database/vendors/sqlite/sql-dialect-index-limits/)                      | 已有正文 | 對照 PostgreSQL / MySQL 測試與 migration gap                         |
-| 11   | [Observability / runbook](/backend/01-database/vendors/sqlite/observability-runbook/)                              | 已有正文 | 把 SQLite 的低操作成本補成可交接 evidence                            |
-| 12   | [Hands-on 操作路線](/backend/01-database/vendors/sqlite/hands-on/)                                                 | 已有正文 | 把 local file、backup、WAL busy、migration fixture、換機搬遷變成演練 |
-| 13   | [SQLite to PostgreSQL migration](/backend/01-database/vendors/sqlite/migrate-to-postgresql/)                       | 已有正文 | 多 tenant、權限、HA、schema governance 出現時的主要升級路徑          |
-| 14   | [SQLite to D1 / Turso route](/backend/01-database/vendors/sqlite/migrate-to-d1-turso/)                             | 已有正文 | edge / serverless 化時的 migration route                             |
-| 15   | [PostgreSQL to SQLite simplification](/backend/01-database/vendors/sqlite/migrate-from-postgresql-simplification/) | 已有正文 | 小型工具、single-user app 或 embedded 需求的反向路徑                 |
+| 順序 | 文件                                                                                                               | 狀態     | 為什麼排在這裡                                                                           |
+| ---- | ------------------------------------------------------------------------------------------------------------------ | -------- | ---------------------------------------------------------------------------------------- |
+| 1    | [File lifecycle / backup boundary](/backend/01-database/vendors/sqlite/file-lifecycle-backup-boundary/)            | 已有正文 | 先回答 SQLite 如何成為可恢復的正式狀態                                                   |
+| 2    | [WAL concurrency / locking](/backend/01-database/vendors/sqlite/wal-concurrency-locking/)                          | 已有正文 | writer boundary 是 SQLite production 判斷的核心                                          |
+| 3    | [PRAGMA tuning / performance](/backend/01-database/vendors/sqlite/pragma-tuning-performance/)                      | 已有正文 | 把 journal、sync、cache、mmap 轉成可驗證的設定                                           |
+| 4    | [Schema migration / versioning](/backend/01-database/vendors/sqlite/schema-migration-versioning/)                  | 已有正文 | 單檔案 DB 仍需要版本、rollback 與 app release 配合                                       |
+| 5    | [Test fixture best practice](/backend/01-database/vendors/sqlite/test-fixture-best-practice/)                      | 已有正文 | SQLite 最常被語言教材引用，需要明確 production gap                                       |
+| 6    | [Mobile / desktop embedded store](/backend/01-database/vendors/sqlite/mobile-desktop-embedded-store/)              | 已有正文 | 說明 device local state、backup、sync 與 privacy 責任                                    |
+| 7    | [Local-first sync boundary](/backend/01-database/vendors/sqlite/local-first-sync-boundary/)                        | 已有正文 | 把 single-device SQLite 與 multi-device sync 分開                                        |
+| 8    | [D1 / Turso / libSQL comparison](/backend/01-database/vendors/sqlite/d1-turso-libsql-comparison/)                  | 已有正文 | edge SQLite 變體需要獨立比較，和本地 SQLite 分開                                         |
+| 9    | [Litestream / LiteFS replication](/backend/01-database/vendors/sqlite/litestream-litefs-replication/)              | 已有正文 | backup / read replica / failover 的語意要跟 multi-write 分開                             |
+| 10   | [SQL dialect and index limits](/backend/01-database/vendors/sqlite/sql-dialect-index-limits/)                      | 已有正文 | 對照 PostgreSQL / MySQL 測試與 migration gap                                             |
+| 11   | [Observability / runbook](/backend/01-database/vendors/sqlite/observability-runbook/)                              | 已有正文 | 把 SQLite 的低操作成本補成可交接 evidence                                                |
+| 12   | [Hands-on 操作路線](/backend/01-database/vendors/sqlite/hands-on/)                                                 | 已有正文 | 把 local file、backup、排程備份與還原檢查、WAL busy、migration fixture、換機搬遷變成演練 |
+| 13   | [SQLite to PostgreSQL migration](/backend/01-database/vendors/sqlite/migrate-to-postgresql/)                       | 已有正文 | 多 tenant、權限、HA、schema governance 出現時的主要升級路徑                              |
+| 14   | [SQLite to D1 / Turso route](/backend/01-database/vendors/sqlite/migrate-to-d1-turso/)                             | 已有正文 | edge / serverless 化時的 migration route                                                 |
+| 15   | [PostgreSQL to SQLite simplification](/backend/01-database/vendors/sqlite/migrate-from-postgresql-simplification/) | 已有正文 | 小型工具、single-user app 或 embedded 需求的反向路徑                                     |
 
 這個順序讓 SQLite 先完成自己的核心語言，再處理相鄰產品。D1、Turso、LiteFS、Litestream 都帶有 SQLite 相容性，但教學上要先問它們承擔的是 backup、replication、edge locality、read replica 還是 distributed write。
 
@@ -342,6 +342,6 @@ SQLite 不在 09 case 庫的「規模化 vendor」類別、但作為 *embedded �
 - 完整 T1 對照：[01-database vendors index](/backend/01-database/vendors/)
 - 平行：[PostgreSQL vendor](/backend/01-database/vendors/postgresql/) / [MySQL vendor](/backend/01-database/vendors/mysql/)（production server-based RDBMS）
 - 上游：[1.4 Repository Adapter](/backend/01-database/repository-adapter/)（test fixture 模式）
-- 操作：[SQLite Hands-on](/backend/01-database/vendors/sqlite/hands-on/)（local file、backup restore、WAL busy reproduction、migration fixture、D1 / Turso preview、以 Litestream 換機搬遷）
+- 操作：[SQLite Hands-on](/backend/01-database/vendors/sqlite/hands-on/)（local file、backup restore、每日備份與每週還原檢查的排程腳本、WAL busy reproduction、migration fixture、D1 / Turso preview、以 Litestream 換機搬遷）
 - 深入：[SQLite file lifecycle 與 backup boundary](/backend/01-database/vendors/sqlite/file-lifecycle-backup-boundary/)（WAL、backup、restore、file ownership）
 - 官方：[SQLite Documentation](https://sqlite.org/docs.html)、[Litestream](https://litestream.io/)、[Turso](https://turso.tech/)、[Cloudflare D1](https://developers.cloudflare.com/d1/)
