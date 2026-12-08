@@ -10,7 +10,9 @@
 
 **什麼時候跑**：下列情形跑 `multi-round-review` skill 的完整流程：新寫的 work-log 與 `hands-on/` 實作文章，以及既有 `hands-on/` 文章新增或改寫一整節以上（含搬進 `hands-on/` 時的改寫）；教學模組的新章節，以及既有章節裡一整節以上的措辭級改寫；規則類文件的規則級改動（不論改了幾句）。級別的定義在 `AGENTS.md`〈改動的級別〉。其餘的改動不跑；判成不跑時，commit message 寫出這次改動的級別，以及它是哪一種文件的改動。skill 自己寫的「單篇短文不適用」對本 repo 的 work-log 不成立：work-log 與實作文章是單篇，而它們的讀者一樣從搜尋直達、一樣會照著做。
 
-**至少三輪**，Round 3 跑完之前不問「要不要繼續」（大綱稽核或設計稽核到了停點時例外，見 `AGENTS.md`〈要先問使用者的情形〉）：Round 1 與 Round 2 的預設 frame 以已經寫好的內容為對象，Round 3 的 frame 以還沒寫的內容為對象（漏掉的選項、反向引用、搜尋落點、知識卡缺口）。前兩輪偶爾也會撞到後一類，但它不是那兩輪的 frame 要找的對象，沒有任何一輪保證涵蓋它。Round 3 跑完之後，由主 session 判斷要不要再跑。依據：[多輪審查至少三輪是硬底線](/report/multi-round-review-minimum-three-rounds/)。
+**至少三輪**（規則類文件改照下一段），Round 3 跑完之前不問「要不要繼續」（大綱稽核或設計稽核到了停點時例外，見 `AGENTS.md`〈要先問使用者的情形〉）：Round 1 與 Round 2 的預設 frame 以已經寫好的內容為對象，Round 3 的 frame 以還沒寫的內容為對象（漏掉的選項、反向引用、搜尋落點、知識卡缺口）。前兩輪偶爾也會撞到後一類，但它不是那兩輪的 frame 要找的對象，沒有任何一輪保證涵蓋它。Round 3 跑完之後，由主 session 判斷要不要再跑。依據：[多輪審查至少三輪是硬底線](/report/multi-round-review-minimum-three-rounds/)。
+
+**規則類文件只把實際發生過的情境列為必修**：審查對象是規則類文件（定義在 `AGENTS.md`〈改動的級別〉）時，主 session 在派 reviewer 的 prompt 寫明：finding 要列為必修，附 `AGENTS.md`〈設想的情境不擴大範圍〉列的實際發生過的紀錄之一；只拿設想的情境指出的 finding 列在報告的候選欄，主 session 照那一節寫進 commit message 的停放段，不修。拿設想的個案走規則的 frame（3-B Steelman、3-F 誤用梯度、3-H 個案實跑）不跑，使用者在對齊範圍時授權了才跑；分 session 寫時，授權寫在草稿 commit 的方向段。一輪沒有必修時，審查結束，不受至少三輪限制。理由：規則還沒被執行過時，reviewer 指出的情境都是設想的；照它們修，就是逐輪把設想寫進規則，下一輪的 reviewer 又從新寫的條件設想出新的情境。依據：[規則檔的修法逐輪製造新歧義：程序寫成有測試的工具，共用的概念只定義一次](/report/rule-patches-breed-new-ambiguity/)、[改規則之前先把使用者的糾正逐則歸因：依讀起來模糊挑出來改的規則，多半不是出過事的那幾條](/report/attribute-recorded-corrections-before-rewriting-rules/)。
 
 **紀錄**：commit message 寫出跑了幾輪、每輪的 frame、每輪的 finding 數與處置（見 `writing-process.md`〈掃描與探針的紀錄寫進 repo〉）。
 
@@ -25,7 +27,7 @@
 - **prompt 寫死受審版本**：受審版本是這一輪 reviewer 該讀的那一份。它已經提交時，prompt 寫死它的 commit hash，要求以 `git show <hash>:<檔名>` 讀到的版本為準；還沒提交時，把檔案複製到暫存目錄，prompt 給那個路徑。不用 `HEAD`：審查期間別的 session 提交時 HEAD 會移動，各份讀到的版本就不同。不為了取得 hash 而提交。照 `multi-session.md` 分給不同 session 寫的單位，受審的是文章或 skill 也照這一款寫死受審版本，第一輪取哪一個 hash 與理由寫在 `multi-session.md`〈審查 session〉的「挑單位與版本」。
 - **探針回報讀錯的位置可以採信；回報讀懂的位置不能當成通過**，因為它可能是用系統提示補完的。reviewer 判定「讀得懂」時同樣適用。
 - **審 AGENTS.md、CLAUDE.md，以及入口已經寫了規則或摘要的分冊段落時翻譯探針不跑**：它的設計條件是譯者只拿得到文字，這些內容在系統提示裡，結構上做不到。審其他分冊段落時可以跑，prompt 只給受審片段，並寫明不讀其他規則檔。
-- **修完拿任務重走一次，再派下一輪**：每一輪照 finding 修完之後、提交之前，主 session 把探針用的任務與這一輪 finding 的案例逐一走過修改後的規則，寫出每一步經過哪幾條規則、各自給什麼處置；同一步出現兩種處置時，提交之前先修；某一步沒有任何規則管時，照使用者在 `multi-round-review` 的 `references/integrating-findings.md`〈整合 finding 跟 fix 工作流〉「跟用戶確認修法範圍」那一步對缺口那一類做的決定處理。已知還沒寫的邊角：沒有那一步的決定時照什麼處理。遇到時照實寫進 commit message。修法以句子為單位驗收，看不到兩條規則套在同一個案例上的結果，而探針拿任務走，正好看得到。做法在 `multi-round-review` 的 `references/integrating-findings.md`〈修完拿任務重走一次，再派下一輪〉。走過的案例與結果寫進 commit message。依據：[規則的修法逐句驗證會通過、套到案例上才互撞：改完才查得到的事實管不了動手之前的步驟，修完要拿任務重走](/report/rule-fixes-pass-per-sentence-and-collide-per-case/)。
+- **修完拿任務重走一次，再派下一輪**：照 finding 修完之後、派下一輪探針或 reviewer 之前，主 session 把探針用的任務與這一輪 finding 的案例逐一走過修改後的規則，寫出每一步經過哪幾條規則、各自給什麼處置；同一步出現兩種處置時，派發之前先修；某一步沒有任何規則管時，不補處理，照 `AGENTS.md`〈設想的情境不擴大範圍〉寫進 commit message 的停放段。修法以句子為單位驗收，看不到兩條規則套在同一個案例上的結果，而探針拿任務走，正好看得到。做法在 `multi-round-review` 的 `references/integrating-findings.md`〈修完拿任務重走一次，再派下一輪〉。走過的案例與結果寫進 commit message。依據：[規則的修法逐句驗證會通過、套到案例上才互撞：改完才查得到的事實管不了動手之前的步驟，修完要拿任務重走](/report/rule-fixes-pass-per-sentence-and-collide-per-case/)。
 
 ### 理解探針
 
