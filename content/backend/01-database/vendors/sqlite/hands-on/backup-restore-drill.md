@@ -33,7 +33,7 @@ sqlite3 backup/app-backup.db "PRAGMA integrity_check;"
 
 預期 `integrity_check` 輸出 `ok`。這是最小 backup evidence。
 
-`VACUUM INTO` 也可以產出 compact copy，適合想順便整理檔案大小的情境。兩種副本的日誌模式（journal mode）不同：來源是 WAL 模式時，`.backup` 的副本保留 WAL 模式，`VACUUM INTO` 的副本是 `delete` 模式（2026-12-08 以 Debian 12 的 sqlite3 3.40.1 實測，見 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/) 的〈每週的還原檢查：從 NAS 取回最新的一份，以應用程式的使用者查詢與寫入〉）。`VACUUM INTO` 的副本放回正式目錄之後，在有連線執行 `PRAGMA journal_mode = WAL` 之前都以 `delete` 模式寫入。
+`VACUUM INTO` 也可以產出 compact copy，適合想順便整理檔案大小的情境。兩種副本的日誌模式（journal mode）不同：來源是 WAL 模式時，`.backup` 的副本保留 WAL 模式，`VACUUM INTO` 的副本是 `delete` 模式（2026-12-08 以 Debian 12 的 sqlite3 3.40.1 實測，見 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/) 的〈每週的還原檢查：從 NAS 取回最新的一份，以應用程式的使用者查詢與寫入〉）。`VACUUM INTO` 的副本放回正式目錄之後，在有連線執行 `PRAGMA journal_mode = WAL` 之前都以 `delete` 模式寫入（SQLite 的 [Write-Ahead Logging](https://www.sqlite.org/wal.html) 文件：WAL 模式記在資料庫檔裡、持續有效；從文件推論，沒有實跑）。
 
 ```bash
 sqlite3 app.db "VACUUM INTO 'backup/app-vacuum-copy.db';"
