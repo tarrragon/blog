@@ -214,7 +214,7 @@ SELECT 姓名 FROM 顧客 WHERE 顧客編號 NOT IN (SELECT 顧客編號 FROM �
 
 `NOT NULL` 與外鍵各自提供不同的保證。**`NOT NULL`** 保證欄位一定有值，消除內連接因空值掉列的風險，並在與外層比對欄位兩側皆宣告非空時消除 `NOT IN` 遇空值失真的風險（單靠子查詢欄位非空仍無法擋住外層欄位為 `NULL` 時與 `NOT EXISTS` 的分岔）；**外鍵**保證「有值的欄位必定指向父表存在的列」。唯有兩條約束同時存在，才能確定子表每一列都有對應父列，進而保證 `JOIN` 與 `LEFT JOIN` 回傳相同列集合——若只有外鍵而無 `NOT NULL`，顧客編號留空的訂單仍可寫入，導致內連接與外連接結果分歧。`UNIQUE`、`CHECK`、`PRIMARY KEY`（`NOT NULL` 加 `UNIQUE` 並作為列識別鍵）皆遵循同一原則：豁免查詢防禦判斷的依據必須是已生效的約束，而非單次資料觀察（各種約束的保證與歸屬 [DDL 與 DML（定義結構與動資料）](/backend/01-database/sql/knowledge-cards/ddl-dml/) 的原因見 [Constraint（約束）](/backend/01-database/sql/knowledge-cards/constraint/)）。
 
-這項讀取保證的代價由寫入端承擔：每次插入或更新子表都須至父表查核目標值是否存在，實際成本應透過執行計畫與量測評估（見 [SQL.17 查詢的代價：資料分布、索引與寫法各自的影響](/backend/01-database/sql/cost-lives-in-the-plan/)）。是否加設外鍵屬於資料建模的取捨：核心交易資料多由資料庫強制完整性以換取可靠查詢，跨系統整合資料則常改由應用層驗證以避免上游結構先變動導致寫入中斷，寫入成本與外鍵執法的實測對照見 [1.16 Schema 設計決定的查詢代價：可空性、排序鍵唯一性、表寬、一對多的切法、比較規則、外鍵執法，以及從另一張表取值時的複製與引用](/backend/01-database/design-decisions-price-every-query/) 的〈外鍵的宣告與執法〉一節。
+這項讀取保證的代價由寫入端承擔：每次插入或更新子表都須至父表查核目標值是否存在，實際成本應透過執行計畫與量測評估（見 [SQL.17 查詢的代價：資料分布、索引與寫法各自的影響](/backend/01-database/sql/cost-lives-in-the-plan/)）。父表那一端也有代價：刪除或修改父列時，資料庫要到子表找出還參照著它的列，PostgreSQL 不替子表的參照欄位自動建索引，沒有索引時，每刪一列父表就要掃描整張子表找出那些列，刪除的時間隨子表長大而增加；在 1 萬名顧客與 100 萬筆訂單上量到的差距，以及在既有資料庫找出這類外鍵的系統目錄查詢，在 [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/) 的〈索引〉。是否加設外鍵屬於資料建模的取捨：核心交易資料多由資料庫強制完整性以換取可靠查詢，跨系統整合資料則常改由應用層驗證以避免上游結構先變動導致寫入中斷，寫入成本與外鍵執法的實測對照見 [1.16 Schema 設計決定的查詢代價：可空性、排序鍵唯一性、表寬、一對多的切法、比較規則、外鍵執法，以及從另一張表取值時的複製與引用](/backend/01-database/design-decisions-price-every-query/) 的〈外鍵的宣告與執法〉一節。
 
 ## 父列被刪除時子列的去向：ON DELETE 的選項
 

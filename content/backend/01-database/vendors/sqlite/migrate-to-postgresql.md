@@ -38,7 +38,7 @@ Diff audit 的核心責任是把 SQLite 語意轉成 PostgreSQL 語意。SQLite 
 | Index       | partial / expression / covering index | equivalent index + explain               |
 | Transaction | single writer、savepoint              | isolation level、deadlock retry          |
 
-Type mapping 要先保護 domain invariant。金額欄位用 integer cents 或 numeric、時間欄位用 timestamptz 或明確 UTC text、boolean 用 boolean；每個轉換都要有 invalid sample 與 round-trip test。
+Type mapping 要先保護 domain invariant。金額欄位用 integer cents 或 numeric、時間欄位用 timestamptz 或明確 UTC text、boolean 用 boolean；每個轉換都要有 invalid sample 與 round-trip test。SQLite 的 `REAL` 直接對到 PostgreSQL 的 `double precision`、`TEXT` 日期對到不帶時區的 `timestamp` 時，轉換本身會成功，錯誤要等金額累加或連線時區不同才出現；這幾種型別各自的出錯條件，以及搬完之後在 PostgreSQL 上找出這類欄位的系統目錄查詢，在 [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/)。
 
 Index mapping 要用 production query 重跑 explain。SQLite 的 `EXPLAIN QUERY PLAN` 只能說明 SQLite planner；PostgreSQL 需要自己的 `EXPLAIN (ANALYZE, BUFFERS)`，並使用接近真實分布的資料量。
 

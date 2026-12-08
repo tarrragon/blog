@@ -108,7 +108,7 @@ Audit 主要產出三類清單：
 | `FULLTEXT INDEX`             | `tsvector` + GIN index                                    |
 | Geographic types             | PostGIS extension（必須先裝）                             |
 
-Schema 對位表存版控、application code refactor 時對照。
+Schema 對位表存版控、application code refactor 時對照。`DATETIME` 對到 `TIMESTAMP WITHOUT TIME ZONE` 保留的是 MySQL 原本不帶時區的語意；之後改成 `timestamptz` 時，`ALTER COLUMN … TYPE` 依執行它的那條連線的 `TimeZone` 換算既有的每一個值，執行期間持有擋住整張表讀寫的 `ACCESS EXCLUSIVE` 鎖，連線時區不是 UTC 或語句寫了 `USING` 時，還要重寫整張表。連線時區設錯時換算出的時刻整批錯掉，這一點與找出這類欄位的系統目錄查詢在 [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/) 的〈時間欄位的型別〉。
 
 ## Phase 2：Translation pipeline（工具轉換、自家 SQL refactor、tricky case 手動改寫）
 

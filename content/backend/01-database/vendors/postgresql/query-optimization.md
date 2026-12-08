@@ -144,6 +144,8 @@ EXPLAIN ANALYZE UPDATE orders SET status = 'x' WHERE ...;
 ROLLBACK;
 ```
 
+對 `DELETE` 或 `UPDATE` 跑 `EXPLAIN ANALYZE` 時，輸出在計畫樹之後另印 `Trigger for constraint <外鍵名>: time=… calls=…` 這類行，那是 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 檢查花的時間，不算在任何計畫節點裡。刪除父表的列很慢、而計畫節點的 actual time 都很短時，時間花在這一行：子表的參照欄位沒有索引，每刪一列父表就整張掃一次子表。量到的差距與找出這類外鍵的系統目錄查詢在 [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/) 的〈索引〉。
+
 ### auto_explain：Production query 自動 capture
 
 `auto_explain` extension 自動 log slow query 的 plan：

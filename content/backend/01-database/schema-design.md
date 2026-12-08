@@ -129,6 +129,7 @@ index 設計要從查詢路徑反推、不是從欄位列表前推。每個高�
 3. 大表變更前先評估索引建立成本與回退方案、避免在高峰時段同步放大風險
 4. 定期 review 未用 index（PostgreSQL `pg_stat_user_indexes`、MySQL `sys.schema_unused_indexes`）— 寫入吞吐被舊 index 拖垮
 5. partial index 對 `boolean` / `status` column 特別有用 — 只 index 「pending」「failed」等小集合
+6. 外鍵的參照欄位要從刪除父列的路徑反推：PostgreSQL 不替參照欄位自動建索引，MySQL 的 InnoDB 會自動建；在 PostgreSQL 上，父列會被刪除或改鍵、而子表很大時，沒有索引的刪除每次整張掃描子表。實測與找出這類外鍵的查詢在 [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/) 的〈索引〉
 
 **Index 反模式**：
 
@@ -232,7 +233,7 @@ schema 從 day 1 就要為演進設計、不能假設「以後不會改」。
 - **Column**：`snake_case`、明確語意（`created_at` 不是 `ts`）
 - **Foreign key**：`{referenced_table}_id`（`user_id` 指 `users.id`）
 - **Boolean**：`is_*` / `has_*` / `can_*`（`is_active`, `has_subscription`）
-- **Timestamp**：`*_at` for events（`created_at`, `paid_at`）、`*_on` for dates（`born_on`）
+- **Timestamp**：`*_at` for events（`created_at`, `paid_at`）、`*_on` for dates（`born_on`）。名稱不決定型別：PostgreSQL 的 `*_at` 用 `timestamp` 時，存的是不帶時區的值，連線時區不同的寫入者會存出對不上的時刻；`timestamp` 與 `timestamptz` 各自在什麼條件下出錯在 [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/) 的〈時間欄位的型別〉
 - **Index**：`idx_{table}_{cols}`（`idx_orders_user_id_created_at`）
 - **Unique constraint**：`uq_{table}_{cols}`
 - **Foreign key constraint**：`fk_{table}_{ref}`

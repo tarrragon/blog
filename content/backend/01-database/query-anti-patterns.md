@@ -81,6 +81,8 @@ EXPLAIN SELECT id, status FROM orders WHERE customer_id = 42 ORDER BY created_at
 
 PostgreSQL 的 `EXPLAIN` 用 `Seq Scan on orders` 表示整張表掃描。它每個節點上的 `rows` 是預計**輸出**的列數（同一個查詢在 PostgreSQL 16 顯示 `Seq Scan on orders ... rows=20`），不是要讀的列數，所以「`rows` 接近表大小」這個讀法只適用於 MySQL。
 
+缺索引也會出現在 `SELECT` 的計畫看不到的位置：[Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 的參照欄位上，PostgreSQL 不自動建索引，刪除父表的一列時，資料庫要整張掃描子表找出參照它的列。這段時間不屬於任何計畫節點，`EXPLAIN ANALYZE` 一條 `DELETE` 時，它印在輸出結尾的 `Trigger for constraint <外鍵名>` 那一行；徵兆跟上面相同，開發資料量小時看不出來，子表長大之後刪除變慢。量到的差距與在既有資料庫找出這類外鍵的系統目錄查詢，在 [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/) 的〈索引〉。
+
 修正方向不是「對每個 WHERE 條件都建索引」，這會讓寫入變慢、索引變大。要建索引的判讀條件：
 
 - 該 query 是熱路徑（頻率高、影響 user）

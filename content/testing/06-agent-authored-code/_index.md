@@ -53,4 +53,5 @@ tags: ["testing", "ai-generated-code", "test-oracle", "mutation-testing", "accep
 - → [LLM 4.5 人機協作拓樸](/llm/04-applications/human-ai-collaboration/)：那一章決定「人在什麼時機介入、怎麼介入」，本模組的「人審的位置要跟著移動」是同一個決策在驗證側的落點——自動判斷標準的能力決定介入頻率，而判斷標準能力正是本模組四章處理的對象
 - → [Backend 模組六 可靠性驗證](/backend/06-reliability/)：Release gate 與 fuzz campaign 是伺服器側的閘門設計，本模組的「品質閘門要成對設計」給的是挑選閘門的判斷標準，兩者互補不重疊
 - → [TDD 的兩種做法](/record/behavior-first-tdd-methodology/)：測試邊界該畫在模組還是類別，由邊界畫錯時看得出來的幾個症狀診斷。agent 產出的程式碼該用哪一種風格要求它、以及為什麼 agent 情境下 Sociable 的理由更強，在那篇的「這套判斷標準預設行為已經是對的」一節；本模組承接它留下的下一個問題——行為由誰決定
+- → [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/)：agent 產出的 schema、migration 與報表查詢裡，測試資料上跑出正確結果、要等金額累加、時區不同、資料量長大或權限被用到才出錯的寫法，以及在既有資料庫一次找出同類寫法的系統目錄查詢
 - → [#277 通過關卡不等於通過的是同一個程式](/report/passing-a-gate-does-not-pin-the-program/) 與 [#278 工具自動檢查的品質約束買到被量測的那個數字](/report/mechanical-constraints-buy-the-measured-number/)：本模組兩條主線抽出的可重用原則

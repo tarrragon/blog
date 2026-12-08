@@ -43,6 +43,8 @@ date(下單日) = '2024-03-01'    SCAN 訂單
     SEARCH 訂單 USING INDEX ix_日 (下單日>? AND 下單日<?)
 ```
 
+欄位是 PostgreSQL 的 `timestamptz` 時，`'2024-03-01'` 這種不帶時差的邊界依連線的 `TimeZone` 換算成時刻，同一條範圍條件在時區不同的連線上切出不同的一天；邊界寫出時差（`'2024-03-01 00:00+08'`），切出的那一天才不隨連線改變。實跑與報表的一天從幾點起算，在 [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/) 的〈時間欄位的型別〉。
+
 將運算搬到不含索引欄位的一側同樣有效：`下單日 = date('2024-03-15','-14 day')` 右側先求出常數值，左側欄位維持獨立，計畫即改走索引查找。
 
 若條件本身難以改寫，可讓索引配合條件，改對運算式本身建索引。建立 `CREATE INDEX ix_月 ON 訂單(substr(下單日,1,7))` 後，原本全表掃描的 `substr(下單日,1,7) = '2024-03'` 會變成 `SEARCH 訂單 USING INDEX ix_月 (<expr>=?)`。運算式索引的維護成本同樣由寫入端承擔，而且每次寫入還必須多計算一次該運算式。

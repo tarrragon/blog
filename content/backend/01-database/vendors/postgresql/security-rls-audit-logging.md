@@ -22,7 +22,7 @@ Role and grant baseline 的核心責任是把人、服務、migration 與分析�
 | Replication / CDC | logical replication、slot access | 權限與 WAL retention 風險         |
 | Admin             | emergency operation              | 日常使用 admin role               |
 
-Grant review 要以 schema ownership 開始。Tables、sequences、functions、views、extensions 都有權限面；只管 table grant 會漏掉 sequence update、function execution 與 extension 使用。
+Grant review 要以 schema ownership 開始。Tables、sequences、functions、views、extensions 都有權限面；只管 table grant 會漏掉 sequence update、function execution 與 extension 使用。Ownership 本身也不在 grant 的紀錄裡：表、schema 與資料庫的擁有者固有改表與刪表的權利，表的擁有者也預設略過那張表的 RLS policy（見 [Object Owner（資料庫物件的擁有者）](/backend/01-database/sql/knowledge-cards/object-owner/) 卡），application role 若是這些物件的擁有者，`role_table_grants` 只列出它的讀寫權限也一樣。找出 application role 擁有哪些物件的系統目錄查詢在 [PostgreSQL 的 schema 與 SQL 交給 AI 寫時要自己讀懂的部分：金額的型別、時區、索引與權限](/backend/01-database/vendors/postgresql/verify-ai-written-schema-and-sql/) 的〈權限〉。
 
 ## Row Level Security
 
