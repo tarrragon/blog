@@ -67,3 +67,4 @@ slug: "rule-patches-breed-new-ambiguity"
 - [要求執行者做判定的規則，要一併規定判定留下什麼痕跡](/report/judgment-rules-must-specify-their-trace/)：改動級別裡工具判不了的那一段（措辭級與規則級的分界）照那張卡的方式留下痕跡。
 - [拆分產生的缺陷落在檔與檔的交界，每一份單獨讀都是對的](/report/split-defects-land-between-the-files/)：規則檔拆成入口與分冊之後，入口對分冊的轉述是交界上的副本，本卡的「摘要與轉述也是副本」是那一類缺陷在規則檔上的形態。
 - [規範文字的效力由它在讀者程序裡的位置決定，逐字讀過也不保證綁定](/report/rule-binds-only-where-it-sits-in-the-readers-procedure/)：那張卡說規則要放在讀者程序裡會經過的位置；程序寫成工具是同一個方向的極端：讀者不必讀到那段文字，只要跑那支工具，規則就在執行的路徑上。
+- [規則類文件的審查只把實際發生過的情境列為必修：設想的情境停放進 commit message，不寫進規則](/report/rule-review-fixes-only-recorded-scenarios/)：補本卡成因的另一面。本卡追的是規則的結構；那張卡追的是 finding 的來源：規則還沒被執行過時，修進去的若是 reviewer 設想的情境，結構修好之後下一輪的 finding 仍然指向新寫的句子。

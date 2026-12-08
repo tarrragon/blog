@@ -105,3 +105,4 @@ slug: "attribute-recorded-corrections-before-rewriting-rules"
 - [門檻要在派發之前寫死，否則「不處置」會被事後合理化](/report/thresholds-registered-before-dispatch/)：這張卡的事先登記用同一個理由，對象從探針的處置線換成整批工作是否繼續。
 - [規則的審查走到設計稽核的停點時，先反省寫法、再反省對規則的理解、最後才簡化：理解要對照使用者的原話與既有規則的住址，必修集中在分類的邊界可能是理解偏掉的訊號](/report/rule-nonconvergence-reflect-form-then-understanding/)：那張卡在一批改寫卡住時反省；這張卡排在這一批開始之前，先確認這批改寫對準的是實際發生過的失敗。
 - [給操作建議之前先查專案記錄過的結論：建議清 Gradle 快取騰出磁碟空間，前一天的規格已經寫明清它只會讓下一次建置整個建回來](/report/advice-must-check-recorded-findings/)：這張卡管改規則之前先讀記錄過的糾正；那張卡把同一件事延伸到向使用者提操作建議之前：專案記錄過的量測結論，同樣要在推論之前先讀。
+- [規則類文件的審查只把實際發生過的情境列為必修：設想的情境停放進 commit message，不寫進規則](/report/rule-review-fixes-only-recorded-scenarios/)：這張卡在動手改規則之前挑出出過事的規則；那張卡把同一個判斷標準用在審查的 finding 上：附了實際發生紀錄的 finding 才修進規則，其餘停放。

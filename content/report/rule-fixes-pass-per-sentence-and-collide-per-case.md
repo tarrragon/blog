@@ -59,3 +59,4 @@ slug: "rule-fixes-pass-per-sentence-and-collide-per-case"
 - [finding 清單列的是抽樣位置，照著逐處修會留下同一類在沒被點名的地方](/report/fix-the-class-not-the-cited-instances/)：那張卡說修完要掃同一類，掃的是字串；本卡的衝突沒有字串可掃，要拿任務重走。
 - [規範文字的效力由它在讀者程序裡的位置決定，逐字讀過也不保證綁定](/report/rule-binds-only-where-it-sits-in-the-readers-procedure/)：規則在讀者程序裡的位置包括時點；事前的步驟綁在事後才有的事實上，就是位置放錯的一種。
 - [要求執行者做判定的規則，要一併規定判定留下什麼痕跡](/report/judgment-rules-must-specify-their-trace/)：「改了意思」的判定方法寫成「拿案例走」，痕跡是那個結果變了的案例。
+- [規則類文件的審查只把實際發生過的情境列為必修：設想的情境停放進 commit message，不寫進規則](/report/rule-review-fixes-only-recorded-scenarios/)：限定本卡重走找到缺口時的處置。兩條規則在同一步互撞是引得出原文的衝突，照本卡在派發之前修；某一步沒有規則管時，那是沿著案例設想出來的缺口，照那張卡停放，不補處理。
