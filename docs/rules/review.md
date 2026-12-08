@@ -25,7 +25,7 @@
 - **prompt 寫死受審版本**：受審版本是這一輪 reviewer 該讀的那一份。它已經提交時，prompt 寫死它的 commit hash，要求以 `git show <hash>:<檔名>` 讀到的版本為準；還沒提交時，把檔案複製到暫存目錄，prompt 給那個路徑。不用 `HEAD`：審查期間別的 session 提交時 HEAD 會移動，各份讀到的版本就不同。不為了取得 hash 而提交。照 `multi-session.md` 分給不同 session 寫的單位，受審的是文章或 skill 也照這一款寫死受審版本，第一輪取哪一個 hash 與理由寫在 `multi-session.md`〈審查 session〉的「挑單位與版本」。
 - **探針回報讀錯的位置可以採信；回報讀懂的位置不能當成通過**，因為它可能是用系統提示補完的。reviewer 判定「讀得懂」時同樣適用。
 - **審 AGENTS.md、CLAUDE.md，以及入口已經寫了規則或摘要的分冊段落時翻譯探針不跑**：它的設計條件是譯者只拿得到文字，這些內容在系統提示裡，結構上做不到。審其他分冊段落時可以跑，prompt 只給受審片段，並寫明不讀其他規則檔。
-- **修完拿任務重走一次，再派下一輪**：照 finding 修完之後、派下一輪探針或 reviewer 之前，主 session 把探針用的任務與這一輪 finding 的案例逐一走過修改後的規則，寫出每一步經過哪幾條規則、各自給什麼處置；同一步出現兩種處置時，派發之前先修；某一步沒有任何規則管時，照使用者在 `multi-round-review` 的 `references/integrating-findings.md`〈整合 finding 跟 fix 工作流〉「跟用戶確認修法範圍」那一步對缺口那一類做的決定處理。修法以句子為單位驗收，看不到兩條規則套在同一個案例上的結果，而探針拿任務走，正好看得到。做法在 `multi-round-review` 的 `references/integrating-findings.md`〈修完拿任務重走一次，再派下一輪〉。走過的案例與結果寫進 commit message。依據：[規則的修法逐句驗證會通過、套到案例上才互撞：改完才查得到的事實管不了動手之前的步驟，修完要拿任務重走](/report/rule-fixes-pass-per-sentence-and-collide-per-case/)。
+- **修完拿任務重走一次，再派下一輪**：每一輪照 finding 修完之後、提交之前，主 session 把探針用的任務與這一輪 finding 的案例逐一走過修改後的規則，寫出每一步經過哪幾條規則、各自給什麼處置；同一步出現兩種處置時，提交之前先修；某一步沒有任何規則管時，照使用者在 `multi-round-review` 的 `references/integrating-findings.md`〈整合 finding 跟 fix 工作流〉「跟用戶確認修法範圍」那一步對缺口那一類做的決定處理。已知還沒寫的邊角：沒有那一步的決定時照什麼處理。遇到時照實寫進 commit message。修法以句子為單位驗收，看不到兩條規則套在同一個案例上的結果，而探針拿任務走，正好看得到。做法在 `multi-round-review` 的 `references/integrating-findings.md`〈修完拿任務重走一次，再派下一輪〉。走過的案例與結果寫進 commit message。依據：[規則的修法逐句驗證會通過、套到案例上才互撞：改完才查得到的事實管不了動手之前的步驟，修完要拿任務重走](/report/rule-fixes-pass-per-sentence-and-collide-per-case/)。
 
 ### 理解探針
 
