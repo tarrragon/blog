@@ -1,7 +1,6 @@
 ---
 title: "PostgreSQL 的還原演練與大版本升級預演寫成排程腳本：在還原副本上驗證 base backup、WAL archive 與 pg_upgrade"
 date: 2026-12-08
-draft: true
 description: "PostgreSQL 的還原與大版本升級久久才做一次，要把兩者寫成定期執行的腳本，讓備份是否還原得到指定時間、升級是否在相容性檢查停下，在出事或升級當天之前就看得到結果時回來讀"
 tags: ["backend", "database", "postgresql", "hands-on", "pitr", "backup", "upgrade", "pg_upgrade", "cost"]
 ---
@@ -10,9 +9,10 @@ tags: ["backend", "database", "postgresql", "hands-on", "pitr", "backup", "upgra
 
 - 這兩件工作的成本為什麼適合用腳本降低。
 - 腳本執行之前，正式叢集要先開好並確認生效的 WAL 歸檔、要定期產生的 base backup、演練專用的目錄、環境變數檔與 macOS 的實驗環境。
-- 還原演練腳本 `restore-drill.sh`：在隔離的目錄裡把最新的 base backup 還原到腳本剛在正式資料庫寫下的標記列（marker），用 marker 驗證還原停在正確的時間點；它印出的各種 `FAIL` 原因；每週的 `OK` 保證的範圍，以及出事時的還原要改它的哪幾段。
+- 還原演練腳本 `restore-drill.sh`：在隔離的目錄裡把最新的 base backup 還原到腳本剛在正式資料庫寫下的標記列（marker），用 marker 驗證還原停在正確的時間點；它印出的各種 `FAIL` 原因；輸出的 `duration` 怎麼換算成還原時間的下限；每週的 `OK` 保證的範圍，以及出事時的還原要改它的哪幾段。
 - WAL archive 缺了一段時還原演練印出的結果。
-- 升級預演腳本 `upgrade-rehearsal.sh`：在還原副本（從備份還原出來、只供演練用的一份叢集，不是 streaming replication 的 standby）上跑 `pg_upgrade` 的相容性檢查、實際升級與統計資訊重建，量出升級與重建統計資訊各花的時間；它印出的各種 `FAIL` 原因，以及相容性檢查不通過時的一個例子。
+- 升級預演腳本 `upgrade-rehearsal.sh`：在還原副本（從備份還原出來、只供演練用的一份叢集，不是 streaming replication 的 standby）上跑 `pg_upgrade` 的相容性檢查、實際升級與統計資訊重建，量出升級與重建統計資訊各花的時間；它印出的各種 `FAIL` 原因。
+- 相容性檢查不通過時升級預演印出的結果。
 - 用 cron 每週串接還原演練與升級預演，失敗時寄信，排程停掉時由演練主機以外的心跳服務通知。
 - 還原演練與升級預演降低了哪些成本面向、又帶進了哪些成本。
 
@@ -40,7 +40,7 @@ archive_command = 'test ! -f /srv/pg-wal-archive/%f && cp %p /srv/pg-wal-archive
 | `archive_mode`    | 寫滿的 WAL 檔要不要交給 `archive_command`                       | `off`：寫滿的 WAL 檔用完之後回收或重複使用，不另外保存，服務的是不做 PITR、不讓 WAL 另外佔磁碟的叢集（從機制推論；PostgreSQL 文件的 `archive_mode` 條目沒有說明預設值服務的情境） | `on`：還原到指定時間點要用到 base backup 之後的每一個 WAL 檔                                                                                             |
 | `archive_command` | 每個寫滿的 WAL 檔怎麼送到 archive，`%p` 是來源路徑、`%f` 是檔名 | 空字串，`archive_mode = on` 時寫滿的 WAL 檔一直留在 `pg_wal`、不被回收；文件沒有說明這個預設值服務的情境（查過 PostgreSQL 文件 Write Ahead Log 設定的 `archive_command` 條目）    | `test ! -f` 先確認 archive 裡沒有同名的檔才複製，不覆蓋已經歸檔的 WAL；`/srv/pg-wal-archive` 換成自己的 archive 目錄，這次實跑用的是實驗目錄底下的 `wal` |
 
-`wal_level`、`archive_mode`、`archive_command` 這三項設定寫進正式叢集的設定檔：Debian 系的套件放在 `/etc/postgresql/16/main/`（可以另寫一個檔放進同目錄的 `conf.d/`，主設定檔預設會讀它），從原始碼或 Homebrew 的 `initdb` 建的叢集放在資料目錄的 `postgresql.conf`。Debian 的佈局裡資料目錄沒有 `postgresql.conf` 與 `pg_hba.conf`，`pg_basebackup` 也就不會帶到，還原演練怎麼補寫在還原演練腳本說明的「設定檔放在資料目錄以外時補上的檔」那一項。`archive_mode` 只在 server 啟動時讀，reload 不會讓歸檔開始，所以改完要重啟正式叢集（Debian 系是 `systemctl restart postgresql@16-main`，這一步會中斷連線，排在維護時段；Debian 的路徑與指令沒有實跑）。重啟之後在正式資料庫確認歸檔生效（這次在 macOS 的實驗叢集實跑過）：
+`wal_level`、`archive_mode`、`archive_command` 這三項設定寫進正式叢集的設定檔：Debian 系的套件放在 `/etc/postgresql/16/main/`（可以另寫一個檔放進同目錄的 `conf.d/`，主設定檔預設會讀它），從原始碼或 Homebrew 的 `initdb` 建的叢集放在資料目錄的 `postgresql.conf`。Debian 的佈局裡資料目錄沒有 `postgresql.conf` 與 `pg_hba.conf`，`pg_basebackup` 也就不會帶到，還原演練怎麼補寫在還原演練腳本說明的〈設定檔放在資料目錄以外時補上的檔〉那一項。`archive_mode` 只在 server 啟動時讀，reload 不會讓歸檔開始，所以改完要重啟正式叢集（Debian 系是 `systemctl restart postgresql@16-main`，這一步會中斷連線，排在維護時段；Debian 的路徑與指令沒有實跑）。重啟之後在正式資料庫確認歸檔生效（這次在 macOS 的實驗叢集實跑過）：
 
 ```sql
 SHOW archive_mode;  -- 要是 on
@@ -71,11 +71,11 @@ pg_basebackup -D "$BACKUP_ROOT/base-$(date -u +%Y%m%dT%H%M%SZ)" -Fp -X stream -c
 
 `-c` 控制備份開始時的那次檢查點（`CHECKPOINT`：PostgreSQL 把記憶體裡改過的資料頁寫回資料檔）。`-c` 是預設的 `spread` 時，PostgreSQL 把這次檢查點的寫入分散在一段時間裡，減少對正式叢集 I/O 的衝擊（依 PostgreSQL 文件 WAL Configuration 一章對 `checkpoint_completion_target` 分散寫入的說明），代價是備份要等一段時間才開始複製；`-c fast` 時檢查點全速寫完。夜間排程的備份晚幾分鐘開始複製也沒有人在等，用預設值；這次實跑用 `fast`，免得每次等檢查點。
 
-正式叢集上的備份排程是〈每週排程還原演練與升級預演：失敗的通知與排程停掉的偵測〉那個 crontab 區塊的第一行（`0 1 * * *`），裝在 `postgres` 的 crontab，跟還原演練那一行共用 `MAILTO` 與 log（沒有實跑）。那一行裡，crontab 把 `%` 當成換行，所以 `date` 的格式寫成 `\%`；備份先寫進 `partial-` 開頭的目錄，完成之後才改名成 `base-`，還原演練遇到正在寫的備份時不會選到它；`pg_basebackup` 失敗時 `||` 之後的 `echo` 印出一行，cron 把它寄給 `MAILTO`。
+正式叢集上的備份排程是〈每週排程還原演練與升級預演：失敗的通知與排程停掉的偵測〉那個 crontab 區塊裡 `0 1 * * *` 開頭的那一行，逐段說明也在那裡。那一行讓備份先寫進 `partial-` 開頭的目錄，完成之後才改名成 `base-`，還原演練遇到正在寫的備份時不會選到它。
 
 失敗的備份會留下 `partial-` 開頭的目錄，還原演練不讀它，清理要另外做；舊備份的清理也不在這篇的範圍，`BACKUP_ROOT` 的磁碟用量要另外照保留期限清。備份排程停掉而舊的 `base-*` 還在時，還原演練會拿最新那一份舊備份照樣還原，所以 `restore-drill.sh` 檢查最新備份的修改時間，超過 `BACKUP_MAX_AGE`（預設 26 小時，每天一份加兩小時的寬限）就印 `FAIL ... stale-base-backup:`（這次把備份的修改時間改到 30 小時前實跑過）。
 
-備份的間隔決定還原時要重放多少 WAL：間隔拉長，備份佔的磁碟少，還原演練與真正的還原都要重放更多 WAL、花更久。這裡每天 01:00 做一份，備份在 03:30 之前寫完時，週日的還原演練用的就是當天的備份，要重放的 WAL 只有兩個多小時的量；演練排在備份之後幾小時，對還原時間的量測有什麼影響，寫在還原演練的輸出說明。
+備份的間隔決定還原時要重放多少 WAL：間隔拉長，備份佔的磁碟少，還原演練與真正的還原都要重放更多 WAL、花更久，`RECOVERY_TIMEOUT` 要照還原演練腳本說明〈等 recovery 結束〉的訂法跟著重訂。這裡每天 01:00 做一份，備份在 03:30 之前寫完時，週日的還原演練用的就是當天的備份，要重放的 WAL 只有兩個多小時的量；演練排在備份之後幾小時，對還原時間的量測有什麼影響，寫在〈還原演練腳本：在隔離的目錄裡還原到剛寫下的 marker〉實跑輸出之後 `duration` 的說明。
 
 正式資料庫裡另外要有 PITR Restore Drill 那一篇用的 `restore_markers` 資料表，還原演練把 marker 寫進這張表。這張表建在 `PGDATABASE` 指的那個資料庫（下面 env 檔的 `appdb`）：`restore-drill.sh` 在正式資料庫的這張表寫 marker，再到還原副本裡同名的資料庫查它，`upgrade-rehearsal.sh` 到升級後的新叢集裡同名的資料庫查它：
 
@@ -289,9 +289,9 @@ LOG:  selected new timeline ID: 2
 
 `recovery stopping before commit of transaction 735` 那一行的 transaction 是 target 之後的 `$marker-after`：實驗叢集在 target 之後沒有其他寫入，所以 commit 時間晚於 target 的第一筆就是它，重放停在它之前。
 
-還原演練每次只取最新的一份 base backup，重放這份備份開始之後到演練當下的 WAL，所以每週的 `OK` 保證的是這一段的 archive 沒有缺口、這份備份還原得起來。更早的備份與它們之後的 WAL 沒有被重放過：週二的 archive 缺了一段、而週日的新備份在缺口之後時，週日照樣印 `OK`，要還原到週二之前的時間點卻會失敗。保留期內每一份備份與它之後的 archive 都要驗時，要另外輪流選用較舊的備份還原；13 版起的 `pg_verifybackup` 只檢查備份本身與備份期間的 WAL，驗不到備份之後的 archive 有沒有缺口（依 PostgreSQL 文件 pg_verifybackup 一頁，沒有實跑）。
+每週的 `OK` 只代表還原演練驗到的那一段。還原演練每次只取最新的一份 base backup，重放這份備份開始之後到演練當下的 WAL，所以 `OK` 保證的是這一段的 archive 沒有缺口、這份備份還原得起來。更早的備份與它們之後的 WAL 沒有被重放過：週二的 archive 缺了一段、而週日的新備份在缺口之後時，週日照樣印 `OK`，要還原到週二之前的時間點卻會失敗。保留期內每一份備份與它之後的 archive 都要驗時，要另外輪流選用較舊的備份還原；13 版起的 `pg_verifybackup` 只檢查備份本身與備份期間的 WAL，驗不到備份之後的 archive 有沒有缺口（依 PostgreSQL 文件 pg_verifybackup 一頁，沒有實跑）。
 
-出事時的還原也跟還原演練不同：要停在事故發生之前的時間點，用 `recovery_target_action = 'pause'` 停下來先查資料，不在正式資料庫寫 marker，資料目錄放哪裡與應用程式怎麼改連線也要另外決定。`restore-drill.sh` 裡〈複製最新的 base backup〉〈附加到還原副本 `postgresql.auto.conf` 的設定〉〈等 recovery 結束〉這幾項可以沿用，〈兩筆 marker 夾住 target time〉的 target 取法與 `recovery_target_action` 的 `promote` 要改；照字面在事故當下跑它，還原出來的是已經寫壞之後的狀態。
+出事時的還原跟還原演練另有幾處不同：要停在事故發生之前的時間點，選結束時間早於事故的那一份 base backup（不一定是最新的一份），用 `recovery_target_action = 'pause'` 停下來先查資料，不在正式資料庫寫 marker，資料目錄放哪裡與應用程式怎麼改連線也要另外決定。`restore-drill.sh` 裡〈複製最新的 base backup〉的複製與權限、〈附加到還原副本 `postgresql.auto.conf` 的設定〉表裡 `recovery_target_time` 與 `recovery_target_action` 以外的各列、〈等 recovery 結束〉可以沿用；要改的是選哪一份備份、〈兩筆 marker 夾住 target time〉的 target 取法與 `recovery_target_action` 的 `promote`。照字面在事故當下跑它，還原出來的是已經寫壞之後的狀態。
 
 ## 還原演練在 WAL archive 缺一段時印出的結果
 
@@ -453,7 +453,7 @@ sudo -u postgres bash -c '. /etc/pg-drill.env && /usr/local/bin/restore-drill.sh
 crontab -u postgres -e
 ```
 
-`restore-drill.sh` 與 `upgrade-rehearsal.sh` 用同一行 cron 串起來，兩者都印 `OK` 才更新 `$DRILL_ROOT/last-ok` 的修改時間，並向演練主機以外的心跳服務送一次訊號。`postgres` 的 crontab 裡另外有〈還原演練與升級預演執行之前〉的 base backup 那一行，兩行共用同一個 `MAILTO` 與同一份 log：
+`restore-drill.sh` 與 `upgrade-rehearsal.sh` 用同一行 cron 串起來，兩者都印 `OK` 才更新 `$DRILL_ROOT/last-ok` 的修改時間，並向演練主機以外的心跳服務送一次訊號。下面 `MAILTO` 之後的第一個排程是 base backup（產生方式與 `-c` 的選擇在〈還原演練與升級預演執行之前：WAL 歸檔、定期的 base backup 與演練專用的目錄〉），第二個是還原演練與升級預演，兩行裝在同一份 `postgres` 的 crontab，共用同一個 `MAILTO` 與同一份 log：
 
 ```text
 MAILTO=<收失敗通知的信箱>
@@ -461,9 +461,11 @@ MAILTO=<收失敗通知的信箱>
 30 3 * * 0  ( . /etc/pg-drill.env && /usr/local/bin/restore-drill.sh && /usr/local/bin/upgrade-rehearsal.sh && touch "$DRILL_ROOT/last-ok" && curl -fsS -m 10 "$DRILL_HEARTBEAT_URL" ) >>/var/log/pg-drill.log 2>&1 || echo "pg-drill FAIL: see /var/log/pg-drill.log"
 ```
 
+base backup 那一行裡，crontab 把 `%` 當成換行，所以 `date` 的格式寫成 `\%`；`pg_basebackup` 寫進 `partial-` 開頭的目錄，成功之後 `mv` 改名成 `base-`；失敗時 `||` 之後的 `echo` 印出一行，cron 把它寄給 `MAILTO`。這一行沒有實跑，這次實跑的是直接執行 `-c fast` 那一條 `pg_basebackup`。
+
 還原演練用權限較小的角色連正式資料庫、`PGUSER` 不是 superuser 時，升級預演那一段寫成 `PGUSER=<initdb 時的 superuser 名稱> /usr/local/bin/upgrade-rehearsal.sh`，只替升級預演換掉這個值（沒有實跑）。
 
-`30 3 * * 0` 是每週日 03:30，這是這次假設的離峰時段，換成自己正式叢集的離峰時段：還原演練要在正式資料庫寫兩筆 marker、切換一次 WAL 檔，並從 archive 讀回最新 base backup 之後的全部 WAL。排在備份之後幾小時量到的是還原時間的下限，要量最壞的情形改排在下一份備份之前，取捨寫在還原演練的輸出說明。每週一次是這次取的頻率：改成每天，archive 缺段或腳本失效最晚隔一天就被發現，付出的是每天一次的複製與重放 I/O，以及每天佔用 `DRILL_ROOT` 的時間；拉長到每月，I/O 少了，失效到被發現的時間也拉長到一個月。這一行裝在資料目錄擁有者（Debian 系是 `postgres`）的 crontab：`pg_ctl` 與 `initdb` 拒絕以 root 執行，還原副本的 socket 權限 `0700` 也只讓這個使用者連得到。
+`30 3 * * 0` 是每週日 03:30，這是這次假設的離峰時段，換成自己正式叢集的離峰時段：還原演練要在正式資料庫寫兩筆 marker、切換一次 WAL 檔，並從 archive 讀回最新 base backup 之後的全部 WAL。排在備份之後幾小時量到的是還原時間的下限，要量最壞的情形改排在下一份備份之前，取捨寫在〈還原演練腳本：在隔離的目錄裡還原到剛寫下的 marker〉實跑輸出之後 `duration` 的說明。每週一次是這次取的頻率：改成每天，archive 缺段或腳本失效最晚隔一天就被發現，付出的是每天一次的複製與重放 I/O，以及每天佔用 `DRILL_ROOT` 的時間；拉長到每月，I/O 少了，失效到被發現的時間也拉長到一個月。這一行裝在資料目錄擁有者（Debian 系是 `postgres`）的 crontab：`pg_ctl` 與 `initdb` 拒絕以 root 執行，還原副本的 socket 權限 `0700` 也只讓這個使用者連得到。
 
 shell 把括號裡整串指令的輸出都寫進同一份 log；遇到 `&&` 時，前一個指令失敗就不執行下一個，所以還原演練失敗時升級預演不執行，升級預演只拿到還原成功的還原副本。`/var/log/pg-drill.log` 要是這個使用者寫得進去的路徑，換成自己的位置；`DRILL_HEARTBEAT_URL` 跟其他變數一起寫在 `/etc/pg-drill.env`。`curl` 帶 `-f` 時，心跳服務回 HTTP 錯誤也以非零結束；帶 `-sS` 時不印進度、只印錯誤；`-m 10` 是 10 秒的逾時。這一行沒有實跑：這次的環境沒有裝排程，實跑的是括號裡 `curl` 之前的那一串指令，還原演練與升級預演都印 `OK`、`last-ok` 被更新。
 
