@@ -1,12 +1,12 @@
 ---
 title: "Kubernetes 的 manifest 交給 AI 寫時要自己讀懂的部分：資源限制、probe、權限與儲存"
 date: 2026-12-08
-description: "AI 產出的 Kubernetes manifest 裡，在開發叢集上 apply 成功、Pod 進入 Running、測試也通過，要等正式資料量、尖峰負載、資料庫停機、滾動更新、應用程式被入侵、節點維護或刪掉 PVC 重建環境時才出錯的寫法：記憶體上限沒有經過量測、CPU 上限偏低而 liveness 用預設逾時、liveness 檢查資料庫、沒有 readiness probe、把 cluster-admin 綁給 namespace 的 default ServiceAccount、多個副本共用 ReadWriteOnce 的 PVC 與沿用 Delete 回收政策的 PV；各自在 kind 三節點叢集實跑的輸出、出事時排查要懂的概念、在既有叢集找出同類寫法的 kubectl 查詢，以及依出錯的影響範圍與後果能否撤回判斷哪些產出可以不讀懂就用，和這些檢查降低與帶進的成本"
+description: "AI 產出的 Kubernetes manifest 裡，在開發叢集上 apply 成功、Pod 進入 Running、測試也通過，要等正式資料量、尖峰負載、資料庫停機、滾動更新、應用程式被入侵、節點維護或刪掉 PVC 重建環境時才出錯的寫法：記憶體上限沒有經過量測、CPU 上限偏低而 liveness 用預設逾時、liveness 檢查資料庫、沒有 readiness probe、把 cluster-admin 綁給 namespace 的 default ServiceAccount、多個副本共用 ReadWriteOnce 的 PVC 與沿用 Delete 回收政策的 PV；各自在 kind 三節點叢集實跑的輸出、出事時排查要懂的概念、在既有叢集找出同類寫法的 kubectl 查詢，以及理解延後到出錯之後的代價依出錯的影響範圍與後果能否撤回分成哪幾種，和這些檢查降低與帶進的成本"
 weight: 12
 tags: ["backend", "deployment", "kubernetes", "cost", "ai-assisted-ops"]
 ---
 
-這篇整理 Kubernetes 的 manifest 由 AI 產出之後，負責上線的工程師要自己讀懂、不能只看 `kubectl apply` 成功與 Pod 進入 `Running` 的寫法，依類別分成資源限制、probe、權限與儲存。資源限制：容器的記憶體上限（memory limit）在正式資料量下讓容器被終止，CPU 上限（CPU limit）在尖峰負載下拉長 probe 的回應時間。probe：liveness probe 檢查資料庫時，資料庫停機會讓所有副本一起被重啟；沒有 readiness probe 時，滾動更新期間新的 Pod 在開始監聽之前就收到請求。權限：Pod 沒有指定 ServiceAccount、而所在 namespace 的 `default` 帳號被綁上 `cluster-admin` 時，Pod 裡的程式讀得到整個叢集的 Secret。儲存：多個副本共用一個 ReadWriteOnce 的 PersistentVolumeClaim（PVC）、而 PersistentVolume（PV）綁在單一節點時，副本被排到同一個節點；PV 沿用 `Delete` 回收政策時，刪掉 PVC 也刪掉資料。每一類寫出它在什麼條件下出錯、出事時排查要懂的概念，以及在既有叢集上一次找出同類寫法的 `kubectl` 查詢；最後依出錯的影響範圍與後果能否撤回，寫哪些產出可以不讀懂就用，以及這些檢查降低與帶進的成本。文中的輸出除了另外註明的，都在 macOS 上用 kind 0.33 建的三節點叢集（Kubernetes 1.37.0）實跑。
+這篇整理 Kubernetes 的 manifest 由 AI 產出之後，負責上線的工程師要自己讀懂、不能只看 `kubectl apply` 成功與 Pod 進入 `Running` 的寫法，依類別分成資源限制、probe、權限與儲存。資源限制：容器的記憶體上限（memory limit）在正式資料量下讓容器被終止，CPU 上限（CPU limit）在尖峰負載下拉長 probe 的回應時間。probe：liveness probe 檢查資料庫時，資料庫停機會讓所有副本一起被重啟；沒有 readiness probe 時，滾動更新期間新的 Pod 在開始監聽之前就收到請求。權限：Pod 沒有指定 ServiceAccount、而所在 namespace 的 `default` 帳號被綁上 `cluster-admin` 時，Pod 裡的程式讀得到整個叢集的 Secret。儲存：多個副本共用一個 ReadWriteOnce 的 PersistentVolumeClaim（PVC）、而 PersistentVolume（PV）綁在單一節點時，副本被排到同一個節點；PV 沿用 `Delete` 回收政策時，刪掉 PVC 也刪掉資料。每一類寫出它在什麼條件下出錯、出事時排查要懂的概念，以及在既有叢集上一次找出同類寫法的 `kubectl` 查詢；最後依出錯的影響範圍與後果能否撤回，寫理解延後到出錯之後的代價在本機練習叢集、一次性的 Job 與正式叢集上的服務各是什麼，以及這些檢查降低與帶進的成本。文中的輸出除了另外註明的，都在 macOS 上用 kind 0.33 建的三節點叢集（Kubernetes 1.37.0）實跑。
 
 Deployment、Service、Pod 這幾個物件各負責什麼，在 [Kubernetes 的元件與請求路徑：控制平面、節點、Pod、Deployment、Service 與 Ingress](/backend/05-deployment-platform/vendors/kubernetes/components-and-request-path/)。各類寫法的設定取捨另有專篇，本篇寫到時連過去：記憶體與 CPU 上限怎麼從量測推出來在 [容器化資源設計](/devops/operations/05-capacity-planning/container-resource-design/)，startup、readiness、liveness 與服務排空（draining）各自在服務生命週期的哪一段起作用在 [5.6 Platform Lifecycle Contract](/backend/05-deployment-platform/platform-lifecycle-contract/)，readiness 該檢查到多深在 [5.2 Kubernetes 部署策略](/backend/05-deployment-platform/kubernetes-deployment/) 的〈Readiness probe 的深度選擇〉，Pod 終止時 SIGTERM、preStop 與寬限期的時序在 [Kubernetes Graceful Shutdown：termination 序列跟你以為的不一樣](/backend/05-deployment-platform/vendors/kubernetes/graceful-shutdown/)。另外幾類要讀懂的設定不在本篇：容器以 root 或特權模式執行時的限制在 Pod Security Admission（Pod 安全准入）卡，Secret 怎麼保管與輪替在 Secret Management 卡，容器映像（image）的建置、掃描與來源在 [Image build、scan、registry 與 promotion 流程](/devops/ci/docker-deploy/image-supply-chain-flow/)，Pod 之間能互連的範圍由 NetworkPolicy 決定，副本能不能分散到不同節點、維護時至少留幾個副本由 topologySpreadConstraints 與 PodDisruptionBudget 決定；本篇只寫資源限制、probe、權限與儲存。
 
@@ -29,7 +29,7 @@ manifest 裡的寫法分成兩種：錯誤會由 apply、Pod 的狀態或測試�
 
 下面各節逐列展開，各節用的是同一份訂單服務的 manifest。
 
-這幾類寫法沒讀懂就上線，留下的是 Comprehension Debt（理解債）：出事時排查的人要在服務重啟、部署中斷的當下補學 cgroup（控制群組）、probe 與 PV 的概念，而 CPU 上限與 liveness 檢查資料庫這兩類的條件正好是負載尖峰與資料庫故障，也就是服務最需要回應的時候；權限與回收政策的錯誤則一發生就撤不回，事後讀懂只能讓下一次不再發生。延後的代價依錯誤的後果分成哪幾種、各種產出的理解可以延到什麼時候，寫在〈哪些產出可以不讀懂就用：本機練習叢集、一次性的 Job 與正式叢集上的服務各自的影響範圍與後果〉。要套到正式或共用叢集的 manifest，讀懂的時間在導入時（manifest 第一次套上這個叢集、服務還沒有正式流量的時候）付最划算，那時叢集上還沒有這個服務的正式資料，錯誤留下的後果還撤得回；下面各節都附了 `kubectl` 查詢，在既有的叢集上跑一次，列出同類寫法的候選，每條查詢涵蓋的物件種類與限制寫在它旁邊。這些查詢用 `-A` 讀所有 namespace，也讀 ClusterRoleBinding 與 PV 這類不屬於任何 namespace 的物件，`kubectl auth can-i --as=` 另外要 impersonate 權限；只有 namespace 權限的人把 `-A` 換成 `-n <namespace>`，不屬於 namespace 的那幾類交給叢集管理者查。
+這幾類寫法沒讀懂就上線，留下的是 Comprehension Debt（理解債）：出事時排查的人要在服務重啟、部署中斷的當下補學 cgroup（控制群組）、probe 與 PV 的概念，而 CPU 上限與 liveness 檢查資料庫這兩類的條件正好是負載尖峰與資料庫故障，也就是服務最需要回應的時候；權限與回收政策的錯誤則一發生就撤不回，事後讀懂只能讓下一次不再發生。延後的代價依錯誤的後果分成哪幾種、各種產出的理解可以延到什麼時候，寫在〈理解延後到出錯之後的代價：本機練習叢集、一次性的 Job 與正式叢集上的服務〉。要套到正式或共用叢集的 manifest，讀懂的時間在導入時（manifest 第一次套上這個叢集、服務還沒有正式流量的時候）付最划算，那時叢集上還沒有這個服務的正式資料，錯誤留下的後果還撤得回；下面各節都附了 `kubectl` 查詢，在既有的叢集上跑一次，列出同類寫法的候選，每條查詢涵蓋的物件種類與限制寫在它旁邊。這些查詢用 `-A` 讀所有 namespace，也讀 ClusterRoleBinding 與 PV 這類不屬於任何 namespace 的物件，`kubectl auth can-i --as=` 另外要 impersonate 權限；只有 namespace 權限的人把 `-A` 換成 `-n <namespace>`，不屬於 namespace 的那幾類交給叢集管理者查。
 
 ## 一段訂單服務的部署需求與照它寫成的 manifest
 
@@ -557,7 +557,7 @@ pvc-420b305b-921f-4900-bcc9-e4d617e6f9bc	shop/receipts	standard	Bound
 
 第一段每一列是一個 Deployment：namespace、名稱、副本數與它掛載的 ReadWriteOnce PVC；它只查 Deployment，StatefulSet、Job 與用 CRD 定義的工作負載掛的 PVC 不在清單上，副本數取的是叢集上目前的值，現在是 1、之後才被擴充的 Deployment 也不在清單上。第二段每一列是一個回收政策為 `Delete` 的 PV：名稱、綁定的 PVC、StorageClass 與狀態；還沒綁定的 PV 在第二欄印 `null/null`、狀態是 `Available`；這一段只列已經建立的 PV，之後才建立的 PV 的回收政策看 `kubectl get storageclass` 的 RECLAIMPOLICY 欄。第二段列出的 PV 要不要改，看 PV 上放的資料：放快取或能重新產生的資料的 PV，刪除時一起清掉正好省下手動清理；存收據、上傳檔這類只有一份的資料的 PV，PVC 一被刪除資料就跟著消失，只有改成 `Retain` 或另有備份時留得下來。
 
-## 哪些產出可以不讀懂就用：本機練習叢集、一次性的 Job 與正式叢集上的服務各自的影響範圍與後果
+## 理解延後到出錯之後的代價：本機練習叢集、一次性的 Job 與正式叢集上的服務
 
 資源限制、probe、權限與儲存這幾類寫法要等某個條件成立才出錯，讀懂它們的時間可以在導入時付，也可以延到出錯之後。延到出錯之後的代價看影響範圍與後果能否撤回，對應 Comprehension Debt（理解債）卡〈判斷條件與後果〉的兩個條件。影響範圍是這份 manifest 管的元件出錯時波及的對象：只影響一次執行、能整份刪掉重建的，或是正式的服務、存資料的 PV 與叢集的權限。後果能否撤回看錯誤的後果留在哪裡：資源上限、probe 與 ReadWriteOnce 這幾類的錯誤只留在出錯的當下，改掉 manifest、重新部署之後就消失；權限與回收政策這兩類一發生就撤不回，被讀走的 Secret 收不回來，被刪掉的 PV 連同資料一起消失。卡上還列了第三種情形：錯誤寫進持久保存的資料（例如存下來的金額換算錯），改掉產出之後，既有的資料要逐筆判斷才修得回來；manifest 的這幾類錯誤本身不改寫應用程式存下的資料，刪掉資料歸在撤不回的那一種；例外是程式的寫入不冪等、也沒有交易包住時，資源上限與 probe 造成的終止會把寫到一半的資料留下，這時錯誤落在第三種情形；這種例外在一次性 Job 與正式叢集上的服務出現的樣子，寫在下面那兩項。依影響範圍與後果能否撤回，常見的產出分成下面幾種：
 
