@@ -2356,6 +2356,11 @@
    "module": "business"
   },
   {
+   "name": "Foreign Key",
+   "card": "backend/01-database/sql/knowledge-cards/foreign-key",
+   "module": "backend"
+  },
+  {
    "name": "Forward Pass",
    "card": "llm/knowledge-cards/forward-pass",
    "module": "llm"
@@ -2639,6 +2644,11 @@
    "name": "Guardrail",
    "card": "llm/knowledge-cards/guardrail",
    "module": "llm"
+  },
+  {
+   "name": "GUC",
+   "card": "backend/knowledge-cards/guc",
+   "module": "backend"
   },
   {
    "name": "Hallucination",
@@ -3856,6 +3866,11 @@
    "module": "backend"
   },
   {
+   "name": "Object Owner",
+   "card": "backend/01-database/sql/knowledge-cards/object-owner",
+   "module": "backend"
+  },
+  {
    "name": "Object Storage",
    "card": "backend/knowledge-cards/object-storage",
    "module": "backend"
@@ -4273,6 +4288,11 @@
   {
    "name": "Post-Incident Review",
    "card": "backend/knowledge-cards/post-incident-review",
+   "module": "backend"
+  },
+  {
+   "name": "PostgreSQL 的設定參數",
+   "card": "backend/knowledge-cards/guc",
    "module": "backend"
   },
   {
@@ -5833,6 +5853,11 @@
   {
    "name": "Synthetic Monitoring",
    "card": "backend/knowledge-cards/synthetic-monitoring",
+   "module": "backend"
+  },
+  {
+   "name": "System Catalog",
+   "card": "backend/01-database/sql/knowledge-cards/system-catalog",
    "module": "backend"
   },
   {
@@ -7926,6 +7951,11 @@
    "module": "business"
   },
   {
+   "name": "系統目錄",
+   "card": "backend/01-database/sql/knowledge-cards/system-catalog",
+   "module": "backend"
+  },
+  {
    "name": "終端 CJK 雙寬字與即時輸入",
    "card": "linux/dotfile/knowledge-cards/terminal-cjk-input",
    "module": "linux"
@@ -8163,6 +8193,11 @@
   {
    "name": "資料庫引擎",
    "card": "backend/01-database/sql/knowledge-cards/database-engine",
+   "module": "backend"
+  },
+  {
+   "name": "資料庫物件的擁有者",
+   "card": "backend/01-database/sql/knowledge-cards/object-owner",
    "module": "backend"
   },
   {
@@ -8757,6 +8792,13 @@
    "name": "基差",
    "cards": [
     "business/retail-instruments/knowledge-cards/basis"
+   ],
+   "reason": "short-han"
+  },
+  {
+   "name": "外鍵",
+   "cards": [
+    "backend/01-database/sql/knowledge-cards/foreign-key"
    ],
    "reason": "short-han"
   },

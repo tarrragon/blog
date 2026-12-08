@@ -32,3 +32,6 @@ tags: ["sql", "knowledge-card"]
 | [Cardinality 與 Selectivity（基數與選擇率）](/backend/01-database/sql/knowledge-cards/cardinality-and-selectivity/) | 集合相異值數量與條件保留比例；最佳化器是否採用索引的依據   |
 | [Semi-join 與 Anti-join（半連接與反連接）](/backend/01-database/sql/knowledge-cards/semi-join-and-anti-join/)       | 配對後只輸出左側欄位；`EXISTS` 與 `NOT EXISTS` 底下的運算  |
 | [Exclusion Constraint（排除約束）](/backend/01-database/sql/knowledge-cards/exclusion-constraint/)                  | 兩列在指定比較下不能同時成立；唯一鍵的推廣                 |
+| [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/)                                        | 參照欄位的值要在父表找得到；兩個方向檢查，子表側的索引另建 |
+| [System Catalog（系統目錄）](/backend/01-database/sql/knowledge-cards/system-catalog/)                              | 引擎記錄表、欄、約束與權限定義的表；反映資料庫實際的結構   |
+| [Object Owner（資料庫物件的擁有者）](/backend/01-database/sql/knowledge-cards/object-owner/)                        | 擁有者固有改與刪物件的權利，GRANT 與 REVOKE 管不到         |

@@ -364,7 +364,7 @@ WHERE created_at >= '2026-12-08 00:00:00+08'
 
 `AT TIME ZONE` 換算與帶 `+08` 的範圍條件，都要在欄位改成 `timestamptz` 之後才照台灣時間切日期。在起點 schema 的 `timestamp` 欄位上、`TimeZone` 是 UTC 的正式環境連線裡，PostgreSQL 算 `AT TIME ZONE 'Asia/Taipei'` 時把存下來的 23:30 與 05:00 當成台灣時間，再照連線的 UTC 切日期，兩筆都算到 12 月 7 日（`2026-12-07 | 2`）；範圍條件字面值裡的 `+08` 在跟 `timestamp` 比較時被忽略（〈8.5.1.3〉），只得到 05:00 那一筆（`orders` 是 1、`revenue` 是 19.99）。
 
-在既有的資料庫上找出這類欄位與設定，查 `timestamp without time zone` 的欄位、資料庫與角色層設了 `TimeZone` 的紀錄，以及目前這條連線的 `TimeZone` 取自哪一層（`pg_settings` 的 `source` 欄：`configuration file` 是 `postgresql.conf`，`database`、`user`、`database user` 是資料庫、角色與兩者合起來那一層，`client`、`session` 是用戶端送的，`default` 是內建預設值）。查 `timestamp` 欄位的那一條只列出 `public` 裡的表；`pg_db_role_setting` 列出整個叢集的資料庫與角色層設定，不分 schema。下面的輸出取自起點的 schema，`created_at` 還沒轉換：
+在既有的資料庫上找出這類欄位與設定，查 `timestamp without time zone` 的欄位、資料庫與角色層設了 `TimeZone` 的紀錄，以及目前這條連線的 `TimeZone` 取自哪一層（`pg_settings` 的 `source` 欄：`configuration file` 是 `postgresql.conf`，`database`、`user`、`database user` 是資料庫、角色與兩者合起來那一層，`client`、`session` 是用戶端送的，`default` 是內建預設值）；這幾層的覆蓋順序與各自影響哪些連線，在 [GUC（PostgreSQL 的設定參數）](/backend/knowledge-cards/guc/) 卡。查 `timestamp` 欄位的那一條只列出 `public` 裡的表；`pg_db_role_setting` 列出整個叢集的資料庫與角色層設定，不分 schema。下面的輸出取自起點的 schema，`created_at` 還沒轉換：
 
 ```sql
 -- 以 superuser 連進要檢查的資料庫執行；'public' 換成表所在的 schema
@@ -530,7 +530,7 @@ ORDER BY 1, 2;
 
 ## 權限：應用程式的連線帳號、客服帳號的授權範圍與之後新增的表
 
-PostgreSQL 裡表的擁有者能改表的結構、刪掉整張表，這項權利屬於擁有者本身，`GRANT` 與 `REVOKE` 改不了它，擁有者角色的成員也用得到這項權利，沒設繼承的成員要先 `SET ROLE`（〈5.8. Privileges〉）。[SQL.16 SQL 的權限模型：角色、GRANT 的授權單位與最小權限](/backend/01-database/sql/privilege-model/) 講的帳號能做的動作，是 `GRANT` 授予的那一組；修改與刪除物件的權利不在那一組裡，屬於擁有者。能刪表的還有 schema 的擁有者：PostgreSQL 15 起，新建的資料庫裡 `public` 這個 schema 預設由 `pg_database_owner` 擁有，也就是由資料庫的擁有者擁有（從舊版升級或還原的資料庫保留原本的擁有者，以本節最後的 `schema_owner` 查詢結果為準），所以應用程式帳號只要是資料庫的擁有者，就算表改由另一個帳號擁有，它仍然刪得掉 `public` 裡的每一張表（〈DROP TABLE〉、〈Predefined Roles〉）；這次實驗把一張表的擁有者換成另一個角色，`shop_app` 照樣 `DROP TABLE` 成功。起點的 migration 用 `shop_app` 執行，表的擁有者就是 `shop_app`；應用程式也用 `shop_app` 連線，所以應用程式的連線能刪表：
+PostgreSQL 裡表的擁有者能改表的結構、刪掉整張表，這項權利屬於擁有者本身，`GRANT` 與 `REVOKE` 改不了它，擁有者角色的成員也用得到這項權利，沒設繼承的成員要先 `SET ROLE`（〈5.8. Privileges〉；擁有者在權限系統裡的定義見 [Object Owner（資料庫物件的擁有者）](/backend/01-database/sql/knowledge-cards/object-owner/) 卡）。[SQL.16 SQL 的權限模型：角色、GRANT 的授權單位與最小權限](/backend/01-database/sql/privilege-model/) 講的帳號能做的動作，是 `GRANT` 授予的那一組；修改與刪除物件的權利不在那一組裡，屬於擁有者。能刪表的還有 schema 的擁有者：PostgreSQL 15 起，新建的資料庫裡 `public` 這個 schema 預設由 `pg_database_owner` 擁有，也就是由資料庫的擁有者擁有（從舊版升級或還原的資料庫保留原本的擁有者，以本節最後的 `schema_owner` 查詢結果為準），所以應用程式帳號只要是資料庫的擁有者，就算表改由另一個帳號擁有，它仍然刪得掉 `public` 裡的每一張表（〈DROP TABLE〉、〈Predefined Roles〉）；這次實驗把一張表的擁有者換成另一個角色，`shop_app` 照樣 `DROP TABLE` 成功。起點的 migration 用 `shop_app` 執行，表的擁有者就是 `shop_app`；應用程式也用 `shop_app` 連線，所以應用程式的連線能刪表：
 
 ```sql
 -- 以 shop_app 連線；DROP TABLE 在 ROLLBACK 之前鎖住整張表，

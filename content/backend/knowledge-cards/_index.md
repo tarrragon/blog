@@ -122,6 +122,7 @@ weight: -1
 | [Lambda Architecture（批次層與即時層）](/backend/knowledge-cards/lambda-architecture/)               | 即時累加與依原始事件重算的兩份統計如何分工                 | speed layer、batch layer、Redis 即時計數   |
 | [Saga](/backend/knowledge-cards/saga/)                                                               | 跨服務事務如何用補償序列取代 atomic                        | 補償交易、最終一致                         |
 | [Connection Pooler](/backend/knowledge-cards/connection-pooler/)                                     | 連線數放大如何在應用與資料庫之間收斂                       | pgbouncer、水平擴展                        |
+| [GUC（PostgreSQL 的設定參數）](/backend/knowledge-cards/guc/)                                        | 一條連線看到的參數值取自設定檔、資料庫、角色還是連線       | TimeZone、pg_settings、ALTER DATABASE SET  |
 
 ## 快取與流量
 
