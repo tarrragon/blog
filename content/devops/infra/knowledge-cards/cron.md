@@ -46,7 +46,9 @@ ls /etc/cron.d/
 
 ## 判斷條件與後果
 
-cron job 跑失敗時不會有使用者看到錯誤畫面，所以除了排程頻率，另外兩項設定決定失敗是否被人看見。失敗通知：cron 預設把輸出寄 email，主機的 email 沒配好時這封信寄不出去，失敗沒有人收到。日誌記錄：指令的 stdout/stderr 沒有導到 log 檔時，事後查不到它哪一次失敗、為什麼失敗。遷移或升級主機時，cron job 不會跟著程式碼一起搬，新主機上漏設的排程就此停止，同樣沒有錯誤畫面，備份停了或報表不再更新要等到有人需要那份資料時才發現。
+cron job 跑失敗時不會有使用者看到錯誤畫面，所以除了排程頻率，另外兩項設定決定失敗是否被人看見。失敗通知：cron 預設把工作印出的輸出寄 email，依工作有沒有輸出決定寄不寄信，不看 exit status，所以以非 0 結束而沒有任何輸出的失敗不寄信，成功而印了一行的工作每次都寄信；主機的 email 沒配好時這封信寄不出去（Debian 上沒有 MTA 時輸出直接丟掉，exim4 的預設設定只投遞到本機信箱），失敗沒有人收到。日誌記錄：指令的 stdout/stderr 沒有導到 log 檔時，事後查不到它哪一次失敗、為什麼失敗。遷移或升級主機時，cron job 不會跟著程式碼一起搬，新主機上漏設的排程就此停止，同樣沒有錯誤畫面，備份停了或報表不再更新要等到有人需要那份資料時才發現。
+
+cron 交給工作的環境比登入 shell 與 sudo 少：Debian 12 的 cron 給的 `PATH` 是 `/usr/bin:/bin`，而登入 shell 與 sudo 的 `PATH` 都含 `/usr/local/bin`，所以裝在 `/usr/local/bin` 的程式手動執行得到、在 cron 底下回 `not found`，手動驗證時看不到這個差別。只在失敗時寄一行的 crontab 寫法、主機以外的心跳，以及這幾項在 Debian 12 上的實測，在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 
 用 systemd 的主機上，同一類定期工作也可以寫成 [systemd timer](/linux/dotfile/knowledge-cards/systemd-timer/)：多寫一個檔，換到的是關機期間錯過的執行開機後補跑、輸出進 journal、失敗有狀態可以接告警。
 
