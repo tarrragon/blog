@@ -1,7 +1,7 @@
 ---
 title: "SQLite Hands-on 操作路線"
 date: 2026-05-21
-description: "SQLite local file lab、backup / restore drill、WAL busy reproduction、migration fixture、D1 / Turso preview 的操作型章節設計"
+description: "SQLite local file lab、backup / restore drill、每日備份與每週還原檢查的排程腳本、WAL busy reproduction、migration fixture、D1 / Turso preview、換機搬遷演練的操作型章節設計"
 tags: ["backend", "database", "sqlite", "hands-on"]
 ---
 
