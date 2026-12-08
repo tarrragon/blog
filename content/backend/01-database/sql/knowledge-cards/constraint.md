@@ -9,7 +9,7 @@ tags: ["sql", "constraint", "null", "ddl", "knowledge-card"]
 
 Constraint（約束）是宣告在資料表或欄位上的規則，由資料庫在每一次寫入 [Relation（關係）](/backend/01-database/sql/knowledge-cards/relation/) 時強制檢查，違反規則的寫入立即失敗。與應用程式層檢查不同，應用層只覆蓋經過該段程式碼的路徑，資料庫約束則涵蓋所有寫入來源，包含手動維護、遷移腳本與其他服務。
 
-基本約束各自提供不同保證：`NOT NULL` 保證欄位不為空；`UNIQUE` 保證欄位值不重複；`PRIMARY KEY` 結合 `NOT NULL` 與 `UNIQUE` 並作為列識別鍵；`FOREIGN KEY` 保證欄位值存在於父表；`CHECK` 保證單列滿足指定布林條件（如金額不為負）。
+基本約束各自提供不同保證：`NOT NULL` 保證欄位不為空；`UNIQUE` 保證欄位值不重複；`PRIMARY KEY` 結合 `NOT NULL` 與 `UNIQUE` 並作為列識別鍵；`FOREIGN KEY`（[Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/)）保證欄位值存在於父表；`CHECK` 保證單列滿足指定布林條件（如金額不為負）。
 
 除了上述單欄或跨表的基本規則，還有三類進階約束形態：PostgreSQL 的 [Exclusion Constraint（排除約束）](/backend/01-database/sql/knowledge-cards/exclusion-constraint/) 保證任兩列在指定比較運算下不可同時成立（例如兩段時間不可重疊，`UNIQUE` 是所有運算子皆為 `=` 的特例）；若唯一性只需套用在資料表的子集合（例如軟刪除帳號表僅對 `deleted_at IS NULL` 的生效列強制信箱唯一），PostgreSQL 與 SQLite 可透過附帶 `WHERE` 條件的唯一 [Partial Index（部分索引）](/backend/knowledge-cards/partial-index/) 達成條件式唯一約束；宣告多欄複合外鍵時，SQL 預設的 `MATCH SIMPLE` 規則只要子表複合外鍵任一欄位為 `NULL` 即略過外鍵檢查，因此多租戶複合外鍵的子表租戶鍵須同步設為 `NOT NULL`（完整設計實例在 [1.21 資安、權限與合規決定的資料表設計：軟刪除與唯一約束、多租戶子表與列級安全性、RBAC 與非同步任務複查、存取憑證撤銷與優先序、個資分離與不可變稽核、角色預設權限與逾時護欄](/backend/01-database/security-and-compliance-schema-decisions/)）。
 

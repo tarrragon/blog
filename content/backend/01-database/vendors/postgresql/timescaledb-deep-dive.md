@@ -257,7 +257,7 @@ SELECT compress_chunk(...);
 
 ### FK 指向 hypertable 的限制
 
-**情境**：hypertable 指向一般表的 FK（`sensor_data.sensor_id` → `sensors.id`）一直可以建、也會檢查；受限的是反方向——一般表的 FK 指向 hypertable，TimescaleDB 2.16 之前不支援。
+**情境**：hypertable 指向一般表的 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/)（FK，`sensor_data.sensor_id` → `sensors.id`）一直可以建、也會檢查；受限的是反方向——一般表的 FK 指向 hypertable，TimescaleDB 2.16 之前不支援。
 
 修法：
 

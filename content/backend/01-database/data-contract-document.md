@@ -12,7 +12,7 @@ tags: ["backend", "database", "data-contract", "schema"]
 
 ## 為什麼 schema 承載不了全部語意
 
-schema 是唯一與程式碼同步執行的規格層：CHECK 違反時資料庫直接拒絕寫入、沒有人需要記得去查文件。所以第一原則是「能寫成約束的優先寫成約束」——CHECK / UNIQUE / FK / NOT NULL 應該像驗收條件一樣被設計、契約文件只承載 DDL 表達不了的部分。
+schema 是唯一與程式碼同步執行的規格層：CHECK 違反時資料庫直接拒絕寫入、沒有人需要記得去查文件。所以第一原則是「能寫成約束的優先寫成約束」——CHECK / UNIQUE / FK（[Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/)） / NOT NULL 應該像驗收條件一樣被設計、契約文件只承載 DDL 表達不了的部分。
 
 問題在於「表達不了的部分」比直覺中大。兩個常見事故形態可以說明這個缺口。
 

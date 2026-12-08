@@ -152,7 +152,7 @@ order 103 customer_id=2 Customer.ID=2 Name="宗翰"
 
 GORM 把條件加在 `LEFT JOIN` 的 `ON` 上，所以訂單照樣查得到，關聯的顧客則是零值；`Preload("Customer")` 的結果相同：它另外送出一個查顧客的查詢（`WHERE id IN (1,2)`），在那個查詢上加同一個條件。畫面上會出現「訂單的顧客名稱是空白」，而 `customer_id` 仍然是 1。這筆資料的處理方式要由業務決定：訂單顯示「已刪除的顧客」、改用 `Unscoped` 載入顧客，或刪除顧客時一併處理訂單，三者可以擇一，也可以並用（例如畫面用 `Unscoped` 載入、再標示已刪除）。
 
-`orders.customer_id` 上的外鍵檢查只在 `customers` 的列被 `DELETE` 或主鍵被改時動作，而軟刪除是 `UPDATE`，所以佳穎的軟刪除成功了，外鍵沒有替程式做這個決定；之後要永久刪除這位顧客，外鍵才擋下來：
+`orders.customer_id` 上的 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 檢查只在 `customers` 的列被 `DELETE` 或主鍵被改時動作，而軟刪除是 `UPDATE`，所以佳穎的軟刪除成功了，外鍵沒有替程式做這個決定；之後要永久刪除這位顧客，外鍵才擋下來：
 
 ```go
 err := db.Unscoped().Delete(&Customer{}, 1).Error

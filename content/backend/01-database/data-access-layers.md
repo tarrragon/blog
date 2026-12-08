@@ -157,7 +157,7 @@ GORM 那一列是實測結果（dbresolver v1.6.2，用兩個內容不同的資�
 
 分出唯讀副本之後，每個應用程式實例對資料庫開的連線總數也跟著變：每個實例對主庫與每一個副本各開一個池，所以「實例數 × 池的上限」要對主庫與每一個副本各算一次，各自小於那個資料庫的 `max_connections`（Python 的多 worker 部署再乘上 worker 數）。ORM 提供的「取得底層連線池」方法多半只回傳主庫那一個，副本的池要另外設上限與監控（GORM 的情形見 [10.7 Go 專案的資料庫存取工具選型：GORM、sqlc 與 pgx 的組合](/programming/go/basic/10-database-access/choosing-data-access/)）。
 
-**多個資料庫**是另一種情形：資料依業務拆在不同的資料庫裡（例如訂單一個、會員一個），而不是同一份資料的副本。各框架都支援一個程式連多個資料庫（Laravel 的 `DB::connection('name')`、Django 的 `using()`、GORM dbresolver 依 model 指定資料庫），而三件事跨不過資料庫的邊界：一個交易、外鍵與 `JOIN`。Django 的文件明寫不支援跨資料庫的外鍵與多對多關聯。需要一起成功的寫入落在兩個資料庫時，交易邊界要重新設計（見 [Transaction Boundary](/backend/knowledge-cards/transaction-boundary/)）。
+**多個資料庫**是另一種情形：資料依業務拆在不同的資料庫裡（例如訂單一個、會員一個），而不是同一份資料的副本。各框架都支援一個程式連多個資料庫（Laravel 的 `DB::connection('name')`、Django 的 `using()`、GORM dbresolver 依 model 指定資料庫），而三件事跨不過資料庫的邊界：一個交易、[Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 與 `JOIN`。Django 的文件明寫不支援跨資料庫的外鍵與多對多關聯。需要一起成功的寫入落在兩個資料庫時，交易邊界要重新設計（見 [Transaction Boundary](/backend/knowledge-cards/transaction-boundary/)）。
 
 ## 選型：從要交出的資料存取層往回看
 

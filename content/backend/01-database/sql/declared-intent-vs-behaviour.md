@@ -27,7 +27,7 @@ tags: ["sql", "join", "distinct", "intent", "maintenance"]
 
 - **被同段查詢的其他子句撤銷**：例如 `LEFT JOIN` 搭配濾除空值的 `WHERE`。
 - **描述引擎未執行的操作**：例如 `CROSS JOIN` 加上等值條件。
-- **描述約束已排除的資料情形**：例如外鍵與 `NOT NULL` 已保證配對時的 `LEFT JOIN`。
+- **描述約束已排除的資料情形**：例如 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 與 `NOT NULL` 已保證配對時的 `LEFT JOIN`。
 - **指向錯誤成因但偶然得出正確結果**：例如用 `DISTINCT` 壓掉連接造成的重複列。
 - **別名與條件方向相反**：例如名為 `早` 的別名實際代表較晚訂單（範例見 [SQL.7 表的出現與別名：表名的指稱、別名的作用範圍與自連接](/backend/01-database/sql/table-occurrence-and-alias/)）。
 

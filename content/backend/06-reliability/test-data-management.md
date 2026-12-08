@@ -62,7 +62,7 @@ Seed 資料需要版本化，跟 schema migration 對齊。當 DB schema 新增�
 
 **Fixture factory** 用 factory pattern 生成測試資料，讓新增欄位自動帶 default。factory 的優勢是欄位變更只需改 factory 定義，不需要手動更新每個 fixture file — 這在高頻 schema 變更的服務中可以顯著降低 fixture 維護負擔。
 
-**資料清理** 策略決定 integration test 的隔離性。transaction rollback 最乾淨（每個 test case 跑在 transaction 內、結束後 rollback），但不適用於跨 transaction 的流程測試。truncate 較快但需要處理外鍵順序。獨立 DB per suite 隔離最強但成本最高 — 每個 test suite 用自己的 database instance。選擇時對齊 CI 的隔離需求（連到 [6.1 CI pipeline](/backend/06-reliability/ci-pipeline/) 的 environment 隔離段）。
+**資料清理** 策略決定 integration test 的隔離性。transaction rollback 最乾淨（每個 test case 跑在 transaction 內、結束後 rollback），但不適用於跨 transaction 的流程測試。truncate 較快但需要處理 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 順序。獨立 DB per suite 隔離最強但成本最高 — 每個 test suite 用自己的 database instance。選擇時對齊 CI 的隔離需求（連到 [6.1 CI pipeline](/backend/06-reliability/ci-pipeline/) 的 environment 隔離段）。
 
 ## Fixture 與 contract testing 的整合
 

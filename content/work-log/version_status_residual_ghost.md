@@ -23,7 +23,7 @@ tags: ["version-management", "tool-design", "data-consistency", "retrospective"]
 
 ## 教訓
 
-資料庫設計中，如果只在寫入時驗證單筆資料的格式而不檢查跨表一致性，orphan record 就會累積。版本管理工具的 pre-flight check 是同一個 pattern——它是內部流程的「外鍵約束」。範圍太窄，殘留就會累積。
+資料庫設計中，如果只在寫入時驗證單筆資料的格式而不檢查跨表一致性，orphan record 就會累積。版本管理工具的 pre-flight check 是同一個 pattern——它是內部流程的「[Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 約束」。範圍太窄，殘留就會累積。
 
 工具只檢查當前版本，一致性就只在當前版本內維持。歷史版本的狀態漂移不會被發現——直到有人手動查看看板。
 

@@ -56,7 +56,7 @@ schema 的一次變更有兩件事要決定：變更的 SQL 由誰寫出，以�
 - 改欄位名（`RENAME COLUMN`）只改 catalog（PostgreSQL 記錄表與欄位定義的系統目錄），不重寫也不掃描，但同樣要拿 `ACCESS EXCLUSIVE`，所以會遇到下面〈表鎖的佇列〉那種排隊。
 - 加欄位帶非 volatile 的預設值（常數，或 `now()` 這種在同一個語句裡值不變的函式）時，預設值在執行 `ALTER` 的當下算好、寫進 catalog，不重寫表（PostgreSQL 11 起）；預設值是 volatile 的（`random()`、`clock_timestamp()`，每一列算出的值不同）時要重寫。
 - 改欄位型別要重寫整張表與它的 index，例外是舊型別可以直接當成新型別讀（binary coercible），例如 `varchar` 加長或拿掉長度限制（PostgreSQL 9.2 起不重寫）。重寫期間舊表與新表同時存在，最多要佔用約這張表加上它的 index 兩倍的磁碟空間。
-- 加 `CHECK` 或外鍵約束不重寫，但要掃描整張表確認既有的列都符合；加 `CHECK` 持有 `ACCESS EXCLUSIVE`，讀寫都擋，加外鍵持有 `SHARE ROW EXCLUSIVE`（被參照的表也是），擋寫入、不擋讀取；先用 `NOT VALID` 加約束（只對之後寫入的列生效，不掃描）、之後再 `VALIDATE CONSTRAINT`，驗證那一步只拿較弱的鎖（`SHARE UPDATE EXCLUSIVE`），不擋一般的讀寫。
+- 加 `CHECK` 或 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 約束不重寫，但要掃描整張表確認既有的列都符合；加 `CHECK` 持有 `ACCESS EXCLUSIVE`，讀寫都擋，加外鍵持有 `SHARE ROW EXCLUSIVE`（被參照的表也是），擋寫入、不擋讀取；先用 `NOT VALID` 加約束（只對之後寫入的列生效，不掃描）、之後再 `VALIDATE CONSTRAINT`，驗證那一步只拿較弱的鎖（`SHARE UPDATE EXCLUSIVE`），不擋一般的讀寫。
 - `SET NOT NULL` 同樣不重寫而要掃描整張表，掃描期間持有 `ACCESS EXCLUSIVE`；PostgreSQL 17 的 `NOT NULL` 沒有 `NOT VALID` 的寫法。文件寫的避開方式是先有一個已經驗證過、證明欄位沒有 NULL 的 `CHECK` 約束：先 `ADD CONSTRAINT ... CHECK (col IS NOT NULL) NOT VALID`、再 `VALIDATE`，之後的 `SET NOT NULL` 就略過掃描。
 
 上面這幾條是本篇論證要用的部分；各家資料庫（含 Spanner、DynamoDB 這類沒有傳統 `ALTER` 的服務）在線上 DDL 的差異，寫在 [1.7 的〈線上 DDL 的 vendor 差異〉](/backend/01-database/schema-migration-rollout-evidence/)，PostgreSQL 每一種 `ALTER` 會不會重寫、拿什麼鎖的完整分類在 [PostgreSQL Online Schema Change](/backend/01-database/vendors/postgresql/online-schema-change/) 的〈PG ALTER TABLE 的 fast / slow 分類〉。

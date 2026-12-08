@@ -178,7 +178,7 @@ INSERT INTO migrations_log (filename, applied_by) VALUES ('2026-06-26-001-add-us
 | 4    | 驗證：檢查表結構、跑應用程式確認正常   | 用 DOWN 段回退、還原備份 |
 | 5    | 插入 migrations_log 紀錄               | —                        |
 
-高風險的 migration（改大表結構、刪欄位、改資料類型）在步驟 2 要做完整的資料庫 dump 而非只備份受影響的表，因為外鍵和觸發器可能讓影響範圍超出目標表。
+高風險的 migration（改大表結構、刪欄位、改資料類型）在步驟 2 要做完整的資料庫 dump 而非只備份受影響的表，因為 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 和觸發器可能讓影響範圍超出目標表。
 
 ## 還原演練
 

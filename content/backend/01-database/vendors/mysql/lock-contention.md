@@ -226,7 +226,7 @@ INSERT INTO orders (customer_id, amount) VALUES (100, 50);
 -- FK check 需要 lock customers row id=100、等 Transaction 1
 ```
 
-FK 檢查讓每個 child INSERT 對它參照的那一列 parent 加 shared record lock（`S,REC_NOT_GAP`）。parent 那一列正被 UPDATE 持有 X lock 時，參照同一列的 child INSERT 要等；參照其他 parent 列的 INSERT 不受影響。
+FK（[Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/)）檢查讓每個 child INSERT 對它參照的那一列 parent 加 shared record lock（`S,REC_NOT_GAP`）。parent 那一列正被 UPDATE 持有 X lock 時，參照同一列的 child INSERT 要等；參照其他 parent 列的 INSERT 不受影響。
 
 修法：
 

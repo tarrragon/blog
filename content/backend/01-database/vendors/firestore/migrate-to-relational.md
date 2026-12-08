@@ -48,7 +48,7 @@ Firestore 的存取模型是 *前端即客戶端、資料庫直接面向公網�
 **反正規化 document → 正規 schema**：
 
 - Firestore 為了繞開查詢限制，常把關聯資料冗餘寫進同一 document（一份資料複製多處）
-- 遷往 relational 要把冗餘拆回正規化 table、重建外鍵關係，這是逆向工程：要先讀懂當初為什麼這樣存
+- 遷往 relational 要把冗餘拆回正規化 table、重建 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 關係，這是逆向工程：要先讀懂當初為什麼這樣存
 - 反過來說，有些 document 的巢狀結構在 relational 用 JSONB 保留更省事（見 [PostgreSQL jsonb](/backend/01-database/vendors/postgresql/jsonb-deep-dive/)）— 不是所有 document 都要拆成 table
 
 **Security Rules 授權 → 後端授權**：
