@@ -7,7 +7,7 @@ description: "SQLite 資料庫的備份每天要做、還原久久才做一次�
 tags: ["backend", "database", "sqlite", "hands-on", "backup", "litestream", "cron", "cost"]
 ---
 
-**事件說明**：2026-12-08 在 macOS 的 OrbStack 2.2.5 上，以兩台 Debian 12（bookworm，arm64）虛擬機實測：一台是跑記帳應用程式的主機，一台代表 NAS。SQLite CLI 是 Debian 套件的 3.40.1，rsync 是 3.5.0，Litestream 是 v0.5.17。
+**事件說明**：2026-12-08 在 macOS 的 OrbStack 2.2.5 上，以兩台 Debian 12（bookworm，arm64）虛擬機實測：一台是跑記帳應用程式的主機，一台代表 NAS。SQLite CLI 是 Debian 套件的 3.40.1，rsync 是 3.5.0，Litestream 是 v0.5.17。2026-12-09 在同樣的環境重建兩台虛擬機，照本篇的步驟重跑實驗環境的建立、Litestream 的下載與設定，以及兩支還原檢查並存的排程。
 
 這篇把個人記帳這類 SQLite 資料庫的備份與還原寫成排程執行的腳本，起點是「記帳資料要能還原到昨天」這個需求。內容依序是：
 
@@ -16,11 +16,11 @@ tags: ["backend", "database", "sqlite", "hands-on", "backup", "litestream", "cro
 - 每天執行的備份腳本 `ledger-backup.sh`：用 `.backup` 產生副本、驗證副本、送到另一台機器、本機只留最近幾份，以及來源路徑打錯、NAS 連不上、資料被大量刪除時它印出的 `FAIL`。
 - NAS 上的備份依份數輪替（rotation）、不依修改時間輪替的理由。
 - 每週執行的還原檢查腳本 `ledger-restore-check.sh`：從 NAS 取回最新的一份，以應用程式的使用者跑查詢與寫入，以及備份排程停了、NAS 上的副本損壞、以 root 執行時它印出的 `FAIL`。
-- 已經用 Litestream 持續複製的資料庫，還原檢查改成從 replica（Litestream 持續送出資料庫變更的那一份複本）還原，以及 Litestream 停止複製時它印出的結果。
-- 備份腳本與還原檢查裝進 [cron](/devops/infra/knowledge-cards/cron/) 時的 `PATH`、失敗的信與心跳（heartbeat）。
+- 已經用 Litestream 持續複製的資料庫，另加一支從 replica（Litestream 持續送出資料庫變更的那一份複本）還原的還原檢查，跟 `.backup` 版的還原檢查並存，以及 Litestream 停止複製時它印出的結果。
+- 備份腳本與兩支還原檢查裝進 [cron](/devops/infra/knowledge-cards/cron/) 時：裝在哪個使用者的 crontab、Litestream 版在 cron 底下找不到 `litestream` 的實測與 `PATH` 那一行、`.backup` 版與 Litestream 版還原檢查並存的理由，以及備份與兩種還原檢查各自的心跳（heartbeat）。
 - 備份腳本與還原檢查在重複與遺忘、可見性、知識、資源與故障面上降低與增加的成本。
 
-手動做一次備份與隔離還原的步驟在 [SQLite Backup Restore Drill](/backend/01-database/vendors/sqlite/hands-on/backup-restore-drill/)，本篇把它們寫進腳本；把資料庫從舊主機搬到新主機、從 Litestream replica 還原與 UID 對齊在 [SQLite 換機搬遷演練：Litestream restore、UID 對齊與停用舊主機的複製](/backend/01-database/vendors/sqlite/hands-on/host-migration-drill/)，那一篇驗收還原結果時看的項目，本篇的還原檢查每週都跑一次。備份為什麼要另外存放、為什麼沒測過還原的備份不算數，在 [備份與還原的地基](/devops/going-live/backup-restore-basics/) 的〈為什麼「沒測過還原的備份等於沒有」〉與〈幾條地基原則〉。`.backup`、`VACUUM INTO`、檔案系統快照與 Litestream 各自的適用情境在 [SQLite file lifecycle 與 backup boundary](/backend/01-database/vendors/sqlite/file-lifecycle-backup-boundary/) 的〈Backup boundary：複製檔案與取得一致 snapshot 是兩件事〉。附件資料夾、加密備份、限制記帳主機在 NAS 上的權限、備份送到雲端的物件儲存與大型資料庫不在本篇的範圍，各自的去處寫在文末〈未涵蓋的範圍〉。腳本用到 GNU 版的 `head`、`date`、`stat` 與 `paste`（`paste` 不帶檔案引數時讀標準輸入，macOS 的 `paste` 要求檔案引數），在 macOS 上不能直接執行。
+手動做一次備份與隔離還原的步驟在 [SQLite Backup Restore Drill](/backend/01-database/vendors/sqlite/hands-on/backup-restore-drill/)，本篇把它們寫進腳本；把資料庫從舊主機搬到新主機、從 Litestream replica 還原與 UID 對齊在 [SQLite 換機搬遷演練：Litestream restore、UID 對齊與停用舊主機的複製](/backend/01-database/vendors/sqlite/hands-on/host-migration-drill/)，那一篇驗收還原結果時看的項目，本篇的還原檢查每週都跑一次。備份為什麼要另外存放、為什麼沒測過還原的備份不算數，在 [備份與還原的地基](/devops/going-live/backup-restore-basics/) 的〈為什麼「沒測過還原的備份等於沒有」〉與〈幾條地基原則〉。`.backup`、`VACUUM INTO`、檔案系統快照與 Litestream 各自的適用情境在 [SQLite file lifecycle 與 backup boundary](/backend/01-database/vendors/sqlite/file-lifecycle-backup-boundary/) 的〈Backup boundary：複製檔案與取得一致 snapshot 是兩件事〉。cron 依工作有沒有輸出決定寄不寄信、主機寄不出信時信的去向、cron 交給工作的 `PATH`，以及只在失敗時寄一行與送心跳的 `curl -fsS -m 10` 這些通用的寫法與在 Debian 12 上的實測，在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)，本篇只寫套到備份與還原檢查上時的取值。附件資料夾、加密備份、限制記帳主機在 NAS 上的權限、備份送到雲端的物件儲存與大型資料庫不在本篇的範圍，各自的去處寫在文末〈未涵蓋的範圍〉。腳本用到 GNU 版的 `head`、`date`、`stat` 與 `paste`（`paste` 不帶檔案引數時讀標準輸入，macOS 的 `paste` 要求檔案引數），在 macOS 上不能直接執行。
 
 ## 記帳資料每天的備份與久久一次的還原：兩種重複與遺忘成本
 
@@ -93,7 +93,7 @@ PRAGMA user_version = 3;
 INSERT INTO categories(name) VALUES ('food'), ('transport'), ('rent');
 ```
 
-代表應用程式的寫入服務可以寫成下面這樣（這次用的服務內容沒有收進本篇；這一條在 macOS 的 sqlite3 上試過 SQL 與迴圈，`systemd-run` 這一行沒有實跑）：
+代表應用程式的寫入服務可以寫成下面這樣（第一次實驗用的服務內容沒有收進本篇；2026-12-09 重建實驗環境時照這一條實跑，`entries` 的筆數每 2 秒多一筆）：
 
 ```bash
 # 記帳主機，以 root 執行；--uid 讓寫入以 ledger 進行
@@ -334,13 +334,17 @@ ledger-restore-check FAIL: integrity_check: Error: in prepare, database disk ima
 ledger-restore-check FAIL: run as the application's user, not root
 ```
 
-## 已經用 Litestream 複製的資料庫：還原檢查改從 replica 還原
+## 已經用 Litestream 複製的資料庫：另加一支從 replica 還原的還原檢查
 
-資料庫已經由 Litestream 持續複製時，還原的來源是 Litestream 的 replica，還原檢查要驗的也是它；Litestream 的持續複製跟 read replica、failover 的差別在 [SQLite Litestream / LiteFS Replication](/backend/01-database/vendors/sqlite/litestream-litefs-replication/)。這次讓 Litestream 經由 SFTP 複製到同一台 NAS：NAS 已經開著 ssh，不必另外架服務。Litestream 也接受 S3 相容的物件儲存與本機路徑這些 replica 類型（[Litestream 的設定文件](https://litestream.io/reference/config/)），換成物件儲存時 replica 放在另一個地點，付出的是儲存與請求的費用，存取憑證的交付方式在 [SQLite 換機搬遷演練](/backend/01-database/vendors/sqlite/hands-on/host-migration-drill/) 的〈實驗的形狀：兩個 Compose 專案代表兩台主機〉；這次沒有實跑其他類型。
+資料庫已經由 Litestream 持續複製時，Litestream 的 replica 是 NAS 上 `.backup` 副本以外的另一份還原來源，要每週還原一次的除了 `.backup` 的副本，還有這一份；兩支還原檢查並存、不互相取代的理由在〈cron 的 PATH、失敗的信與心跳〉。Litestream 的持續複製跟 read replica、failover 的差別在 [SQLite Litestream / LiteFS Replication](/backend/01-database/vendors/sqlite/litestream-litefs-replication/)。這次讓 Litestream 經由 SFTP 複製到同一台 NAS：NAS 已經開著 ssh，不必另外架服務。Litestream 也接受 S3 相容的物件儲存與本機路徑這些 replica 類型（[Litestream 的設定文件](https://litestream.io/reference/config/)），換成物件儲存時 replica 放在另一個地點，付出的是儲存與請求的費用，存取憑證的交付方式在 [SQLite 換機搬遷演練](/backend/01-database/vendors/sqlite/hands-on/host-migration-drill/) 的〈實驗的形狀：兩個 Compose 專案代表兩台主機〉；這次沒有實跑其他類型。
 
-Litestream 的執行檔這次從 `litestream/litestream:0.5.17` 映像取出、放在 `/usr/local/bin/litestream`；沒有 Docker 的機器可以改用 GitHub release 頁的 `litestream-0.5.17-linux-arm64.tar.gz`（x86_64 換成對應的檔名），解開之後同樣放到 `/usr/local/bin`。放在別的路徑時，下面 `systemd-run` 那一條與〈cron 的 PATH、失敗的信與心跳〉的 `PATH` 都跟著改。replica 放在 NAS 的 `/srv/backup/ledger-litestream`，擁有者是 `backup-ledger`；`/etc/litestream.yml` 的權限同樣是 `640`、群組 `ledger`，讓 `ledger` 讀得到、其他使用者讀不到。這幾步的寫法如下（release 的下載與這幾條指令沒有逐條實跑）：
+Litestream 的執行檔取自 GitHub release 頁的 `litestream-0.5.17-linux-arm64.tar.gz`（x86_64 的主機換成 `litestream-0.5.17-linux-x86_64.tar.gz`），放在 `/usr/local/bin/litestream`；第一次實驗是從 `litestream/litestream:0.5.17` 映像取出同一個版本。以 root 直接把壓縮檔解到 `/usr/local/bin` 時，`litestream` 的擁有者是壓縮檔裡記的 uid，這次對到的是 `ledger`，`ledger` 就改寫得了這個執行檔；所以先解到目前目錄，再以 `install` 放進去，擁有者是 root。放在別的路徑時，下面 `systemd-run` 那一條與〈cron 的 PATH、失敗的信與心跳〉的 `PATH` 都跟著改。replica 放在 NAS 的 `/srv/backup/ledger-litestream`，擁有者是 `backup-ledger`；`/etc/litestream.yml` 的權限同樣是 `640`、群組 `ledger`，讓 `ledger` 讀得到、其他使用者讀不到。這幾步的寫法如下：
 
 ```bash
+# 記帳主機，以 root 執行
+curl -fsSL -O https://github.com/benbjohnson/litestream/releases/download/v0.5.17/litestream-0.5.17-linux-arm64.tar.gz
+tar -xzf litestream-0.5.17-linux-arm64.tar.gz litestream
+install -m 755 litestream /usr/local/bin/
 # NAS，以 root 執行
 install -d -o backup-ledger -g backup-ledger -m 700 /srv/backup/ledger-litestream
 # 記帳主機，以 root 執行：列出 NAS 的 host key，取 ecdsa-sha2-nistp256 那一行填進設定檔
@@ -375,7 +379,7 @@ Error: cannot open store: initialize replica client for "/srv/ledger/ledger.db":
 ```bash
 # 記帳主機，以 root 執行
 systemd-run --uid=ledger --unit=litestream /usr/local/bin/litestream replicate -config /etc/litestream.yml
-journalctl -u litestream -n 20   # 這一條沒有實跑；找 snapshot complete 或 host key mismatch
+journalctl -u litestream -n 20   # 找 snapshot complete 或 host key mismatch
 ```
 
 常駐的寫法照 [Litestream 的 Linux 安裝文件](https://litestream.io/install/linux/) 的〈Installing as a service〉裝成 systemd 服務，服務的使用者設成 `ledger`；這次沒有實跑那種安裝。
@@ -416,11 +420,11 @@ info=$(sqlite3 "$target" "SELECT 'user_version=' || user_version FROM pragma_use
 echo "ledger-litestream-check OK: max id $got_max >= $src_max groups=$months $info"
 ```
 
-env 檔多兩個變數，加進目前目錄的 `ledger-backup.env` 之後重新 `install` 到 `/etc`，腳本照備份腳本的方式安裝：
+env 檔多三個變數，加進目前目錄的 `ledger-backup.env` 之後重新 `install` 到 `/etc`，腳本照備份腳本的方式安裝。`LITESTREAM_HEARTBEAT_URL` 是心跳服務給這支還原檢查的 ping 網址，跟 `.backup` 版的 `RESTORE_HEARTBEAT_URL` 分開（〈cron 的 PATH、失敗的信與心跳〉）：
 
 ```bash
 # 記帳主機，以 root 執行
-echo 'export LITESTREAM_CONFIG=/etc/litestream.yml REPLICA_WAIT=10' >> ledger-backup.env
+echo "export LITESTREAM_CONFIG=/etc/litestream.yml REPLICA_WAIT=10 LITESTREAM_HEARTBEAT_URL='<心跳服務給 Litestream 版還原檢查的 ping 網址>'" >> ledger-backup.env
 install -m 640 -g ledger ledger-backup.env /etc/ledger-backup.env
 install -m 755 ledger-litestream-check.sh /usr/local/bin/
 sudo -u ledger bash -c '. /etc/ledger-backup.env && /usr/local/bin/ledger-litestream-check.sh'
@@ -434,11 +438,11 @@ sudo -u ledger bash -c '. /etc/ledger-backup.env && /usr/local/bin/ledger-litest
 ledger-litestream-check FAIL: replica behind: restored max id 466 < 469
 ```
 
-同一個時候執行 `litestream status -config /etc/litestream.yml` 仍然印 `ok`，資料庫路徑與狀態以外的兩欄是本機的 `local txid` 與 `wal size`。`litestream status` 只讀本機的資料，不連 Litestream 的常駐程序也不連 replica，它自己的說明寫著要看 replica 的同步狀態得看常駐程序的診斷或 log（`litestream status -h`），所以 Litestream 的程序沒有在跑時它照樣印 `ok`。`status` 的輸出在複製進行中與停止時相同。還原檢查看得到的是 replica 落後於正式資料庫，不是複製停了：停掉之後沒有新的寫入時，它照樣印 `OK`。Litestream 的程序停掉時，最晚要到下一次週檢查、而且中間有寫入才會發現；心跳只接在 crontab 的兩行上，不涵蓋 Litestream 的常駐程序。要更早發現，可以把 `ledger-litestream-check.sh` 排得更頻繁，或讓 systemd 服務在程序結束時以 `OnFailure=` 通知（〈cron 的 PATH、失敗的信與心跳〉的失敗的信那一項連到的那一篇；沒有實跑）。
+同一個時候執行 `litestream status -config /etc/litestream.yml` 仍然印 `ok`，資料庫路徑與狀態以外的兩欄是本機的 `local txid` 與 `wal size`。`litestream status` 只讀本機的資料，不連 Litestream 的常駐程序也不連 replica，它自己的說明寫著要看 replica 的同步狀態得看常駐程序的診斷或 log（`litestream status -h`），所以 Litestream 的程序沒有在跑時它照樣印 `ok`。`status` 的輸出在複製進行中與停止時相同。還原檢查看得到的是 replica 落後於正式資料庫，不是複製停了：停掉之後沒有新的寫入時，它照樣印 `OK`。Litestream 的程序停掉時，最晚要到下一次週檢查、而且中間有寫入才會發現；心跳只接在 crontab 的三行上，不涵蓋 Litestream 的常駐程序。要更早發現，可以把 `ledger-litestream-check.sh` 排得更頻繁，或讓 systemd 服務在程序結束時以 `OnFailure=` 通知（〈cron 的 PATH、失敗的信與心跳〉的失敗的信那一項連到的那一篇；沒有實跑）。
 
 ## cron 的 PATH、失敗的信與心跳
 
-備份腳本與還原檢查都裝在 `ledger` 的 crontab：備份檔的擁有者因此跟應用程式相同，`ledger` 的 ssh 金鑰也只有 `ledger` 讀得到。每天 02:15 備份、每週日 03:45 還原檢查，這兩個時間是這次假設的離峰時段，前提是記帳主機在這兩個時間開著；主機會睡眠或關機時（例如筆電），可以改用 systemd timer 並設 `Persistent=true`，錯過的那一次在下一次開機時補跑（systemd.timer(5)；沒有實跑），這時 env 檔是 shell 語法、不能直接給 `EnvironmentFile=`，`ExecStart=` 寫成 `/bin/bash -c '. /etc/ledger-backup.env && /usr/local/bin/ledger-backup.sh'`。裝 crontab 之前，以 root 建好 log 的目錄：目錄不存在時，shell 開不了 `>>` 指向的檔案，括號裡的備份不會執行，cron 寄出的那一行指向一個不存在的 log（從 shell 的轉向機制推論，沒有實跑）。下面的內容以 root 用 `crontab -u ledger -e` 裝進 `ledger` 的 crontab；以 root 自己的 crontab 執行時，備份找不到 `ledger` 的金鑰，還原檢查印 `run as the application's user, not root`（從腳本的寫法推論）。心跳服務還沒設好時，先拿掉每一行的 `&& curl …`，否則 `curl` 拿到佔位的網址而每次失敗，每天寄一封 `FAIL`；拿掉之後，cron 本身停掉或主機關機時備份與還原檢查都不執行，也沒有任何信，心跳設好之後再加回：
+備份腳本與還原檢查都裝在 `ledger` 的 crontab：備份檔的擁有者因此跟應用程式相同，`ledger` 的 ssh 金鑰也只有 `ledger` 讀得到。每天 02:15 備份、每週日 03:45 跑 `.backup` 版的還原檢查、04:15 跑 Litestream 版的還原檢查，這幾個時間是這次假設的離峰時段，前提是記帳主機在這些時間開著；主機會睡眠或關機時（例如筆電），可以改用 systemd timer 並設 `Persistent=true`，錯過的那一次在下一次開機時補跑（systemd.timer(5)；沒有實跑），這時 env 檔是 shell 語法、不能直接給 `EnvironmentFile=`，`ExecStart=` 寫成 `/bin/bash -c '. /etc/ledger-backup.env && /usr/local/bin/ledger-backup.sh'`。裝 crontab 之前，以 root 建好 log 的目錄：目錄不存在時，shell 開不了 `>>` 指向的檔案，括號裡的備份不會執行，信裡是 sh 的 `cannot create … Directory nonexistent` 與 `FAIL` 那一行（實測在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/) 的〈只在失敗時寄一行的寫法：括號、`>>log 2>&1` 與 `|| echo`〉）。下面的內容以 root 用 `crontab -u ledger -e` 裝進 `ledger` 的 crontab；以 root 自己的 crontab 執行時，備份找不到 `ledger` 的金鑰，還原檢查印 `run as the application's user, not root`（從腳本的寫法推論）。心跳服務還沒設好時，先拿掉每一行的 `&& curl …`，否則 `curl` 拿到佔位的網址而每次失敗，每天寄一封 `FAIL`；拿掉之後，cron 本身停掉或主機關機時備份與還原檢查都不執行，也沒有任何信，心跳設好之後再加回：
 
 ```bash
 # 記帳主機，以 root 執行
@@ -451,18 +455,19 @@ PATH=/usr/local/bin:/usr/bin:/bin
 MAILTO=<收失敗通知的信箱>
 15 2 * * *  ( . /etc/ledger-backup.env && /usr/local/bin/ledger-backup.sh && touch "$BACKUP_DIR/last-ok" && curl -fsS -m 10 "$BACKUP_HEARTBEAT_URL" ) >>/var/log/ledger/backup.log 2>&1 || echo "ledger-backup FAIL: see /var/log/ledger/backup.log"
 45 3 * * 0  ( . /etc/ledger-backup.env && /usr/local/bin/ledger-restore-check.sh && curl -fsS -m 10 "$RESTORE_HEARTBEAT_URL" ) >>/var/log/ledger/restore-check.log 2>&1 || echo "ledger-restore-check FAIL: see /var/log/ledger/restore-check.log"
-# Litestream 版：上一行的 ledger-restore-check.sh 換成 ledger-litestream-check.sh
-# 45 3 * * 0  ( . /etc/ledger-backup.env && /usr/local/bin/ledger-litestream-check.sh && curl -fsS -m 10 "$RESTORE_HEARTBEAT_URL" ) >>/var/log/ledger/restore-check.log 2>&1 || echo "ledger-litestream-check FAIL: see /var/log/ledger/restore-check.log"
+# 用 Litestream 複製時加這一行；沒有用 Litestream 時不加
+15 4 * * 0  ( . /etc/ledger-backup.env && /usr/local/bin/ledger-litestream-check.sh && curl -fsS -m 10 "$LITESTREAM_HEARTBEAT_URL" ) >>/var/log/ledger/litestream-check.log 2>&1 || echo "ledger-litestream-check FAIL: see /var/log/ledger/litestream-check.log"
 ```
 
-資料庫用 Litestream 複製時，還原檢查那一行換成上面 crontab 最後那一行註解掉的 Litestream 版。換掉之後，NAS 上 `.backup` 的副本不再被還原過：備份排程停掉時只剩心跳發現得到，NAS 上的副本損壞要到真正要還原的那一天才發現；而誤刪之後要找回誤刪之前的資料，靠的仍是 NAS 上依份數保留的 `.backup` 副本，Litestream 的 replica 會連誤刪一起複製。〈NAS 上的輪替〉與〈還原檢查印出的 FAIL〉寫的偵測，以及成本表可見性那一列的「NAS 上的副本損壞」，都只在 `.backup` 版的還原檢查成立。
+資料庫用 Litestream 複製時，crontab 最後那一行的 Litestream 版跟 `.backup` 版的還原檢查並存，不取代它。兩支驗的是不同的副本：NAS 上依份數保留的 `.backup` 副本是誤刪之後找回誤刪之前資料的來源，Litestream 的 replica 會連誤刪一起複製；只跑 Litestream 版時，`.backup` 的副本不再被還原過，備份排程停掉時只剩心跳發現得到，NAS 上的副本損壞要到真正要還原的那一天才發現，〈NAS 上的輪替〉與〈還原檢查印出的 FAIL〉寫的偵測也都不再成立。並存時兩行各給一個心跳網址與一份 log：共用 `RESTORE_HEARTBEAT_URL` 時，其中一行照常每週送出心跳，另一行被拿掉或一直失敗的那幾週心跳服務照樣收得到訊號，不會通知（從心跳服務以網址區分工作推論）；分開的 log 讓 `tail -n 1` 讀到的是那一支自己最近一次的結果。兩行排在不同的時間，因為兩支都把副本放在 `$DRILL_DIR/ledger.db`，開頭都先刪掉上一次的副本，同時執行時一支會刪掉另一支正在檢查的檔（從腳本的寫法推論）；04:15 跟 03:45 隔 30 分鐘，這次兩支各花不到 11 秒。
 
-這次把 cron 的時間欄改成 `* * * * *`，讓 cron 在記帳主機每分鐘執行備份那一行（照著驗證時把 `REMOTE` 指到 NAS 上另一個目錄，原因在〈NAS 上的輪替〉），心跳網址指向 NAS 上一個代表心跳服務的 HTTP 端點；Litestream 版那一行也照同樣的方式讓 cron 執行過。改回 02:15 與週日 03:45 的時間欄之後兩行都沒有在 cron 底下跑過，`.backup` 版的還原檢查那一行則完全沒有在 cron 底下跑過。第一次排程執行之後，`tail -n 1 /var/log/ledger/backup.log` 應該是 `ledger-backup OK: …`，`ls -l /var/backups/ledger/last-ok` 的時間是那一次執行的時間；`ledger` 的本機信箱是 `/var/mail/ledger`。
+2026-12-09 讓 cron 以交錯的分鐘執行這兩行（`.backup` 版的時間欄 `*/2 * * * *`、Litestream 版 `1-59/2 * * * *`，其餘照上面的 crontab）：兩行各印兩次 `OK`，NAS 上的心跳端點依序收到 `/ping/litestream`、`/ping/restore` 各兩次，沒有信。接著以 `systemctl stop litestream` 停掉複製，寫入服務繼續寫入：Litestream 版那一行的 log 印 `ledger-litestream-check FAIL: replica behind: restored max id 492 < 515`，`ledger` 的信箱收到一封，內文只有 `ledger-litestream-check FAIL: see /var/log/ledger/litestream-check.log`，`/ping/litestream` 不再收到訊號；同一段期間 `.backup` 版那一行照常印 `OK`、照常送出 `/ping/restore`。
 
-- **`PATH`**：Debian 12 的 cron 交給工作的 `PATH` 是 `/usr/bin:/bin`（這次從 cron 寄出的信的 `X-Cron-Env` 讀到；crontab(5) 沒有寫 `PATH` 的預設值，也沒有說明它服務的情境）。裝在 `/usr/local/bin` 的 `litestream` 不在裡面，這次沒加 `PATH` 那一行時，Litestream 版的還原檢查印出 `litestream: command not found` 與 `ledger-litestream-check FAIL: litestream restore`；加上之後印 `OK`。手動以 `sudo -u ledger bash -c …` 執行時，`PATH` 是 sudo 的 `secure_path`（Debian 12 的 sudo 套件附的 `/etc/sudoers` 設成含 `/usr/local/bin` 的一串），所以這個差別手動跑看不到。
-- **失敗的信**：括號裡整串指令的輸出都寫進 log，括號裡的指令串以非零結束時 `||` 之後的 `echo` 印出一行，cron 把工作印到 stdout 與 stderr 的輸出寄給 `MAILTO`（不設時寄給 crontab 的擁有者，crontab(5)；文件沒有說明這個預設值服務的情境，效果是信留在這台主機的 `ledger` 信箱，有人登入這台主機才讀得到，所以這裡設成收得到通知的信箱）。所以只有失敗時會寄信：這次成功的那一分鐘沒有信，心跳端點停掉的下一分鐘，`ledger` 的本機信箱收到一封，內文只有 `ledger-backup FAIL: see /var/log/ledger/backup.log`。這次的信由以 apt 裝 cron 時一起裝的 exim4 投遞到本機信箱；寄到外部信箱要另外設定主機的寄信，這次沒有實跑；寄信的設定與推播到手機的做法在 [服務掛了怎麼自動知道：從肉眼盯到主動告警](/linux/debug/service-failure-monitoring/) 的〈第二層：推去哪裡（關鍵是能離開這台機器）〉，改用 [systemd timer](/linux/dotfile/knowledge-cards/systemd-timer/) 排程時以 `OnFailure=` 通知的寫法在同一篇的〈第一層：systemd 原生 `OnFailure` 鉤子（不裝額外服務）〉。
-- **心跳**：備份與還原檢查都 `OK` 之後，crontab 那一行的 `curl` 各自向記帳主機以外的心跳服務送一次訊號，心跳服務在週期加寬限（grace period）之內沒收到就通知；這是 Dead Man's Switch（心跳監看），用來發現 cron 本身停掉、主機整台關機這類腳本沒有執行、因此不會印 `FAIL` 的情形。備份那一項的週期設 1 天，還原檢查那一項設 7 天，寬限依心跳服務的設法另設；這次的心跳端點是 NAS 上一個代表心跳服務的 HTTP 端點，沒有週期與寬限可設。心跳服務的挑選與週期、寬限的設法在 [第三方心跳監看與外部探測服務：挑選條件、healthchecks 的 ping 與 /fail、Alertmanager 的接法與演練](/backend/04-observability/vendors/prometheus/external-heartbeat-and-probe-services/) 的〈心跳監看服務的挑選條件〉與〈healthchecks 的 ping 網址、週期、寬限與 /fail〉。
-- **`curl` 的 `-f`、`-m 10`、`-sS`**：`curl` 預設在伺服器回 404 或 500 時仍以 0 結束；加上 `-f` 時，`curl` 遇到這類回應以非零結束，心跳網址的路徑打錯（伺服器回 404）時，cron 才會為這一行寄信。加上 `-m 10` 時，心跳服務沒有回應的話 `curl` 在 10 秒內放棄，不卡住 cron。加上 `-sS` 時，`curl` 不印進度、只印錯誤（curl(1)）。這次心跳端點停掉時，log 的最後一行是 `curl: (7) Failed to connect to nas port 8080`，前一行是備份的 `OK`：備份本身成功，信是 `curl` 送不出心跳而寄出的。
+2026-12-08 的第一次實驗把 cron 的時間欄改成 `* * * * *`，讓 cron 在記帳主機每分鐘執行備份那一行（照著驗證時把 `REMOTE` 指到 NAS 上另一個目錄，原因在〈NAS 上的輪替〉），心跳網址指向 NAS 上一個代表心跳服務的 HTTP 端點；兩支還原檢查在 cron 底下只以 2026-12-09 的交錯分鐘執行過。改回 02:15、週日 03:45 與 04:15 的時間欄之後，三行都沒有在 cron 底下跑過。第一次排程執行之後，`tail -n 1 /var/log/ledger/backup.log` 應該是 `ledger-backup OK: …`，`ls -l /var/backups/ledger/last-ok` 的時間是那一次執行的時間；`ledger` 的本機信箱是 `/var/mail/ledger`。
+
+- **`PATH`**：Debian 12 的 cron 交給工作的 `PATH` 是 `/usr/bin:/bin`（這次從 cron 寄出的信的 `X-Cron-Env` 讀到；crontab(5) 沒有寫 `PATH` 的預設值，也沒有說明它服務的情境）。裝在 `/usr/local/bin` 的 `litestream` 不在裡面，這次沒加 `PATH` 那一行時，Litestream 版的還原檢查印出 `litestream: command not found` 與 `ledger-litestream-check FAIL: litestream restore`；加上之後印 `OK`。手動以 `sudo -u ledger bash -c …` 執行時，`PATH` 是 sudo 的 `secure_path`（Debian 12 的 sudo 套件附的 `/etc/sudoers` 設成含 `/usr/local/bin` 的一串），所以這個差別手動跑看不到。cron 的 `PATH` 怎麼讀、跟登入 shell 的差別，以及在手動執行時重現 cron 環境的寫法，在 cron 失敗通知那一篇的〈cron 交給工作的環境：PATH、SHELL 與百分號〉。
+- **失敗的信**：括號把整串指令的輸出寫進 log，括號裡的指令串以非零結束時，`||` 之後的 `echo` 印出的那一行是 cron 收到的唯一輸出，所以只在失敗時寄信：這次成功的那一分鐘沒有信，心跳端點停掉的下一分鐘，`ledger` 的本機信箱收到一封，內文只有 `ledger-backup FAIL: see /var/log/ledger/backup.log`；log 的最後一行是 `curl: (7) Failed to connect to nas port 8080`，前一行是備份的 `OK`，備份本身成功，信是 `curl` 送不出心跳而寄出的。`MAILTO` 不設時信留在這台主機的 `ledger` 信箱，有人登入這台主機才讀得到，所以設成收得到通知的信箱；這次的信由以 apt 裝 cron 時一起裝的 exim4 投遞到本機信箱，寄到外部信箱要另外設定主機的寄信，這次沒有實跑。cron 依工作有沒有輸出決定寄不寄信的實測、`MAILTO` 的預設值，以及 Debian 的 exim4 預設只投遞本機、`MAILTO` 寫外部地址時信被退回的情形，在 cron 失敗通知那一篇的〈cron 寄信的條件與收件者：工作的輸出、exit status 與 MAILTO〉與〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉。改用 [systemd timer](/linux/dotfile/knowledge-cards/systemd-timer/) 排程時以 `OnFailure=` 通知的寫法在 [服務掛了怎麼自動知道：從肉眼盯到主動告警](/linux/debug/service-failure-monitoring/) 的〈第一層：systemd 原生 `OnFailure` 鉤子（不裝額外服務）〉。
+- **心跳**：備份、`.backup` 版的還原檢查與 Litestream 版的還原檢查各自 `OK` 之後，crontab 那一行的 `curl -fsS -m 10` 向記帳主機以外的心跳服務送一次訊號，三行各用一個網址，心跳服務在週期加寬限（grace period）之內沒收到就通知；這是 Dead Man's Switch（心跳監看），用來發現 cron 本身停掉、主機整台關機這類腳本沒有執行、因此不會印 `FAIL` 的情形。備份那一項的週期設 1 天，兩支還原檢查各設 7 天，寬限依心跳服務的設法另設；這次的心跳端點是 NAS 上一個代表心跳服務的 HTTP 端點，沒有週期與寬限可設。`-f`、`-m 10`、`-sS` 各自處理的失敗（網址打錯時伺服器回 404、心跳服務接受連線而不回應、進度表寫進 log）與實測，在 cron 失敗通知那一篇的〈排程本身停掉時的心跳：curl 的 -f、-m 10 與 -sS〉；心跳服務的挑選與週期、寬限的設法在 [第三方心跳監看與外部探測服務：挑選條件、healthchecks 的 ping 與 /fail、Alertmanager 的接法與演練](/backend/04-observability/vendors/prometheus/external-heartbeat-and-probe-services/) 的〈心跳監看服務的挑選條件〉與〈healthchecks 的 ping 網址、週期、寬限與 /fail〉。
 - **`last-ok`**：備份成功時 crontab 那一行更新 `$BACKUP_DIR/last-ok` 的修改時間，本篇沒有程式讀它；它給在主機本機檢查排程有沒有停的寫法用。那個寫法，以及用 `-mmin` 而不用 `-mtime` 的理由（`-mtime` 把時間差換算成天數時，macOS 與 GNU 的進位方式不同），在 [PostgreSQL 的還原演練與大版本升級預演寫成排程腳本：在還原副本上驗證 base backup、WAL archive 與 pg_upgrade](/backend/01-database/vendors/postgresql/hands-on/scheduled-restore-and-upgrade-rehearsal/) 的〈每週排程還原演練與升級預演：失敗的通知與排程停掉的偵測〉，套到 `last-ok` 上時間隔換成每天一次。
 
 ## 備份腳本與還原檢查降低與帶進的成本
@@ -472,9 +477,9 @@ MAILTO=<收失敗通知的信箱>
 | 成本面向       | 每日備份與每週還原檢查帶來的變化                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 重複與遺忘成本 | 降低與帶進都有。降低：每天的備份不再靠人記得做；還原的前半段（從 NAS 取回最新的一份、驗證、以應用程式的使用者查詢與寫入）寫在還原檢查裡，每週實際執行一次。把副本放回正式資料目錄時，還要先停掉應用程式、處理正式資料庫旁的 `-wal` 與 `-shm`、確認檔案屬於應用程式的使用者，這幾步不在還原檢查裡，手動的步驟在 [SQLite Backup Restore Drill](/backend/01-database/vendors/sqlite/hands-on/backup-restore-drill/)。帶進：腳本自己要維護，用到的 GNU `head`、`date`、`stat` 與 `paste` 換到 macOS 或 BSD 就要改寫，Litestream 換版本時設定的欄位可能改變；每週的 `FAIL` 讓這些失效在平時就被發現，修腳本的工時仍然存在 |
-| 可見性成本     | 降低與帶進都有。降低：來源路徑打錯、NAS 連不上、資料被大量刪除、備份排程停了、NAS 上的副本損壞（`.backup` 版的還原檢查）、Litestream 停止複製，原本要到還原那一天才看得到，現在腳本對每一種各印一行 `FAIL`，由 cron 寄出，排程整個停掉時由心跳服務通知；`litestream status` 在 Litestream 停掉時仍印 `ok`，複製是否還在進行只能從還原檢查看出。帶進：`FAIL` 的信要有人讀，驗證沒過的 `partial-` 檔要有人查完再刪                                                                                                                                                                                                     |
+| 可見性成本     | 降低與帶進都有。降低：來源路徑打錯、NAS 連不上、資料被大量刪除、備份排程停了、NAS 上的副本損壞、Litestream 停止複製，原本要到還原那一天才看得到，現在腳本對每一種各印一行 `FAIL`，由 cron 寄出，排程整個停掉時由心跳服務通知；`litestream status` 在 Litestream 停掉時仍印 `ok`，複製是否還在進行只能從還原檢查看出。帶進：`FAIL` 的信要有人讀，驗證沒過的 `partial-` 檔要有人查完再刪                                                                                                                                                                                                                               |
 | 知識成本       | 降低與帶進都有。降低：`.backup` 的路徑打錯會建出空資料庫、本機輪替會把誤刪之後的備份輪替進來、cron 的 `PATH` 比手動以 sudo 執行時少、Litestream 的 `host-key` 要填哪一把，這些寫在腳本的註解與這篇的說明裡。帶進：讀懂腳本要懂 `set -e` 遇到命令替換失敗時的行為、cron 寄信的條件與 ssh 金鑰的權限                                                                                                                                                                                                                                                                                                                   |
-| 資源成本       | 帶進：本機留 `KEEP` 份、NAS 留 60 份資料庫大小的副本，`DRILL_DIR` 留一份還原出來的副本；用 Litestream 時另外有一個常駐的程序與 NAS 上的 replica。本機的副本、`partial-` 檔與 `DRILL_DIR` 跟正式資料庫在同一個檔案系統時，佔的是應用程式寫入要用的空間：`MAX_DROP` 擋下之後每天多一份 `partial-`，空間滿了之後應用程式的寫入回 `SQLITE_FULL`（SQLite 的 result code 文件）                                                                                                                                                                                                                                            |
+| 資源成本       | 帶進：本機留 `KEEP` 份、NAS 留 60 份資料庫大小的副本，`DRILL_DIR` 留一份還原出來的副本；用 Litestream 時另外有一個常駐的程序、NAS 上的 replica，以及每週多一次從 replica 的還原。本機的副本、`partial-` 檔與 `DRILL_DIR` 跟正式資料庫在同一個檔案系統時，佔的是應用程式寫入要用的空間：`MAX_DROP` 擋下之後每天多一份 `partial-`，空間滿了之後應用程式的寫入回 `SQLITE_FULL`（SQLite 的 result code 文件）                                                                                                                                                                                                            |
 | 財務成本       | 不適用：備份送到既有的 NAS，心跳服務用免費方案時沒有新的帳單；送到雲端的物件儲存時，儲存量與請求數的費用要算進來，這篇沒有涵蓋                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | 等待成本       | 不適用：備份腳本與還原檢查在離峰時段由 cron 執行，沒有人要等它的結果才能繼續工作，結果在收到信或查看 log 時讀                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | 協作成本       | 不適用：這篇的記帳資料由一個人寫入、腳本也由同一個人維護；資料庫有其他人在寫、或 NAS 由別人管理時，`MAX_DROP` 的值與 NAS 上 `backup-ledger` 的權限要跟他們講好                                                                                                                                                                                                                                                                                                                                                                                                                                                       |

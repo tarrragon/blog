@@ -22,7 +22,7 @@ tags: ["backend", "observability", "monitoring", "alerting"]
 
 **排程工作與背景工作。** 每晚的備份、報表、資料清理不在請求路徑上，它們沒跑的時候沒有任何請求失敗。監看的做法與告警鏈的心跳相同：工作完成時對心跳監看服務送一次心跳，沒按時送到就通知，見 [Dead Man's Switch（心跳監看）](/backend/knowledge-cards/dead-mans-switch/)。佇列的消費端（背景工作者）沒有端點，服務網路內的探測打不到它；它停掉、或卡在一筆反覆重試的訊息時，使用者的請求照常成功，工作在佇列裡堆積。監看的對象是工作被處理的速度：佇列裡最舊一筆等了多久、[consumer lag](/backend/knowledge-cards/consumer-lag/)、[死信佇列](/backend/knowledge-cards/dead-letter-queue/)的筆數，由佇列的 exporter 或業者的指標讀取，有的佇列直接提供最舊一筆的等待時間（SQS），有的只給筆數差、要另外換算成時間；規則以等待時間寫，因為佇列長度的正常範圍隨流量變化，consumer 的設計見 [3.4 consumer 設計與去重](/backend/03-message-queue/consumer-design/)。
 
-**備份。** 每晚的備份工作完成時同樣送一次心跳，此外還有兩項：託管資料庫自己做的備份沒有可以送心跳的工作，預期改寫成「最近一次備份的時間在一天以內」，監看業者記錄的最近備份時間；而備份工作成功只證明檔案寫出去了，還原得回來要實際還原一次才知道，見 [備份與還原的地基](/devops/going-live/backup-restore-basics/)。
+**備份。** 每晚的備份工作完成時同樣送一次心跳，此外還有兩項：託管資料庫自己做的備份沒有可以送心跳的工作，預期改寫成「最近一次備份的時間在一天以內」，監看業者記錄的最近備份時間；而備份工作成功只證明檔案寫出去了，還原得回來要實際還原一次才知道，見 [備份與還原的地基](/devops/going-live/backup-restore-basics/)。每天的備份與每週的還原檢查都排進 cron、各自送一次心跳的一個實例，在 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/)。
 
 **安全。** 攻擊者以竊取的帳號登入、提升權限、匯出資料時，每一個請求在元件指標與請求指標上都是正常的請求。監看的對象是行為：登入失敗的次數與來源、權限變更、管理操作、異常的大量讀取，資料來源是稽核紀錄（[Audit Log](/backend/knowledge-cards/audit-log/)）。稽核紀錄的邊界見 [4.12 Audit Log 邊界與 PII 治理](/backend/04-observability/audit-log-governance/)，偵測規則的涵蓋範圍與誤報成本見 [7.13 偵測覆蓋率與訊號治理](/backend/07-security-data-protection/detection-coverage-and-signal-governance/)。另一類不經過請求：映像與相依套件出現新的已知弱點（CVE）時服務照常運作，由弱點掃描定期比對，映像與相依套件的信任見 [7.12 供應鏈完整性與 Artifact 信任](/backend/07-security-data-protection/supply-chain-integrity-and-artifact-trust/)。
 

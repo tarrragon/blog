@@ -88,7 +88,7 @@ docker compose -f compose.old.yml up -d
 docker compose -f compose.old.yml logs litestream
 ```
 
-日誌裡出現 `replicating to type=file sync-interval=1s path=/replica/app` 與 `snapshot complete` 之後，Litestream 開始每秒把新的寫入送進 replica。`sync-interval=1s` 是 0.5.17 的預設值，它決定主機在兩次同步之間故障時最多遺失幾秒的寫入；調大可以減少送往 replica 的請求數（物件儲存依請求數計費時省的是這一項），代價是遺失的時間範圍跟著變大。這次用預設值，沒有比較其他值。`litestream status` 列出本機的狀態（`local txid` 與 `wal size`）。它不連 replica，Litestream 的程序停了也照樣印 `ok`；判斷複製是否還在進行，要從 replica 還原出來比對，排成每週執行的寫法在 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/) 的〈已經用 Litestream 複製的資料庫：還原檢查改從 replica 還原〉：
+日誌裡出現 `replicating to type=file sync-interval=1s path=/replica/app` 與 `snapshot complete` 之後，Litestream 開始每秒把新的寫入送進 replica。`sync-interval=1s` 是 0.5.17 的預設值，它決定主機在兩次同步之間故障時最多遺失幾秒的寫入；調大可以減少送往 replica 的請求數（物件儲存依請求數計費時省的是這一項），代價是遺失的時間範圍跟著變大。這次用預設值，沒有比較其他值。`litestream status` 列出本機的狀態（`local txid` 與 `wal size`）。它不連 replica，Litestream 的程序停了也照樣印 `ok`；判斷複製是否還在進行，要從 replica 還原出來比對，排成每週執行的寫法在 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/) 的〈已經用 Litestream 複製的資料庫：另加一支從 replica 還原的還原檢查〉：
 
 ```bash
 docker compose -f compose.old.yml exec litestream litestream status -config /etc/litestream.yml

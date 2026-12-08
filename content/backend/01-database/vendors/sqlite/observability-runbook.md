@@ -126,4 +126,4 @@ Handoff 的重點是把低操作成本保留下來。SQLite 的好處來自少�
 
 ## 下一步路由
 
-Observability / runbook 完成後，下一步要接到具體演練。Backup 與 restore 讀 [SQLite backup restore drill](/backend/01-database/vendors/sqlite/hands-on/backup-restore-drill/)；WAL 與 busy 讀 [WAL busy reproduction](/backend/01-database/vendors/sqlite/hands-on/wal-busy-reproduction/)；正式服務的 evidence 可對齊 [Observability Evidence Package](/backend/04-observability/observability-evidence-package/) 與 [Incident Decision Log](/backend/08-incident-response/incident-decision-log/)。
+Observability / runbook 完成後，下一步要接到具體演練。Backup 與 restore 讀 [SQLite backup restore drill](/backend/01-database/vendors/sqlite/hands-on/backup-restore-drill/)；把備份排成每天執行、每週從另一台機器取回還原一次，並在失敗時收到信、排程停掉時收到心跳服務的通知，讀 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/)；WAL 與 busy 讀 [WAL busy reproduction](/backend/01-database/vendors/sqlite/hands-on/wal-busy-reproduction/)；正式服務的 evidence 可對齊 [Observability Evidence Package](/backend/04-observability/observability-evidence-package/) 與 [Incident Decision Log](/backend/08-incident-response/incident-decision-log/)。
