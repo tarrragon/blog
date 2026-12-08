@@ -319,7 +319,7 @@ PostgreSQL 沒有直接的 09 case（多數 09 case 用 managed vendor）、但�
 
 - 完整 T1 對照：[01-database vendors index](/backend/01-database/vendors/)
 - 平行：[MySQL vendor](/backend/01-database/vendors/mysql/)、[Aurora vendor](/backend/01-database/vendors/aurora/)（managed PostgreSQL）
-- 操作：[PostgreSQL Hands-on](/backend/01-database/vendors/postgresql/hands-on/)（local lab、pool、PITR、migration evidence、HA drill）
+- 操作：[PostgreSQL Hands-on](/backend/01-database/vendors/postgresql/hands-on/)（local lab、pool、PITR、migration evidence、HA drill、排程的還原演練與升級預演）
 - 上游：[1.1 高併發資料存取](/backend/01-database/high-concurrency-access/)、[1.3 Transaction Boundary](/backend/01-database/transaction-boundary/)
 - 下游：[1.10 KV / Document DB 容量規劃](/backend/01-database/kv-document-capacity-planning/)（PostgreSQL 不適用時的替代）/ [1.11 全球分散式 OLTP](/backend/01-database/global-distributed-oltp/)（PostgreSQL 不夠用時的升級路徑）
 - 跨模組：[9.5 瓶頸定位流程](/backend/09-performance-capacity/bottleneck-localization/) — connection / replication lag / vacuum 都是 PostgreSQL 常見 bottleneck 源

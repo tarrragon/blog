@@ -112,4 +112,4 @@ Drill retrospective 的核心責任是把演練缺口轉成下一步。
 5. Application secret / config 指不到 restored DB。
 6. Validation query 缺少 business invariant。
 
-完成本篇後，跨區恢復讀 [Cross-region DR](../../cross-region-dr/)；備份策略讀 [PITR + WAL Archiving](../../pitr-wal-archiving/)。
+完成本篇後，跨區恢復讀 [Cross-region DR](../../cross-region-dr/)；備份策略讀 [PITR + WAL Archiving](../../pitr-wal-archiving/)；把這套演練寫成每週執行的腳本、並在還原副本上預演大版本升級，讀 [PostgreSQL 的還原演練與大版本升級預演寫成排程腳本：在還原副本上驗證 base backup、WAL archive 與 pg_upgrade](../scheduled-restore-and-upgrade-rehearsal/)。
