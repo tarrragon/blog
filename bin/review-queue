@@ -10,7 +10,7 @@ context 之後跑這支工具，挑下一個要審的單位，再用 `--check` �
   bin/review-queue                              # 列出待審單位
   bin/review-queue --history <單位名>            # 列出這個單位的每個草稿 commit 與列了它的 Reviewed commit
   bin/review-queue --check <單位名>              # 這個單位能不能開始審、哪些新文章還帶 draft: true
-  bin/review-queue --file <路徑>                 # 列出改過這個檔案、帶 Review-Pending 的 commit
+  bin/review-queue --file <路徑>                 # 列出改過這個檔案、帶 Review-Pending 或被 Reviewed 列到的 commit
 
 在 repo 的任何子目錄跑都一樣：工具先切到 repo 的根目錄，`--file` 的路徑以執行時的目錄起算。
 
@@ -43,8 +43,12 @@ stderr 結尾一定印
 `review-queue: <單位名>: <state>, P pending commit(s), N round commit(s), M dirty file(s), K new draft(s)`。
 
 `--file`：判定延伸文章 session 用。stdout 對讀到的歷史裡改過這個檔案（含改名之前的路徑，`git log --follow`）
-的每個帶 `Review-Pending` 的 commit，由舊到新各印一行 `marked: <hash> <單位名> <標題>`。stderr 結尾一定印
-`review-queue: <路徑>: N marked commit(s)`。路徑在讀到的那一條歷史最新的 commit 裡不存在時 exit 2。
+的 commit 由舊到新印：帶 `Review-Pending` 的各印一行 `marked: <hash> <單位名> <標題>`；沒帶 `Review-Pending`、
+而被讀到的歷史裡某個 commit 的 `Reviewed` 列到的（hash 至少 7 碼，以前綴比對），各印一行
+`listed: <hash> <列到它的 commit> <標題>`，列到它的 commit 有好幾個時印最舊的那一個。後一種是標記開始使用之前
+提交、之後由審查 session 審過的草稿（cost-dimensions 的綜論 e9c102a9 由 7e4a974b 列到），沒有 trailer 可讀，
+只能從 `Reviewed` 認出。stderr 結尾一定印 `review-queue: <路徑>: N marked commit(s), M listed commit(s)`。
+路徑在讀到的那一條歷史最新的 commit 裡不存在時 exit 2。
 
 行為（不帶參數時）：
 - 掃讀到的歷史裡的全部 commit，只讀 trailer（`git log` 的 `%(trailers:key=...)`），正文裡
@@ -311,10 +315,18 @@ def print_history(unit, marked, listed_by, subjects):
 def print_file(path, base):
     if git("cat-file", "-e", f"{base}:{path}", ok=(0, 128)).returncode != 0:
         fail(f"{path} 在 {base} 裡不存在；改正路徑再跑")
+    refs = []  # (Reviewed 列的前綴, 列它的 commit)，由舊到新
+    out = git("log", "--reverse", f"--format=%H%x00%(trailers:key={REVIEWED},valueonly,separator=%x20)%x1e", base).stdout
+    for rec in out.split(RS):
+        rec = rec.strip("\n")
+        if not rec:
+            continue
+        src, rev = (rec.split("\x00") + [""])[:2]
+        refs += [(x.lower(), src) for x in re.split(r"[\s,]+", rev) if len(x) >= 7]
     fmt = f"%H%x00%s%x00%(trailers:key={PENDING},valueonly,separator=%x1f)%x1e"
     # --follow 與 --reverse 一起用時 git 不保證跟得到改名，所以照新到舊讀、再反轉
     out = git("log", "--follow", f"--format={fmt}", base, "--", path).stdout
-    n = 0
+    n_marked = n_listed = 0
     for rec in reversed(out.split(RS)):
         rec = rec.strip("\n")
         if not rec:
@@ -322,9 +334,14 @@ def print_file(path, base):
         h, subject, pend = (rec.split("\x00") + [""] * 3)[:3]
         units = [u.strip() for u in pend.split(US) if u.strip()]
         if units:
-            n += 1
+            n_marked += 1
             print(f"marked: {h[:8]} {'、'.join(dict.fromkeys(units))} {subject}")
-    sys.stderr.write(f"review-queue: {path}: {n} marked commit(s)\n")
+            continue
+        srcs = [src for ref, src in refs if h.startswith(ref)]
+        if srcs:
+            n_listed += 1
+            print(f"listed: {h[:8]} {srcs[0][:8]} {subject}")
+    sys.stderr.write(f"review-queue: {path}: {n_marked} marked commit(s), {n_listed} listed commit(s)\n")
 
 
 if __name__ == "__main__":

@@ -12,7 +12,7 @@
 
 - **討論 session**：使用者要求把一個主題分 session 寫、要求處理某個單位的修正 commit 裡「待討論 session 決定」的項目，或轉來延伸文章 session 要改的目錄頁內容或綜論的改法（〈延伸文章 session〉）。
 - **審查 session**：使用者要求審查分 session 寫的草稿（待審單位）或跑 `bin/review-queue`。
-- **延伸文章 session**：使用者要求寫某個模組 `## Backlog` 裡的一篇文章，而那個模組的綜論出現在帶 `Review-Pending` 的 commit 裡：`bin/review-queue --file <綜論的路徑>` 的 stderr 計數 `<路徑>: N marked commit(s)` 裡的數字不是 0。這個數字是 0 時不是延伸文章 session；路徑不存在時工具以 exit 2 結束，改正路徑再跑。模組沒有綜論時（不是照本分冊拆開寫的模組，或 Backlog 在大分類的目錄頁）也不是延伸文章 session：目錄頁 `_index.md` 不是綜論，拿它跑 `--file` 會算進改過目錄頁的其他草稿。
+- **延伸文章 session**：使用者要求寫某個模組 `## Backlog` 裡的一篇文章，而那個模組的綜論出現在草稿 commit 裡：`bin/review-queue --file <綜論的路徑>` 的 stderr 計數 `<路徑>: N marked commit(s), M listed commit(s)` 裡的 N 或 M 不是 0。N 是改過綜論、帶 `Review-Pending` 的 commit 數；M 是改過綜論、沒帶 `Review-Pending` 而被某個 commit 的 `Reviewed` 列到的 commit 數，標記開始使用之前提交、之後由審查 session 審過的綜論草稿沒有 trailer 可讀，算進 M。N 與 M 都是 0 時不是延伸文章 session；路徑不存在時工具以 exit 2 結束，改正路徑再跑。模組沒有綜論時（不是照本分冊拆開寫的模組，或 Backlog 在大分類的目錄頁）也不是延伸文章 session：目錄頁 `_index.md` 不是綜論，拿它跑 `--file` 會算進改過目錄頁的其他草稿。
 
 拆開的理由：寫文章的輸出，以及多輪審查時派發的 session 收到的 reviewer 報告，都佔掉大量 context；context 被壓縮之後，session 記得的對話內容變得不精確，而跟使用者討論方向的那個 session 最需要精確記得使用者確認過什麼。不拆的理由：拆開要多一次交接，討論 session 交接時漏給的材料（例如素材的原話），審查 session 要經由使用者再向討論 session 要一次。
 

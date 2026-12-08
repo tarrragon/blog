@@ -326,13 +326,39 @@ class ReviewQueue(unittest.TestCase):
         r = subprocess.run([TOOL, "--file", "m/_index.md"], cwd=sub, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout, f"marked: {a[:8]} m 綜論草稿\n")
-        self.assertIn("content/m/_index.md: 1 marked commit(s)", r.stderr)
+        self.assertIn("content/m/_index.md: 1 marked commit(s), 0 listed commit(s)", r.stderr)
         r = subprocess.run([TOOL, "--file", "x.md"], cwd=self.root, capture_output=True, text=True)
         self.assertEqual((r.returncode, r.stdout), (0, ""))
-        self.assertIn("0 marked commit(s)", r.stderr)
+        self.assertIn("x.md: 0 marked commit(s), 0 listed commit(s)", r.stderr)
         r = subprocess.run([TOOL, "--file", "nope.md"], cwd=self.root, capture_output=True, text=True)
         self.assertEqual(r.returncode, 2)
         self.assertNotIn("marked commit(s)", r.stderr)
+
+    def test_file_counts_unmarked_commits_listed_by_reviewed(self):
+        # cost-dimensions 的綜論草稿 e9c102a9 提交在標記開始使用之前、沒有 Review-Pending，之後由 7e4a974b 的 Reviewed 列到
+        def run_file():
+            return subprocess.run([TOOL, "--file", "content/m/overview.md"], cwd=self.root, capture_output=True, text=True)
+
+        self.commit("x.md", "init\n")
+        old = self.commit("content/m/overview.md", "綜論草稿\n")
+        r = run_file()
+        self.assertEqual((r.returncode, r.stdout), (0, ""))
+        self.assertIn("content/m/overview.md: 0 marked commit(s), 0 listed commit(s)", r.stderr)
+        self.commit("x.md", f"短前綴不算\n\nReviewed: {old[:6]}\n")
+        self.assertIn("0 marked commit(s), 0 listed commit(s)", run_file().stderr)
+        fix = self.commit("content/m/overview.md", f"審查修正\n\nReviewed: {old[:8]}\n")
+        self.commit("x.md", f"再列一次\n\nReviewed: {old}\n")
+        r = run_file()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout, f"listed: {old[:8]} {fix[:8]} 綜論草稿\n")
+        self.assertIn("content/m/overview.md: 0 marked commit(s), 1 listed commit(s)", r.stderr)
+        # 被 Reviewed 列到、但沒改過這個檔案的 commit 不算；帶 Review-Pending 又被列到的只算在 marked
+        other = self.commit("x.md", "別的草稿\n")
+        draft = self.commit("content/m/overview.md", "綜論改稿\n\nReview-Pending: m\n")
+        self.commit("x.md", f"修正\n\nReviewed: {other[:8]} {draft[:8]}\n")
+        r = run_file()
+        self.assertEqual(r.stdout, f"listed: {old[:8]} {fix[:8]} 綜論草稿\nmarked: {draft[:8]} m 綜論改稿\n")
+        self.assertIn("content/m/overview.md: 1 marked commit(s), 1 listed commit(s)", r.stderr)
 
     def test_outside_repo_and_extra_args_exit_2(self):
         r = subprocess.run([TOOL], cwd=self.base, capture_output=True, text=True)
