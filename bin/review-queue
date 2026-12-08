@@ -46,7 +46,7 @@ stderr 結尾一定印
 的 commit 由舊到新印：帶 `Review-Pending` 的各印一行 `marked: <hash> <單位名> <標題>`；沒帶 `Review-Pending`、
 而被讀到的歷史裡某個 commit 的 `Reviewed` 列到的（hash 至少 7 碼，以前綴比對），各印一行
 `listed: <hash> <列到它的 commit> <標題>`，列到它的 commit 有好幾個時印最舊的那一個。後一種是標記開始使用之前
-提交、之後由審查 session 審過的草稿（cost-dimensions 的綜論 e9c102a9 由 7e4a974b 列到），沒有 trailer 可讀，
+提交、之後由審查 session 審過的草稿（cost-dimensions 的綜論 e9c102a9 由 7e4a974b 列到），沒有 `Review-Pending` 可讀，
 只能從 `Reviewed` 認出。stderr 結尾一定印 `review-queue: <路徑>: N marked commit(s), M listed commit(s)`。
 路徑在讀到的那一條歷史最新的 commit 裡不存在時 exit 2。
 
