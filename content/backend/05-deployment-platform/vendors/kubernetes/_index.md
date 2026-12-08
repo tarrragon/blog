@@ -182,6 +182,7 @@ kubectl logs <name> --previous        # 看 crash 前一輪的 container log
 ## 下一步路由
 
 - 入門：[Kubernetes 的元件與請求路徑](/backend/05-deployment-platform/vendors/kubernetes/components-and-request-path/)、[單機練習用的 Kubernetes](/backend/05-deployment-platform/vendors/kubernetes/local-practice-clusters/)
+- 上線前讀 AI 產出的 manifest：[Kubernetes 的 manifest 交給 AI 寫時要自己讀懂的部分：資源限制、probe、權限與儲存](/backend/05-deployment-platform/vendors/kubernetes/verify-ai-written-manifests/)，寫記憶體與 CPU 上限、liveness 與 readiness、ServiceAccount 的綁定、ReadWriteOnce 的 PVC 與 PV 回收政策各自在什麼條件下出錯，以及在既有叢集找出同類寫法的 `kubectl` 查詢
 - 上游概念：[5.2 K8s deployment](/backend/05-deployment-platform/kubernetes-deployment/)
 - 平行 vendor：[Docker](/backend/05-deployment-platform/vendors/docker/)、[Envoy](/backend/05-deployment-platform/vendors/envoy/)
 - 下游能力：[6 reliability](/backend/06-reliability/)（release gate）、[8 incident response](/backend/08-incident-response/)
