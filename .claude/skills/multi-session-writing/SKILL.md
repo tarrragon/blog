@@ -62,7 +62,7 @@ unit: multi-session-writing
 
 使用者要求處理某個單位的修正 commit 裡「待討論 session 決定」的項目時（多半是新開的 session），從「等審查結果」那一步開始，方向從那個單位的草稿 commit 的 message 讀。
 
-1. **對齊方向**：照 `writing-process.md`〈新文章動筆前對齊方向〉寫出各項（那一節開頭寫的不適用的單位不寫，草稿 commit 的方向段寫「不適用：<哪一種>」，方向段的定義在 `multi-session.md`〈紀錄寫在草稿 commit 與修正 commit〉）；單位改到規則類文件時，另外寫出 `multi-session.md`〈紀錄寫在草稿 commit 與修正 commit〉方向段要的這一批要處理的情形，跟其他項目一起等使用者回覆；等使用者回覆，使用者修正過哪一項、改成什麼，寫進之後草稿 commit 的方向段。
+1. **對齊方向**：照 `writing-process.md`〈新文章動筆前對齊方向〉寫出各項（那一節開頭寫的不適用的單位不寫，草稿 commit 的方向段寫「不適用：<哪一種>」，方向段的定義在 `multi-session.md`〈紀錄寫在草稿 commit 與修正 commit〉）；單位改到規則類文件時，另外寫出 `multi-session.md`〈紀錄寫在草稿 commit 與修正 commit〉方向段要的使用者原話與這一批要處理的情形；寫出的各項一起等使用者回覆，使用者修正過哪一項、改成什麼，寫進之後草稿 commit 的方向段。
 2. **寫稿到完稿檢查**：照 `writing-process.md`〈文章產出流程〉從更新模組大綱做到完稿檢查，第一次改每個檔案之前照 `multi-session.md`〈不改別的單位的檔案〉跑 `bin/review-queue`。延伸文章的題目在更新模組大綱時登記進模組目錄頁的 `## Backlog`。`content/` 的新文章在 frontmatter 帶 `draft: true`。
 3. **提交草稿並推送**：commit message 照 `multi-session.md`〈紀錄寫在草稿 commit 與修正 commit〉的草稿 commit 那一項寫，範本在 [references/handoff-example.md](references/handoff-example.md)。提交之前再跑一次 `bin/review-queue`（`multi-session.md`〈不改別的單位的檔案〉「提交含這個檔案的 commit 之前」那一次），用 `bin/commit-files` 提交。推送之前跑 `git show --diff-filter=A --name-only --format= <這次的每個草稿 hash...> -- content/`，列出的每一篇新文章確認 frontmatter 帶 `draft: true`，漏寫的補一個 commit。用 `bin/push-main` 推送，再跑 `bin/review-queue`，確認這次推送的每一個草稿 commit 的 hash 都在這個單位的 `pending:` 裡（改到共用 skill 時不跑 `skill-sync push`：`docs/rules/skills.md`〈推送前的檢查〉的「這支 skill 沒有待審的草稿」那一項不成立）。`pending:` 缺了其中一個 hash 時，對那個 hash 用 `git log -1 --format='%(trailers)' <hash>` 看原因：
    - 輸出空白：git 沒把那一段讀成 trailer（段裡夾了別的文字、前面沒空一行，或它後面還有一段文字）。
