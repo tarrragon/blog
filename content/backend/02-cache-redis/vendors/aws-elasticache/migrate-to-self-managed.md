@@ -107,6 +107,8 @@ ElastiCache CloudWatch metrics 對應的自管替代：
   aws s3 cp /data/dump.rdb s3://backup-bucket/redis/$(date +\%Y\%m\%d).rdb
 ```
 
+`aws` CLI 裝在 `/usr/local/bin` 時，cron 交給工作的 `PATH`（Debian 上是 `/usr/bin:/bin`）不含這個目錄，這個工作在 cron 底下會以找不到指令結束；在 crontab 最上面設一行 `PATH`，cron 就把它交給底下的每一個工作。備份失敗時只寄一行通知，以及排程本身停掉時由主機以外的心跳發現，寫法見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
+
 Production 建議搭配 [persistence fork latency](/backend/02-cache-redis/vendors/redis/persistence-fork-latency/) 的監控，確認 BGSAVE 的 fork 不會造成延遲 spike。
 
 ## 階段三：資料搬遷與切換

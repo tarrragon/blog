@@ -110,7 +110,7 @@ aliases: ["/infra/upgrade/upgrade-framework/"]
 ### 退役前的檢查
 
 - 舊環境的存取 log 是否歸零？（有流量代表還有東西指向它）
-- 所有 cron job 是否都已在新環境運行？
+- 所有 cron job 是否都已在新環境運行？（`journalctl -t CRON` 有沒有這個工作的 `CMD` 紀錄、心跳服務有沒有收到訊號，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)）
 - 外部系統的 webhook / callback URL 是否都已更新？
 - 舊環境上有沒有需要歸檔的資料？（log、上傳檔案、備份快照）
 

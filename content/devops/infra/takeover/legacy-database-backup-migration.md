@@ -121,6 +121,8 @@ rclone copy "$BACKUP_DIR" gdrive:project-backups/db/ --max-age 7d
 find "$BACKUP_DIR" -name "*.sql.gz" -mtime +30 -delete
 ```
 
+用 Linux cron 排程這支腳本時，備份失敗怎麼通知到人、排程本身停掉時怎麼發現，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
+
 **沒有 cron 也沒有遠端 MySQL**：只能靠手動的 phpMyAdmin 匯出，加上 cPanel 的「備份精靈」（如果主機方案包含）。cPanel 備份精靈可以設定每日或每週的完整備份（含資料庫 + 檔案），但免費方案通常不支援排程。這是最受限的情境——如果連手動匯出都嫌麻煩，最高優先的升級路徑是開通遠端 MySQL 存取。
 
 ## 資料庫變更的 migration 紀律

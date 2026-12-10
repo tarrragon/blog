@@ -34,7 +34,7 @@ tags: ["backend", "observability", "reliability", "monitoring", "failure-domain"
 
 成立的條件有三個。觀察者在送出心跳那台主機（跑 Alertmanager 的那一台）的失效域以外：跑在同一台主機上的觀察者，主機停掉時跟著停。觀察者的通知管道不依賴那台主機，也不寄到被監看服務網域底下的信箱：觀察者也透過那台主機上的推播服務通知時，心跳中斷的通知會走那條已經停掉的路；被監看服務的網域過期時，寄到那個網域的所有通知會一起收不到，觀察者的通知不能也在其中。Alertmanager 實際送出心跳的最長間隔（`repeat_interval` 加一個 `group_interval`，因為 Alertmanager 只在 `group_interval` 的時間點檢查要不要重送）要小於觀察者設定的週期加寬限，參數的寫法見 [Alertmanager 的通知管道](/backend/04-observability/vendors/prometheus/alertmanager-notification-channels/) 的〈Watchdog：告警鏈本身的心跳〉。
 
-沒有 Prometheus 的主機也能送心跳：以 systemd 的計時器定時對心跳監看服務送請求，做法見 [服務掛了怎麼自動知道](/linux/debug/service-failure-monitoring/) 的〈第三層：整台機器死掉怎麼辦（監控自己的盲點）〉。排程工作（備份、匯出）同樣可以在跑完時自己送一次心跳，那時心跳回答的是「工作有沒有跑完」。
+沒有 Prometheus 的主機也能送心跳：以 systemd 的計時器定時對心跳監看服務送請求，做法見 [服務掛了怎麼自動知道](/linux/debug/service-failure-monitoring/) 的〈第三層：整台機器死掉怎麼辦（監控自己的盲點）〉。排程工作（備份、匯出）同樣可以在跑完時自己送一次心跳，那時心跳監看服務收到心跳代表工作跑完了；cron 工作上的寫法（`curl` 接在工作的 `&&` 之後送心跳）見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/) 的〈排程本身停掉時的心跳：curl 的 -f、-m 10 與 -sS〉。
 
 ### 外部探測：使用者看到的結果
 

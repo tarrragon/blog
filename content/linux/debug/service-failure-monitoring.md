@@ -154,7 +154,7 @@ HTTPServer(("127.0.0.1", 8899), H).serve_forever()
 處理器腳本裡那一段 `curl` 可以換成任何管道：
 
 - **ntfy**（`ntfy.sh` 或自架）：一行 `curl` 推到手機，最省事，上面的例子就是。它怎麼運作、公共站 vs 自架、以及「topic 名稱就是唯一的密碼」這個安全模型，見 [ntfy：推送通知服務](../ntfy-push-notification-service/)。
-- **email**：要先設好一個 MTA（如 `msmtp`），腳本改成 `mail` / `sendmail`。
+- **email**：要先設好一個 MTA（如 `msmtp`），腳本改成 `mail` / `sendmail`。Debian 裝 cron 時一起裝進來的 exim4 預設只把信投遞到本機信箱，所以主機上裝了 MTA，信不一定送得出這台主機；信的去向與驗法見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/) 的〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉。
 - **Telegram bot、Apprise**（一個工具打多個目標）等。
 
 判斷標準只有一條：**告警要送到機器外**。送桌面 `notify-send` 只有你正盯著螢幕時才有用；送手機或 email，離開座位、人在外面也收得到。一台跑正事的機器，告警管道應該落在它之外。

@@ -24,6 +24,8 @@ cron 在接手維運時是容易被忽略的隱藏工作——它不像 web 服�
 
 五個時間欄位依序是分鐘（0-59）、小時（0-23）、日（1-31）、月（1-12）、星期幾（0-7，0 和 7 都是星期日）。`*` 代表「每一個」，`*/5` 代表「每 5 個」。
 
+指令部分裡沒有跳脫的 `%` 會被 cron 換成換行，所以 `date +%F` 寫在 crontab 那一行時要寫成 `date +\%F`（實測見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/) 的〈cron 交給工作的環境：PATH、SHELL 與百分號〉）。範例第二行每 5 分鐘送一次心跳，收到它只代表主機上的 cron 還在跑；要讓心跳代表某個工作成功，`curl` 要接在那個工作指令的 `&&` 之後。
+
 ## 可觀察訊號
 
 接手維運時盤點 cron job：
@@ -46,7 +48,7 @@ ls /etc/cron.d/
 
 ## 判斷條件與後果
 
-cron job 跑失敗時不會有使用者看到錯誤畫面，所以除了排程頻率，另外兩項設定決定失敗是否被人看見。失敗通知：cron 預設把工作印出的輸出寄 email，依工作有沒有輸出決定是否寄信，不看結束狀態（exit status），所以工作以非 0 結束而沒有任何輸出時 cron 不寄信，工作成功而印了一行時 cron 每次都寄信；主機的 email 沒配好時這封信寄不出去（Debian 上沒有 MTA 時輸出直接丟掉，exim4 的預設設定只投遞到本機信箱），失敗沒有人收到。日誌記錄：指令的 stdout/stderr 沒有導到 log 檔時，事後查不到它哪一次失敗、為什麼失敗。遷移或升級主機時，cron job 不會跟著程式碼一起搬，新主機上漏設的排程就此停止，同樣沒有錯誤畫面，備份停了或報表不再更新要等到有人需要那份資料時才發現。
+cron job 跑失敗時不會有使用者看到錯誤畫面，所以除了排程頻率，另外兩項設定決定失敗是否被人看見。失敗通知：cron 預設把工作印出的輸出寄 email，依工作有沒有輸出決定是否寄信，不看結束狀態（exit status），所以工作以非 0 結束而沒有任何輸出時 cron 不寄信，工作成功而印了一行時 cron 每次都寄信；主機的 email 沒配好時這封信寄不出去（Debian 上沒有 MTA 時輸出直接丟掉，exim4 的預設設定只投遞到本機信箱），失敗沒有人收到。日誌記錄：指令的 stdout/stderr 沒有導到 log 檔時，事後查不到它哪一次失敗、為什麼失敗。遷移或升級主機時，cron job 不會跟著程式碼一起搬，新主機上漏設的排程就此停止，同樣沒有錯誤畫面，備份停了或報表不再更新要等到有人需要那份資料時才發現；這種停止只有主機以外的 [Dead Man's Switch（心跳監看）](/backend/knowledge-cards/dead-mans-switch/) 發現得了。
 
 cron 交給工作的 `PATH` 比登入 shell 與 sudo 的短：Debian 12 上，cron 給的 `PATH` 是 `/usr/bin:/bin`，而同一台主機的登入 shell（`/etc/profile`）與 sudo（`/etc/sudoers` 的 `secure_path`）的 `PATH` 都含 `/usr/local/bin`；這兩個值由發行版的檔案決定，其他發行版要在自己的主機上讀。所以裝在 `/usr/local/bin` 的程式，手動執行時 shell 找得到，在 cron 底下 sh 回 `not found`，手動驗證時看不到這個差別。只在失敗時寄一行的 crontab 寫法、主機以外的心跳，以及這幾項在 Debian 12 上的實測，在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 
@@ -57,3 +59,4 @@ cron 交給工作的 `PATH` 比登入 shell 與 sudo 的短：Debian 12 上，cr
 ## 鄰卡
 
 - [SSH](/devops/infra/knowledge-cards/ssh/) — 盤點和管理 cron 需要 SSH 存取
+- [Dead Man's Switch（心跳監看）](/backend/knowledge-cards/dead-mans-switch/) — 排程停掉時由主機以外發現
