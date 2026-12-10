@@ -6,7 +6,7 @@ description: "同音異弦的成因與把位（position）的定義、開放把�
 tags: ["til", "吉他", "音階", "把位", "指板", "CAGED"]
 ---
 
-這篇整理吉他指板上找音與音階把位的結構：同一個音在多條弦上重複出現的成因與把位（position）的定義；開放把位（第 0 到第 3 格）的 C 大調音階；台灣教材常見的 Mi 型與 La 型音階命名方式，以及它與英文 CAGED 系統和弦形狀的對應；指型沿指板平移換調的算法；開放把位 Mi 型與第五把位 La 型之間的橫向過渡銜接；關係小調如何直接共用同一套把位；以及依空弦、音域、伴奏與移調夾空間挑選把位的考量。閱讀本篇之前，須先掌握大調音階結構、音程、標準調弦的相鄰弦音程與首調唱名，分別寫在〔[大調音階：全全半全全全半，在鍵盤與吉他上走出 Do Re Mi](/til/music/the-major-scale/)〕、〔[音程：度數與半音數、大小與完全與增減的分類，以及等音音程](/til/music/intervals/)〕、〔[吉他上的和弦排列：調弦規則、同一個和弦的多種按法與選法](/til/music/guitar/guitar-chord-voicings/)〕〈標準調弦的相鄰弦音程與和弦形狀〉與〔[調與唱名：主音、首調唱名與固定唱名](/til/music/keys-and-solfege/)〕。即興與調式不在本篇範圍；移調夾的讀譜規則與調性換算寫在〔[六線譜與和弦圖的讀法：弦的方向、格數、技巧記號與移調夾](/til/music/guitar/reading-guitar-tab-and-chord-charts/)〕與〔[開放和弦入門：C、G、D、Em、Am 的按法、過渡期替代按法與移調夾換算](/til/music/guitar/open-chords-for-beginners/)〕；樂理入門的完整順序寫在〔[樂理入門的閱讀順序：從音高、半音、和弦到節奏與獨奏改編](/til/music/note-names-scales-and-keys/)〕。
+這篇整理吉他指板上找音與音階把位的結構：同一個音在多條弦上重複出現的成因與把位（position）的定義；開放把位（第 0 到第 3 格）的 C 大調音階；台灣教材常見的 Mi 型與 La 型音階命名方式，以及它與英文 CAGED 系統和弦形狀的對應；指型沿指板平移換調的算法；開放把位 Mi 型與第五把位 La 型之間的橫向過渡銜接；關係小調如何直接共用同一套把位；以及依空弦、音域、伴奏與移調夾空間挑選把位的考量。閱讀本篇之前，須先掌握大調音階結構、音程與首調唱名，分別寫在〔[大調音階：全全半全全全半，在鍵盤與吉他上走出 Do Re Mi](/til/music/the-major-scale/)〕、〔[音程：度數與半音數、大小與完全與增減的分類，以及等音音程](/til/music/intervals/)〕與〔[調與唱名：主音、首調唱名與固定唱名](/til/music/keys-and-solfege/)〕。即興與調式不在本篇範圍；移調夾的讀譜規則與調性換算寫在〔[六線譜與和弦圖的讀法：弦的方向、格數、技巧記號與移調夾](/til/music/guitar/reading-guitar-tab-and-chord-charts/)〕與〔[開放和弦入門：C、G、D、Em、Am 的按法、過渡期替代按法與移調夾換算](/til/music/guitar/open-chords-for-beginners/)〕；樂理入門的完整順序寫在〔[樂理入門的閱讀順序：從音高、半音、和弦到節奏與獨奏改編](/til/music/note-names-scales-and-keys/)〕。
 
 ## 同音異弦與把位的定義
 
