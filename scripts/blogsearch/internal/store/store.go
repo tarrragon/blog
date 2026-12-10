@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"fmt"
+	"io"
 	"math"
 	"os"
 	"path/filepath"
@@ -14,6 +15,7 @@ type ChunkMeta struct {
 	Source   string   `json:"source"`
 	Title    string   `json:"title"`
 	Section  string   `json:"section"`
+	Heading  string   `json:"heading,omitempty"`
 	Tags     []string `json:"tags"`
 	ChunkIdx int      `json:"chunk_idx"`
 }
@@ -24,29 +26,73 @@ type Record struct {
 	Embedding []float32
 }
 
+// FileEntry records the content hash a source file had when its chunks were
+// embedded, so an incremental ingest can tell which files changed.
+type FileEntry struct {
+	Hash   string `json:"hash"`
+	Chunks int    `json:"chunks"`
+}
+
+// Header holds what decides whether existing chunks can be reused.
+type Header struct {
+	ChunkerVersion string               `json:"chunker_version,omitempty"`
+	Model          string               `json:"model,omitempty"`
+	Files          map[string]FileEntry `json:"files,omitempty"`
+}
+
 type Index struct {
-	Dim   int         `json:"dim"`
-	Count int         `json:"count"`
+	Dim   int `json:"dim"`
+	Count int `json:"count"`
+	Header
 	Metas []ChunkMeta `json:"metas"`
 }
 
-func Save(dir string, records []Record) error {
+// Save writes the index into a temporary directory next to dir and then
+// swaps it in, so an interrupted run leaves the previous index intact.
+func Save(dir string, records []Record, h Header) error {
 	if len(records) == 0 {
 		return fmt.Errorf("no records to save")
 	}
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
-
 	dim := len(records[0].Embedding)
 
-	if err := saveVectors(filepath.Join(dir, "vectors.bin"), records, dim); err != nil {
+	tmp := fmt.Sprintf("%s.tmp-%d", dir, os.Getpid())
+	if err := os.MkdirAll(tmp, 0o755); err != nil {
 		return err
 	}
-	if err := saveTexts(filepath.Join(dir, "texts.bin"), records); err != nil {
+	if err := saveVectors(filepath.Join(tmp, "vectors.bin"), records, dim); err != nil {
 		return err
 	}
-	return saveMeta(filepath.Join(dir, "meta.json"), records, dim)
+	if err := saveTexts(filepath.Join(tmp, "texts.bin"), records); err != nil {
+		return err
+	}
+	if err := saveMeta(filepath.Join(tmp, "meta.json"), records, dim, h); err != nil {
+		return err
+	}
+
+	old := dir + ".old"
+	if err := os.RemoveAll(old); err != nil {
+		return err
+	}
+	if _, err := os.Stat(dir); err == nil {
+		if err := os.Rename(dir, old); err != nil {
+			return err
+		}
+	}
+	if err := os.Rename(tmp, dir); err != nil {
+		return err
+	}
+	return os.RemoveAll(old)
+}
+
+// LoadHeader reads only the index header (no vectors or texts).
+func LoadHeader(dir string) (Index, error) {
+	var idx Index
+	b, err := os.ReadFile(filepath.Join(dir, "meta.json"))
+	if err != nil {
+		return idx, err
+	}
+	err = json.Unmarshal(b, &idx)
+	return idx, err
 }
 
 func saveVectors(path string, records []Record, dim int) error {
@@ -85,11 +131,12 @@ func saveTexts(path string, records []Record) error {
 	return nil
 }
 
-func saveMeta(path string, records []Record, dim int) error {
+func saveMeta(path string, records []Record, dim int, h Header) error {
 	idx := Index{
-		Dim:   dim,
-		Count: len(records),
-		Metas: make([]ChunkMeta, len(records)),
+		Dim:    dim,
+		Count:  len(records),
+		Header: h,
+		Metas:  make([]ChunkMeta, len(records)),
 	}
 	for i, r := range records {
 		idx.Metas[i] = r.Meta
@@ -154,14 +201,14 @@ func LoadTexts(dir string, indices []int) (map[int]string, error) {
 	result := make(map[int]string, len(indices))
 	lenBuf := make([]byte, 4)
 	for i := 0; i <= maxIdx; i++ {
-		if _, err := f.Read(lenBuf); err != nil {
+		if _, err := io.ReadFull(f, lenBuf); err != nil {
 			return nil, fmt.Errorf("read text len %d: %w", i, err)
 		}
 		textLen := binary.LittleEndian.Uint32(lenBuf)
 
 		if want[i] {
 			textBuf := make([]byte, textLen)
-			if _, err := f.Read(textBuf); err != nil {
+			if _, err := io.ReadFull(f, textBuf); err != nil {
 				return nil, fmt.Errorf("read text %d: %w", i, err)
 			}
 			result[i] = string(textBuf)

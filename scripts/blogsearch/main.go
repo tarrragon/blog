@@ -39,9 +39,9 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `blogsearch — semantic search for blog content
 
 Usage:
-  blogsearch ingest [-content DIR] [-out DIR]   Build/rebuild index
-  blogsearch query [-top-k N] [-section S] TEXT  Semantic search
-  blogsearch status [-index DIR]                 Show index stats
+  blogsearch ingest [-content DIR] [-out DIR] [-full]   Update index (incremental by content hash; -full rebuilds)
+  blogsearch query [-top-k N] [-section S] TEXT          Semantic search
+  blogsearch status [-index DIR] [-content DIR]          Show index stats; with -content, report stale files (exit 3)
 
 Requires Ollama running locally with nomic-embed-text model.`)
 }

@@ -1,128 +1,95 @@
 ---
 name: blogsearch-lifecycle
-description: "blogsearch 向量 index 的生命週期管理：偵測 index 過時或不存在、觸發 rebuild、驗證結果。觸發詞：blogsearch、rebuild index、ingest、向量搜尋、語意搜尋、index 過時、content 變動、content 搬移、pull 後 rebuild、新增文章後搜尋。Use when content changes make the index stale or semantic search is needed."
+description: "blogsearch 向量 index 的生命週期管理：偵測 index 過時或不存在、增量更新與全量重建、Ollama 常駐與 sandbox 連線。觸發詞：blogsearch、rebuild index、ingest、增量更新、語意搜尋、index 過時、content 變動、content 搬移、pull 後更新、提交後更新。Use when content changes make the index stale or semantic search is needed."
 license: MIT
 metadata:
-  version: 1.5.0
+  version: 2.0.0
   category: tooling-lifecycle
 ---
 
 # Blogsearch Index 生命週期管理
 
-管理 `blogsearch` 向量搜尋工具的 index rebuild 時機、流程與驗證。向量 index 是 derived artifact（不進 git），content 變動後需要 rebuild 才能反映最新內容。
+管理 `blogsearch` 向量搜尋工具的 index：什麼時候更新、怎麼更新、怎麼驗證。向量 index 是 derived artifact（不進 git，在 repo 根目錄的 `.blogsearch/`），content 變動之後要更新才反映最新內容。
+
+`ingest` 預設是**增量更新**：以檔案內容的 sha256 比對 index 記下的 hash，沒變的檔沿用舊的 chunk 與向量，改過與新增的檔重新切塊、重新 embedding，已經不在 `content/` 的檔移出 index。index 不存在、帶 `-full`，或 index 記的切塊版本（`chunk.Version`）或 embedding 模型跟目前的程式不同時，改成全量重建。
 
 ## 前置條件
 
-- `bin/blogsearch` 已 build（`cd scripts/blogsearch && go build -o ../../bin/blogsearch .`）
-- Ollama 已安裝且跑著（`ollama serve`）
-- `nomic-embed-text` 已 pull（`ollama pull nomic-embed-text`）
+- **Ollama 由 launchd 常駐**：`brew services start ollama`（使用者執行一次；登入後自動啟動）。不用 `ollama serve &` 從 agent 的指令啟動：那個行程是 agent 工作的子行程，session 結束或背景工作被回收時一起消失。brew 提示 label migration 時改跑 `brew services restart ollama`。
+- **embedding 模型**：`nomic-embed-text`。沒有時 agent 透過 API 下載：`curl -sS -m 600 http://127.0.0.1:11434/api/pull -d '{"model":"nomic-embed-text","stream":false}'`。
+- **sandbox 開著時（macOS）**：sandbox 裡的指令預設連不到 localhost，要在 `.claude/settings.local.json` 設 `sandbox.network.allowLocalBinding: true`（使用者決定與設定，agent 不改設定檔）。`allowedDomains` 只管經過 proxy 的連線，而 Claude Code 對 localhost 設了 `NO_PROXY`、Go 的 HTTP client 也不讓 loopback 走 proxy，所以白名單對 blogsearch 沒有作用。
+- **build**：`cd scripts/blogsearch && make build`。sandbox 擋住寫 `~/Library/Caches/go-build` 時，指令前加 `GOCACHE=$TMPDIR/gocache`。
 
-## 偵測觸發
+連線檢查：`curl -sS -m 5 http://127.0.0.1:11434/api/version` 回 `{"version":...}` 代表連得上；`Couldn't connect to server` 而 0 毫秒就失敗，多半是 sandbox 沒開 `allowLocalBinding`，不一定是 Ollama 沒跑。
 
-以下情境代表 index 可能過時或不存在，需要評估 rebuild：
-
-### 自動偵測（Claude Code 對話中判斷）
-
-| 情境                       | 偵測方式                                      | 動作                                     |
-| -------------------------- | --------------------------------------------- | ---------------------------------------- |
-| Index 不存在               | `.blogsearch/` 目錄不存在                     | 提示 full rebuild                        |
-| 寫完新文章                 | 對話中剛建立 `content/**/*.md`                | 提示 rebuild                             |
-| 刪除、搬移或改名 content 的檔案 | 表格下方「index 裡已經不存在的路徑」那條指令有輸出 | 提示 rebuild；index 記的是舊路徑，搜尋結果會指向已經不存在的檔案 |
-| git pull 拉到 content 變動 | `git diff --name-only HEAD@{1}` 含 `content/` | 提示 rebuild                             |
-| 用戶要求語意搜尋           | 對話中提到搜尋相關內容                        | 先檢查 index 是否存在，不存在就提示      |
-| 換 embedding model         | `embed.go` 的 Model 變數被修改                | 提示 full rebuild（舊 embedding 不相容） |
-
-index 裡已經不存在的路徑（在 repo 根目錄跑）：
+## 偵測 index 過時
 
 ```bash
-jq -r '.metas[].source' .blogsearch/meta.json | sort -u | while read p; do [ -f "content/$p" ] || echo "$p"; done
+bin/blogsearch status -index .blogsearch -content content
 ```
 
-每一行是 index 記著、而工作樹裡已經不存在的路徑（相對於 `content/`），行數就是提示裡的 N。它直接比對 index 自己記的路徑，已提交與還沒提交的刪除、搬移都看得到，不受 commit 時間影響。`meta.json` 不存在時 `jq` 報錯而沒有輸出，那是「Index 不存在」那一列，不是「沒有過時」。
+在 repo 根目錄跑。輸出與 exit：
 
-### 手動觸發
+| 輸出 | exit | 意思 |
+| --- | --- | --- |
+| `ollama: ok (...)` | — | Ollama 連得上、模型在 |
+| `content: N files [changed C, added A, removed R]`，三個數字都是 0 | 0 | index 是最新的 |
+| 同一行，有任何一個數字不是 0 | 3 | 有 C+A 個檔要重算、R 個檔要移出；跑增量更新 |
+| `stale: scheme differs ...` | 3 | 切塊版本或模型換了，下一次 ingest 是全量重建 |
+| `no index found` | 1 | index 不存在，下一次 ingest 是全量重建 |
 
-用戶在對話中說「rebuild index」「更新搜尋」「blogsearch ingest」時直接執行。
+`removed` 涵蓋刪除、搬移與改名（搬移在 index 裡是舊路徑 removed、新路徑 added）。比對的是工作樹，已提交與還沒提交的改動都算進去。
 
-## 標準操作流程
+## 什麼時候更新
 
-所有指令都封裝在 `scripts/blogsearch/Makefile`。以下是對應的 make target：
+| 情境 | 行為 |
+| --- | --- |
+| 這個 session 提交並推送了 `content/` 的改動 | 推送之後跑 `status`；exit 3 而且不是 scheme 變更時，直接跑增量更新，不另外問 |
+| `git pull` 或 fast-forward 拿到 `content/` 的變動 | 同上 |
+| 使用者要語意搜尋 | 先跑 `status`；過時就先增量更新再查 |
+| 使用者明說 rebuild、更新搜尋 | 照指示跑 |
+| `status` 印 `stale: scheme differs` 或 `no index found` | 提示「要全量重建，以目前規模約 X 分鐘」，使用者同意再跑 |
+| Ollama 連不上 | 不更新，在最後一則總結寫出 `status` 的輸出與要跑的指令 |
 
-### 1. 首次設定
+增量更新的成本跟改動的檔數成正比，改幾篇只要幾秒，所以提交與拉取之後直接跑；全量重建以分鐘計，要說出耗時、讓使用者決定時機。
 
-```bash
-cd scripts/blogsearch && make install    # build binary + pull embedding model
-```
+## 指令
 
-前提：Ollama 已在跑（`ollama serve &`）。`make install` 會檢查 Ollama 狀態、pull `nomic-embed-text`、build binary。
-
-### 2. Full rebuild
-
-```bash
-cd scripts/blogsearch && make ingest     # 全量重建，耗時隨 content 規模線性成長
-```
-
-預期輸出：逐檔列出 chunk 數、最後顯示總 chunk 數與耗時。
-
-**耗時要按當前規模估、不要記固定值。** 兩次實測：2026-08 是 3510 個 md 檔、29863 chunks、3296 秒（約 55 分鐘）；2026-09-29 是 3830 個 md 檔、33092 chunks、2182 秒（約 36 分鐘）。檔數多了一成而耗時少了三分之一，所以耗時不只由檔數決定，換算下來的速度落在每秒 1.1 到 1.8 檔之間；早期版本的 skill 寫「約 4 分鐘」，那是 content 遠小於現在時的數字。開跑前先 `find content -name '*.md' | wc -l` 取得檔數，開跑半分鐘後用下方的 `grep -c` 讀已處理檔數換算這一次的速度，再推估剩餘時間，免得用過時的預期把正常進度誤判成卡住。
-
-**沒有增量模式。** `ingest` 只有全量一種，改一個檔跟改三千個檔付一樣的代價。這決定了 rebuild 的時機策略：累積一批 content 變動再跑一次，而不是每次寫完就跑。中途中斷是安全的——它在全部 embedding 完成後才寫檔，舊 index 在整個過程中保持完整可用。
-
-**跑之前先把行程脫離 agent 的行程樹。** 這種等級的長工作放在 agent 管理的背景工作裡會連同 `ollama serve` 一起被回收，而且經管線的輸出會被緩衝到看不見進度：
+所有指令都在 `scripts/blogsearch/Makefile`：
 
 ```bash
-SP=/tmp/blogsearch-run                      # 任一可寫的暫存路徑
-mkdir -p "$SP"
-( nohup ollama serve > "$SP/ollama.log" 2>&1 < /dev/null & )
-sleep 4 && curl -s -m 3 http://localhost:11434/api/tags >/dev/null && echo ok
 cd scripts/blogsearch
-( nohup make ingest > "$SP/ingest.log" 2>&1 < /dev/null & )
+make ingest    # 增量更新（index 不存在或 scheme 變了時自動全量）
+make rebuild   # 強制全量重建
+make stale     # = status -content；exit 3 代表過時
+make verify    # status + 一個測試查詢
 ```
 
-雙重 fork 讓行程 reparent 到 init、不受 agent session 回收影響；輸出直接寫檔而非經管線，進度隨時可讀（`grep -c 'chunks$' "$SP/ingest.log"` 得已處理檔數）。
+增量更新的輸出逐檔列出重算的檔與移出的檔，最後一行是 `done (incremental): N files [kept K, changed C, added A, removed R], M chunks in Ts`。kept 加 changed 加 added 等於 N。
 
-### 3. 驗證
+**全量重建的耗時**：2026-12-10 在本機實測，`ingest` 全量開跑 30 分鐘時，處理完 4450 檔裡的 177 檔、5538 個 chunk；整個 `content/` 的全量重建以小時計，問使用者時照這個比例估。開跑前 `find content -name '*.md' | wc -l` 取檔數，耗時大致跟 chunk 數成正比。全量重建要放進 harness 的背景工作，輸出直接導進檔案（`bin/blogsearch ingest ... > <暫存目錄>/ingest.log 2>&1`），不經管線，進度隨時可讀。Ollama 由 launchd 管，背景工作被回收時它不受影響；ingest 中途中斷時舊 index 保持完整，因為新 index 寫進 `.blogsearch.tmp-<pid>`、全部完成才換上。
 
-```bash
-cd scripts/blogsearch && make verify     # status + test query
-```
+## 驗證
 
-驗證標準：
+- `status` 顯示 chunk 數 > 0、dim 768、`files` 等於 `content/` 的 `.md` 檔數。
+- `bin/blogsearch query -index .blogsearch "<一篇已知文章的主題>"` 的前幾名包含那篇文章；每筆結果印出 `heading`，chunk 文字以「文章標題 › 段標」開頭。
+- 改過切塊或增量邏輯的程式時，另外驗證增量與全量一致：在暫存目錄放一份小型 content 複本，先全量建、再改一篇、刪一篇、加一篇跑增量，另外對同一份內容全量重建，比對兩邊的 `files`、每個 `(source, chunk_idx)` 的文字與向量（cosine 應為 1.0）。
 
-- `status` 顯示 chunk 數 > 0、dimensions = 768
-- `query` 回傳的 top-1 結果包含相關文章（如 vector-storage-engineering）
-- 無 embed error（Ollama 連線正常）
+## 失敗處理
 
-### 4. 失敗處理
-
-| 錯誤                                    | 原因                                                                                                        | 修法                                                                                                                                                                |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `connection refused`                    | Ollama 沒跑                                                                                                 | `ollama serve &`                                                                                                                                                    |
-| `model not found`                       | 沒 pull 模型                                                                                                | `ollama pull nomic-embed-text`                                                                                                                                      |
-| `no records to save`                    | content 目錄空或路徑錯                                                                                      | 檢查 `-content` 參數                                                                                                                                                |
-| 結果品質差                              | CJK chunking 問題或 embedding 模型不適合                                                                    | 先跑幾個已知 query 確認，必要時換 embedding model                                                                                                                   |
-| 跑到一半整個消失、log 空白              | 行程掛在 agent 的背景工作下、被一起回收                                                                     | 用上面的雙重 fork 重跑；舊 index 未被破壞、可照用                                                                                                                   |
-| 長時間零輸出                            | `make ingest \| tail` 把輸出緩衝住了                                                                        | 輸出直接導檔、不經管線，再 `grep -c` 讀進度                                                                                                                         |
-| 等 ingest 結束的迴圈在 Linux 上停不下來 | procps 的 `pgrep -f` 會匹配到迴圈自己那個 shell 的指令列；BSD / macOS 的 `pgrep` 預設排除祖先行程，不會發生 | 迴圈改盯 ingest 的 PID：`while kill -0 <PID>; do sleep 20; done`；要用 pattern 就寫成 `pgrep -f '[b]in/blogsearch ingest'`，方括號讓 pattern 的字面文字不再匹配自己 |
-
-## 何時提醒 vs 何時自動執行
-
-| 情境                            | 行為                                        |
-| ------------------------------- | ------------------------------------------- |
-| 用戶明確要求 rebuild            | 直接執行                                    |
-| 用戶要求語意搜尋但 index 不存在 | 提示「index 不存在，要先 rebuild 嗎？」     |
-| 寫完文章、對話自然結束          | 提示「新文章還沒進 index，要 rebuild 嗎？」 |
-| git pull 後                     | 不主動提，除非用戶接著做語意搜尋            |
-| 刪除、搬移或改名 content 之後   | 整批改完、提交之後提示「index 裡有 N 個路徑已經不存在，要 rebuild 嗎？全量重建，以目前規模約 X 分鐘」，N 是〈偵測觸發〉表格下方那條指令的輸出行數 |
-
-原則：rebuild 需要 Ollama 在跑（外部 dependency），不適合無條件自動執行。提示優先於自動。
-
-全量重建無增量選項這件事會改變提示的內容。每一種提示都要一併說出當前規模的耗時量級，讓對方拿得到「現在跑 vs 累積幾篇再跑」這個取捨；只說「要 rebuild 嗎」而不說成本，答應的人不知道自己答應了什麼。
+| 錯誤 | 原因 | 修法 |
+| --- | --- | --- |
+| `ollama not reachable` 或 `Couldn't connect to server`（0 ms） | Ollama 沒在跑，或 sandbox 沒開 `allowLocalBinding` | 先用 `curl` 檢查；log（`/opt/homebrew/var/log/ollama.log`）有 `Listening on 127.0.0.1:11434` 時是 sandbox，請使用者設定；沒有時請使用者 `brew services restart ollama` |
+| `ollama has no model "nomic-embed-text"` | 沒下載模型 | 照〈前置條件〉的 API 下載 |
+| `status 400: the input length exceeds the context length` | 單一 chunk 超過模型的 context | 程式已在送出時帶 `truncate: true`，切塊也會把超長段落依行與字數再切；仍出現時檢查 `chunk.splitOversized` |
+| `no space left on device` | 磁碟或暫存空間滿 | 告訴使用者剩餘空間（`df -h`），不刪別的 session 的暫存檔 |
+| `no records to save` | `-content` 路徑錯或目錄是空的 | 檢查參數 |
+| 結果品質差 | 切塊或 embedding 模型不適合 | 先跑幾個已知查詢確認；換模型會讓下一次 ingest 自動全量重建 |
+| 等 ingest 結束的迴圈在 Linux 上停不下來 | procps 的 `pgrep -f` 會匹配迴圈自己的 shell | 改盯 PID：`while kill -0 <PID>; do sleep 20; done`；或寫成 `pgrep -f '[b]in/blogsearch ingest'` |
 
 ## 跟其他流程的關係
 
-- **內容查重流程**：due-diligence 查重可用 `blogsearch query` 替代手動翻 collection index
-- **RAG storage 選型**：本工具的向量 index 設計（flat file + brute-force）可作為 RAG storage 選型的參考實作
-- **Demo 與 production 共存**：若專案有 pickle-based RAG demo，blogsearch 是 production 升級版、兩者可共存
+- **內容查重**：查重時可用 `blogsearch query` 代替手動翻 collection index。
+- **檢索測試與檢索 MCP**：index 是檢索工具（MCP）的資料來源；index 落後內容時，檢索結果會指向已經搬走的檔，評分前先跑 `status`。
 
 版本紀錄在同目錄的 `CHANGELOG.md`。

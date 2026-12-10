@@ -1,4 +1,4 @@
-.PHONY: build install ingest rebuild query status verify bench clean help
+.PHONY: build install ingest rebuild stale query status verify bench clean help
 
 BINARY    := ../../bin/blogsearch
 INDEX_DIR := ../../.blogsearch
@@ -20,10 +20,14 @@ install: build ## Build + pull embedding model (first-time setup)
 
 ## Index
 
-ingest: build ## Build full index from content/
+ingest: build ## Update index from content/ (incremental; full rebuild when the index is missing or its scheme changed)
 	$(BINARY) ingest -content $(CONTENT) -out $(INDEX_DIR)
 
-rebuild: ingest ## Alias for ingest (full rebuild)
+rebuild: build ## Force a full rebuild, ignoring the existing index
+	$(BINARY) ingest -full -content $(CONTENT) -out $(INDEX_DIR)
+
+stale: build ## Report how far the index is behind content/ (exit 3 = stale)
+	$(BINARY) status -index $(INDEX_DIR) -content $(CONTENT)
 
 ## Query
 
