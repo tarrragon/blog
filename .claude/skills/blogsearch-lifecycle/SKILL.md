@@ -67,7 +67,7 @@ make verify    # status + 一個測試查詢
 
 增量更新的輸出逐檔列出重算的檔與移出的檔，最後一行是 `done (incremental): N files [kept K, changed C, added A, removed R], M chunks in Ts`。kept 加 changed 加 added 等於 N。
 
-**全量重建的耗時**：2026-12-10 在本機實測，`ingest` 全量開跑 30 分鐘時，處理完 4450 檔裡的 177 檔、5538 個 chunk；整個 `content/` 的全量重建以小時計，問使用者時照這個比例估。開跑前 `find content -name '*.md' | wc -l` 取檔數，耗時大致跟 chunk 數成正比。全量重建要放進 harness 的背景工作，輸出直接導進檔案（`bin/blogsearch ingest ... > <暫存目錄>/ingest.log 2>&1`），不經管線，進度隨時可讀。Ollama 由 launchd 管，背景工作被回收時它不受影響；ingest 中途中斷時舊 index 保持完整，因為新 index 寫進 `.blogsearch.tmp-<pid>`、全部完成才換上。
+**全量重建的耗時**：2026-12-10 在本機實測，全量重建 4450 檔、59817 個 chunk 花了 2248 秒（約 37 分鐘）；增量更新改了 10 檔時花了 13 秒。問使用者時照 chunk 數的比例估。全量模式的 log 每送出一批向量（`-batch` 的 8 倍個 chunk）才印一行，行數不是處理完的檔數，看進度用最後一行的檔名在 `content/` 依字母排序的位置。開跑前 `find content -name '*.md' | wc -l` 取檔數，耗時大致跟 chunk 數成正比。全量重建要放進 harness 的背景工作，輸出直接導進檔案（`bin/blogsearch ingest ... > <暫存目錄>/ingest.log 2>&1`），不經管線，進度隨時可讀。Ollama 由 launchd 管，背景工作被回收時它不受影響；ingest 中途中斷時舊 index 保持完整，因為新 index 寫進 `.blogsearch.tmp-<pid>`、全部完成才換上。
 
 ## 驗證
 
