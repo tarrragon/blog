@@ -296,6 +296,8 @@ LLM 永遠不是執行者。所以「LLM 寫了 rm -rf」這個句子不能成�
 | Open WebUI（純 chat）     | 不                            | 不                          | N/A（無 wrapper）           |
 | 自寫 wrapper（如本 demo） | 看設計                        | 看設計                      | 看設計                      |
 
+Claude Code 在 hook 與權限確認之外，還可以開 OS 層的 sandbox：開啟之後 shell 指令在 sandbox 的存取限制裡執行，檔案編輯工具不在 sandbox 裡、改由權限規則決定，所以同一個路徑可能 shell 寫不進、檔案工具寫得進，見〔[Claude Code 開著 sandbox 時，agent 寫不進 .claude/skills 與家目錄的排查](/work-log/claude-code-sandbox-protected-write-paths/)〕。
+
 **共通 pattern**：所有「自動 edit / exec」的 app 都有某種 confirm 或 hook 機制。沒有 confirm 的 app 等於把寫 production 的鑰匙交給 LLM。
 
 **選 application 時看的維度**：

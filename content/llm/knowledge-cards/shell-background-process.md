@@ -43,5 +43,6 @@ shell 控制 process 的關鍵操作：
 - **前景跑時**，stdout 直接印在 terminal 上，log 一出來就看得到，適合 debug；代價是 terminal 被佔住。
 - **用 `&` 放到背景時**，shell 拿回 prompt，process 仍綁在這個 shell session 上，關掉 terminal 視窗時通常隨 SIGHUP 終止。這適合只在 terminal 開著時才需要它的臨時場景；需要長期穩定的服務放在 `&` 底下，會在某次關視窗時停掉而沒有任何提示。
 - **交給 [launchd service](/llm/knowledge-cards/launchd-service/) 時**，process 跟 shell session 完全脫鉤，關掉 terminal 不影響它，適合日常使用的常駐服務。
+- **由 coding agent 在 sandbox 裡啟動時**（例如 Claude Code 開著 sandbox），用 `&` 或 `nohup` 脫離 shell 的 process 仍在 sandbox 的存取限制裡，預設不能監聽 port；sandbox 裡的 `lsof` 只看得到自己啟動的 process，查不到別的 process 佔著 port。這個情形的成因與設定見〔[Claude Code 開著 sandbox 時，agent 使用本機常駐服務的排查](/work-log/claude-code-sandbox-localhost-service/)〕。
 
 排錯時，`pkill -f` 用 pattern 比對整條命令列，pattern 不夠精確就會連其他 process 一起送 SIGTERM；所以 kill 之前，先用 `lsof` 查出佔著 port 的 process，再用 `ps aux` 加 `grep` 確認它的命令列與 PID。

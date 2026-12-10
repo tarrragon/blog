@@ -226,13 +226,14 @@ curl 伺服器（伺服器層活著嗎）
 
 本章「三層架構定位」假設「單機、單 user、單一伺服器實例、人在駕駛位」的個人開發場景。以下情境的方法論需要擴充：
 
-| 情境                       | 為什麼三層定位失效 / 需要擴充                                                                                                            |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Multi-tenant 共用伺服器    | 多個 user 共用 Ollama instance、症狀可能是「不同 user 的請求互相干擾」、單純三層定位看不出、需加 user / session 層                       |
-| 容器化部署（Docker / k8s） | 介面 / 伺服器之間多一層網路命名空間、connection refused 可能是 container network 配置、不是伺服器層                                      |
-| 跨機器分散式 inference     | 伺服器層拆成多 process / 多 node、單一 `ollama ps` 看不到全貌、需 cluster-level observability                                            |
-| 後端 production 服務       | 排錯依賴 SLI / SLO + 監控告警支撐、而非「重啟試試」的探索式做法；本章方法論偏個人開發、production 場景需另尋資料中心 SRE 教材            |
-| Agent loop 內部失敗        | 失敗可能在 LLM 規劃 / tool execution / state machine 任一處、超出三層定位、見 [4.4 Agent 架構](/llm/04-applications/agent-architecture/) |
+| 情境                       | 為什麼三層定位失效 / 需要擴充                                                                                                                                                                                                                                                                        |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Multi-tenant 共用伺服器    | 多個 user 共用 Ollama instance、症狀可能是「不同 user 的請求互相干擾」、單純三層定位看不出、需加 user / session 層                                                                                                                                                                                   |
+| 容器化部署（Docker / k8s） | 介面 / 伺服器之間多一層網路命名空間、connection refused 可能是 container network 配置、不是伺服器層                                                                                                                                                                                                  |
+| coding agent 的 sandbox    | 介面在 coding agent 的 sandbox 裡（例如 Claude Code 在 macOS 用 Seatbelt）、跟伺服器之間多一層存取限制、connection refused 可能是 sandbox 擋下連 localhost 的連線、不是伺服器層，見〔[Claude Code 開著 sandbox 時，agent 使用本機常駐服務的排查](/work-log/claude-code-sandbox-localhost-service/)〕 |
+| 跨機器分散式 inference     | 伺服器層拆成多 process / 多 node、單一 `ollama ps` 看不到全貌、需 cluster-level observability                                                                                                                                                                                                        |
+| 後端 production 服務       | 排錯依賴 SLI / SLO + 監控告警支撐、而非「重啟試試」的探索式做法；本章方法論偏個人開發、production 場景需另尋資料中心 SRE 教材                                                                                                                                                                        |
+| Agent loop 內部失敗        | 失敗可能在 LLM 規劃 / tool execution / state machine 任一處、超出三層定位、見 [4.4 Agent 架構](/llm/04-applications/agent-architecture/)                                                                                                                                                             |
 
 本章方法論的甜蜜點是「個人 Mac、一個 IDE、一個 Ollama instance」的場景。離開這個甜蜜點、要把「三層」擴充成更多層（user / network / cluster）、或改用 production-grade 觀察工具。
 

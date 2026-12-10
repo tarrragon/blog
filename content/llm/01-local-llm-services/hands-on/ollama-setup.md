@@ -71,9 +71,11 @@ brew services start ollama
 ==> Successfully started `ollama` (label: homebrew.mxcl.ollama)
 ```
 
+括號裡的 label 依 Homebrew 版本是 `homebrew.mxcl.ollama` 或 `sh.brew.ollama`；Homebrew 7.0.20 上印的是 `sh.brew.ollama`。輸出改成「a service label migration is pending」時，這台機器先前用舊 label 註冊過 Ollama，照提示改跑 `brew services restart ollama`，它會換成新 label 並啟動服務。
+
 這個動作做兩件事：
 
-1. 註冊一個 launchd plist（macOS 開機自啟動 / 背景服務的設定檔、見 [launchd-service 卡片](/llm/knowledge-cards/launchd-service/)）到 `~/Library/LaunchAgents/homebrew.mxcl.ollama.plist`。
+1. 註冊一個 launchd plist（macOS 開機自啟動 / 背景服務的設定檔、見 [launchd-service 卡片](/llm/knowledge-cards/launchd-service/)）到 `~/Library/LaunchAgents/`，檔名是上面輸出裡的 label 加上 `.plist`。
 2. 立刻啟動 ollama serve、之後重開機自動啟動。
 
 驗證 server 真的在跑：
@@ -149,7 +151,7 @@ curl -s http://localhost:11434/v1/chat/completions \
 常見的失敗回應跟下一步：
 
 - **`{"error":"model 'gemma3:1b' not found, try pulling it first"}`**：先跑 `ollama pull gemma3:1b`、確認 `ollama list` 看到該 tag。
-- **`curl: (7) Failed to connect to localhost port 11434: Connection refused`**：server 沒在跑、回 `brew services list` 看 status、若是 stopped 跑 `brew services start ollama`。
+- **`curl: (7) Failed to connect to localhost port 11434: Connection refused`**：server 沒在跑、回 `brew services list` 看 status、若是 stopped 跑 `brew services start ollama`。這條 curl 是 Claude Code 這類 coding agent 在開著 sandbox 時執行的、而且錯誤是 `after 0 ms` 的 `Couldn't connect to server` 時，server 可能正在跑、連線是被 sandbox 擋下，成因與設定見〔[Claude Code 開著 sandbox 時，agent 使用本機常駐服務的排查](/work-log/claude-code-sandbox-localhost-service/)〕。
 - **`{"error":"json: cannot unmarshal ..."}`**：請求格式錯（例如 messages 寫成 string 不是 array）、檢查 JSON body。
 - **連得上但長時間沒回應**：第一次載入大 model 需要 30 ~ 60 秒、看 `~/.ollama/logs/server.log` 確認是否還在 loading。
 

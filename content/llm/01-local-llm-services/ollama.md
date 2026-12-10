@@ -135,7 +135,7 @@ brew services start ollama
 
 這個指令做兩件事、決定 Ollama 之後的行為：
 
-1. 寫一個 launchd plist 到 `~/Library/LaunchAgents/homebrew.mxcl.ollama.plist`
+1. 寫一個 launchd plist 到 `~/Library/LaunchAgents/`，檔名依 Homebrew 版本是 `homebrew.mxcl.ollama.plist` 或 `sh.brew.ollama.plist`（兩種 label 的由來見 [launchd Service](/llm/knowledge-cards/launchd-service/) 卡）
 2. 立刻啟動 ollama serve、之後重開機自動拉起
 
 launchd 是 macOS 原生的服務管理機制、把 process 註冊成 daemon / agent、由系統負責生命週期。`brew services` 是 [Homebrew](/llm/knowledge-cards/homebrew/) 對 launchd 的封裝、把 plist 模板跟啟動指令簡化成一行。Log 統一寫到 `/opt/homebrew/var/log/ollama.log`（Apple Silicon Mac）、出問題第一步先看這個檔。

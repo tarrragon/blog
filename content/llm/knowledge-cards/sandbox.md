@@ -27,7 +27,7 @@ Sandbox 在 LLM 場景的常見配置：
 1. **個人 dev**：用獨立 OS user 跑 [MCP server](/llm/knowledge-cards/mcp/)、限制檔案存取到 workspace；或用 Docker。
 2. **production agent**：每個 user / session 一個 ephemeral container、跑完就 destroy。
 3. **code execution tool**：把 LLM 生成的 code 丟進 sandbox 跑（如 OpenAI Code Interpreter、Anthropic Claude Code Tool）。
-4. **coding agent 的 shell 指令**：Claude Code 開啟 sandbox 後，Bash 工具的每一條指令在 OS 層的存取限制裡執行，檔案工具與 hook 在 sandbox 外；兩邊的 `$TMPDIR` 指向不同目錄，見〔[Claude Code 開著 sandbox 時，Bash 指令與 Write 寫出的檔案在 sandbox 內外的可見性實驗](/work-log/claude-code-sandbox-tmpdir/)〕。
+4. **coding agent 的 shell 指令**：Claude Code 開啟 sandbox 後，Bash 工具的每一條指令在 OS 層的存取限制裡執行，檔案工具與 hook 在 sandbox 外；兩邊的 `$TMPDIR` 指向不同目錄，見〔[Claude Code 開著 sandbox 時，Bash 指令與 Write 寫出的檔案在 sandbox 內外的可見性實驗](/work-log/claude-code-sandbox-tmpdir/)〕。允許寫入的範圍裡另有一份寫入保護清單（`.claude/skills`、`.claude/hooks`、設定檔），Bash 指令寫不進去而檔案工具由權限規則決定，見〔[Claude Code 開著 sandbox 時，agent 寫不進 .claude/skills 與家目錄的排查](/work-log/claude-code-sandbox-protected-write-paths/)〕；網路這一面，sandbox 裡的指令預設只能連到 sandbox 的 proxy、連 localhost 被擋，見〔[Claude Code 開著 sandbox 時，agent 使用本機常駐服務的排查](/work-log/claude-code-sandbox-localhost-service/)〕。
 
 ## 判斷條件與後果
 

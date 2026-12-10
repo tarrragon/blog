@@ -25,7 +25,7 @@ slug: "capability-limits-suppress-their-own-refutation"
 
 ## 四個實例，兩個 session 各出兩則
 
-**「curl 被 sandbox 擋」。** 一次寫檔失敗之後記下的通則，還寫進了派給另一個 session 的指令裡。複驗時三個站全部回 200。這一則的傳播代價具體可算：接到指令的那一方為了繞過它，改用瀏覽器下載一份 11 MB 的檔案，而且會回報路徑走通了——主路徑一直開著，沒有任何人會發現。
+**「curl 被 sandbox 擋」。** 一次寫檔失敗之後記下的通則，還寫進了派給另一個 session 的指令裡。複驗時三個站全部回 200。這一則的傳播代價具體可算：接到指令的那一方為了繞過它，改用瀏覽器下載一份 11 MB 的檔案，而且會回報路徑走通了——主路徑一直開著，沒有任何人會發現。sandbox 擋下的是哪一種連線、哪一種寫入，要依連線或寫入的方式分開判：直接連 localhost 與走 proxy 的連線被擋在不同位置，見〔[Claude Code 開著 sandbox 時，agent 使用本機常駐服務的排查](/work-log/claude-code-sandbox-localhost-service/)〕的〈連線失敗成因的兩次誤判〉；Bash 指令寫不進的路徑，檔案工具可能寫得進，見〔[Claude Code 開著 sandbox 時，agent 寫不進 .claude/skills 與家目錄的排查](/work-log/claude-code-sandbox-protected-write-paths/)〕。
 
 **「這個站常回 404」。** 複驗之後發現站是好的，404 來自猜錯的頁名：那個資料庫的分卷頁用兩位數編號，而當初猜的是中文的「卷三」寫法。**失敗的原因在自己這一側，結論卻寫在對方身上。**
 

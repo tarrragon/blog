@@ -8,7 +8,7 @@ tags: ["claude-code", "sandbox", "macos", "shell", "ai-agent"]
 
 2026-12-06 在一台 macOS 15.3.1 的 Mac 上，Claude Code 2.1.337，用 `/sandbox` 開啟 Bash 指令的 [Sandbox](/llm/knowledge-cards/sandbox/)（訊息為「Sandbox enabled with auto-allow for bash commands」）。當時要驗證 2026-11 留下的一則筆記：「sandbox 模式下，Write 工具與 `mkdir` 寫出的檔案落在另一層，關掉 sandbox 執行的 `git add` 回報 `did not match any files`」。那則筆記的原始紀錄已經不在，當時的 Claude Code 版本也沒有記下。
 
-這篇整理為了驗證這則筆記做的實驗與結果：Write 工具寫的檔、sandbox 裡的 Bash 寫的檔，在 sandbox 外是不是同一份內容；`$TMPDIR` 在 sandbox 內外各指向哪裡、兩邊能不能互相讀寫；以及 Claude Code 文件對 sandbox 範圍的說明。最後是跨 sandbox 內外傳檔時路徑的寫法，與那則筆記的判讀為什麼不成立。Bash 工具裡的 shell 從使用者設定帶進來的別名與函式，寫在〔[Claude Code 的 Bash 工具裡的 shell 跟終端機不同的兩層](/work-log/claude-code-bash-tool-shell-snapshot/)〕。
+這篇整理為了驗證這則筆記做的實驗與結果：Write 工具寫的檔、sandbox 裡的 Bash 寫的檔，在 sandbox 外是不是同一份內容；`$TMPDIR` 在 sandbox 內外各指向哪裡、兩邊能不能互相讀寫；以及 Claude Code 文件對 sandbox 範圍的說明。最後是跨 sandbox 內外傳檔時路徑的寫法，與那則筆記的判讀為什麼不成立。Bash 工具裡的 shell 從使用者設定帶進來的別名與函式，寫在〔[Claude Code 的 Bash 工具裡的 shell 跟終端機不同的兩層](/work-log/claude-code-bash-tool-shell-snapshot/)〕；允許寫入的範圍裡另外被保護的路徑（`.claude/skills` 這類），以及 Bash 指令與檔案工具受到的限制不同，寫在〔[Claude Code 開著 sandbox 時，agent 寫不進 .claude/skills 與家目錄的排查](/work-log/claude-code-sandbox-protected-write-paths/)〕；sandbox 裡的指令連本機服務被擋，寫在〔[Claude Code 開著 sandbox 時，agent 使用本機常駐服務的排查](/work-log/claude-code-sandbox-localhost-service/)〕。
 
 ## sandbox 管的範圍：文件的說明
 
@@ -66,6 +66,6 @@ Claude Code 在 sandbox 開著時給 agent 的指示（這次 session 的 Bash �
 ## 判斷標準：開著 sandbox 時檔案找不到
 
 - **另一條指令回報剛寫的檔案不存在**：兩條指令一條在 sandbox 內、一條在 sandbox 外（`dangerouslyDisableSandbox`、hook、MCP 伺服器都在 sandbox 外），而路徑是用 `$TMPDIR` 組的時，兩邊指的是不同的暫存目錄，成因是兩邊的 `$TMPDIR` 不同；改用工作目錄底下的路徑，或印出完整路徑再交給另一邊（hook 這類拿不到 agent 輸出的一方，只能用工作目錄底下的路徑）。sandbox 外 `echo "$TMPDIR"` 印空時（Linux 的 shell 常常沒有設），`"$TMPDIR/x"` 展開成 `/x`，跟 sandbox 裡指的又是不同的位置。
-- **寫暫存檔回報 `operation not permitted`**：指令在 sandbox 裡，目標目錄不在允許寫入的範圍；暫存檔寫在 sandbox 的暫存目錄（`$TMPDIR`），不寫死 `/var/folders/…` 或 `/tmp` 底下的其他路徑。
+- **寫暫存檔回報 `operation not permitted`**：指令在 sandbox 裡，目標目錄不在允許寫入的範圍；暫存檔寫在 sandbox 的暫存目錄（`$TMPDIR`），不寫死 `/var/folders/…` 或 `/tmp` 底下的其他路徑。目標在工作目錄裡（例如 `.claude/skills`）仍回報 `operation not permitted` 時，目標在允許寫入的範圍裡、但在寫入保護清單上，見〔[Claude Code 開著 sandbox 時，agent 寫不進 .claude/skills 與家目錄的排查](/work-log/claude-code-sandbox-protected-write-paths/)〕。
 - **懷疑檔案沒有寫進真實檔案系統**：寫完在 sandbox 內外各跑一次 `md5 -r <檔案>` 與 `git status`，兩邊一致就是同一份檔案；只看指令有沒有報錯，分不出寫到了哪裡。
 - **引用舊的環境筆記**：筆記沒有記下版本與重現方式時，它的解釋可能已經跟現行版本不符，這次那則筆記的解釋就不成立；照它描述的現象做一次實驗，結果跟解釋一致再照它處理。

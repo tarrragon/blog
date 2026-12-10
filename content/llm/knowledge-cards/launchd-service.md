@@ -18,15 +18,16 @@ launchd service 用一份 plist（property list、XML 格式設定檔）描述�
 | `/Library/LaunchAgents/`  | 全機所有使用者 agent | 任何使用者登入時       |
 | `/Library/LaunchDaemons/` | 系統 daemon、需 root | macOS 開機時、不需登入 |
 
-[Homebrew](/llm/knowledge-cards/homebrew/) 的 `brew services` 子命令是 launchd 的 wrapper、產生 plist 並放進 `~/Library/LaunchAgents/`、避免使用者直接手寫 XML。Apple Silicon Mac 上產生的檔名形式是 `homebrew.mxcl.<service>.plist`。
+[Homebrew](/llm/knowledge-cards/homebrew/) 的 `brew services` 子命令是 launchd 的 wrapper、產生 plist 並放進 `~/Library/LaunchAgents/`、避免使用者直接手寫 XML。plist 的檔名就是服務的 label 加上 `.plist`，label 依 Homebrew 的版本有兩種：舊的是 `homebrew.mxcl.<service>`，新的是 `sh.brew.<service>`。在 Homebrew 7.0.20 上，用舊 label 註冊過的服務，執行 `brew services start` 時會印出「a service label migration is pending」，改跑 `brew services restart <service>` 之後換成新 label；沒有遷移的服務保留舊檔名，所以同一台機器上兩種檔名可能並存。
 
 ## 可觀察訊號與例子
 
 執行 `brew services start ollama` 後可以驗證實際發生的事：
 
 ```bash
-# 看 plist 內容
-cat ~/Library/LaunchAgents/homebrew.mxcl.ollama.plist
+# 先找出 plist 的實際檔名（homebrew.mxcl.ollama.plist 或 sh.brew.ollama.plist），再看內容
+ls ~/Library/LaunchAgents/ | grep ollama
+cat ~/Library/LaunchAgents/<上一行列出的檔名>
 
 # 用 launchctl 看服務狀態
 launchctl list | grep ollama
