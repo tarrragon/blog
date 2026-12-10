@@ -461,7 +461,7 @@ MAILTO=<收失敗通知的信箱>
 30 3 * * 0  ( . /etc/pg-drill.env && /usr/local/bin/restore-drill.sh && /usr/local/bin/upgrade-rehearsal.sh && touch "$DRILL_ROOT/last-ok" && curl -fsS -m 10 "$DRILL_HEARTBEAT_URL" ) >>/var/log/pg-drill.log 2>&1 || echo "pg-drill FAIL: see /var/log/pg-drill.log"
 ```
 
-base backup 那一行裡，crontab 把 `%` 當成換行，所以 `date` 的格式寫成 `\%`；`pg_basebackup` 寫進 `partial-` 開頭的目錄，成功之後 `mv` 改名成 `base-`；失敗時 `||` 之後的 `echo` 印出一行，cron 把它寄給 `MAILTO`。這一行沒有實跑，這次實跑的是直接執行 `-c fast` 那一條 `pg_basebackup`。
+base backup 那一行裡，cron 把 crontab 指令部分的 `%` 換成換行，所以 `date` 的格式寫成 `\%`（Debian 12 上的實測在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/) 的〈crontab 指令行裡的百分號：換成換行與第一個 % 之後的標準輸入〉）；`pg_basebackup` 寫進 `partial-` 開頭的目錄，成功之後 `mv` 改名成 `base-`；失敗時 `||` 之後的 `echo` 印出一行，cron 把它寄給 `MAILTO`。這一行沒有實跑，這次實跑的是直接執行 `-c fast` 那一條 `pg_basebackup`。
 
 還原演練用權限較小的角色連正式資料庫、`PGUSER` 不是 superuser 時，升級預演那一段寫成 `PGUSER=<initdb 時的 superuser 名稱> /usr/local/bin/upgrade-rehearsal.sh`，只替升級預演換掉這個值（沒有實跑）。
 
@@ -471,7 +471,7 @@ shell 把括號裡整串指令的輸出都寫進同一份 log；遇到 `&&` 時�
 
 失敗的通知與排程停掉的偵測分開做，因為兩者在 log 裡留下的紀錄不同：
 
-- **腳本印 `FAIL`**：括號裡的指令以非零的 exit 結束，`||` 之後的 `echo` 執行。cron 依工作有沒有輸出決定寄不寄信，不看 exit status；括號的輸出已經轉向 log，所以只有失敗時 `echo` 印的那一行會被寄出。這個條件、主機寄不出信時信的去向，以及 log 目錄不存在時括號裡的指令不執行，在 Debian 12 上的實測在 cron 失敗通知那一篇的〈cron 寄信的條件與收件者：工作的輸出、結束狀態與 MAILTO〉〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉與〈只在失敗時寄一行的寫法：括號、`>>log 2>&1` 與 `|| echo`〉；這一篇的排程本身沒有實跑。`curl` 送不出心跳時同樣以非零結束、寄出這一行：這時 log 裡還原演練與升級預演都印了 `OK`，最後一行是 `curl` 的錯誤訊息，演練本身成功，要查的是演練主機到心跳服務的網路。改用 systemd timer 時，由 `OnFailure=` 把非零的 exit 轉成通知（沒有實跑）；`OnFailure=` 的寫法與推播到手機的做法在 [服務掛了怎麼自動知道：從肉眼盯到主動告警](/linux/debug/service-failure-monitoring/) 的〈第一層：systemd 原生 `OnFailure` 鉤子（不裝額外服務）〉。
+- **腳本印 `FAIL`**：括號裡的指令以非零的 exit 結束，`||` 之後的 `echo` 執行。cron 依工作有沒有輸出決定寄不寄信，不看結束狀態（exit status）；括號的輸出已經轉向 log，所以只有失敗時 `echo` 印的那一行會被寄出。這個條件、主機寄不出信時信的去向，以及 log 目錄不存在時括號裡的指令不執行，在 Debian 12 上的實測在 cron 失敗通知那一篇的〈cron 寄信的條件與收件者：工作的輸出、結束狀態與 MAILTO〉〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉與〈只在失敗時寄一行的寫法：括號、`>>log 2>&1` 與 `|| echo`〉；這一篇的排程本身沒有實跑。`curl` 送不出心跳時同樣以非零結束、寄出這一行：這時 log 裡還原演練與升級預演都印了 `OK`，最後一行是 `curl` 的錯誤訊息，演練本身成功，要查的是演練主機到心跳服務的網路。改用 systemd timer 時，由 `OnFailure=` 把非零的 exit 轉成通知（沒有實跑）；`OnFailure=` 的寫法與推播到手機的做法在 [服務掛了怎麼自動知道：從肉眼盯到主動告警](/linux/debug/service-failure-monitoring/) 的〈第一層：systemd 原生 `OnFailure` 鉤子（不裝額外服務）〉。
 - **排程本身停掉**（crontab 被改掉、主機重灌、cron daemon 沒啟動、主機整台停掉）：腳本沒有執行，就不會印 `FAIL`，log 也不再增加，只有演練主機以外的服務發現得了這種情形。串接的最後一步用 `curl` 向演練主機以外的心跳服務送訊號，心跳服務的週期設 7 天、寬限設 1 天，超過沒收到訊號就通知。這個做法是 [Dead Man's Switch（心跳監看）](/backend/knowledge-cards/dead-mans-switch/)；[服務掛了怎麼自動知道：從肉眼盯到主動告警](/linux/debug/service-failure-monitoring/) 的〈第三層：整台機器死掉怎麼辦（監控自己的盲點）〉寫的是另一種心跳：一個獨立的 systemd 計時器定時送出，心跳服務收到的訊號代表主機還在，不代表演練成功，所以這裡的心跳接在演練成功之後送；心跳服務的挑選條件與週期、寬限的設法在 [第三方心跳監看與外部探測服務：挑選條件、healthchecks 的 ping 與 /fail、Alertmanager 的接法與演練](/backend/04-observability/vendors/prometheus/external-heartbeat-and-probe-services/) 的〈心跳監看服務的挑選條件〉與〈healthchecks 的 ping 網址、週期、寬限與 /fail〉；這一步沒有實跑。心跳只在還原演練與升級預演都印 `OK` 時送出，所以收到心跳服務的通知時，成因也可能是腳本印了 `FAIL` 而失敗的信沒有寄到（主機寄不出信），先看 `/var/log/pg-drill.log` 的最後幾行，再查排程。演練主機本機上的檢查（例如本機監控代理定期跑的腳本）讀 `last-ok` 的修改時間；監控代理不讀 `/etc/pg-drill.env`，所以路徑寫成字面值，換成 env 檔裡 `DRILL_ROOT` 的值：
 
   ```bash

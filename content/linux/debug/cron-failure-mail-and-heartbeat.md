@@ -14,7 +14,7 @@ tags: ["linux", "cron", "monitoring", "alerting", "debugging"]
 - 主機寄不出信時信的去向：主機沒有負責投遞郵件的程式（MTA）時 cron 把輸出丟掉，Debian 的 exim4 預設只投遞到本機信箱，`MAILTO` 設成外部地址時信被退回本機。
 - 只在失敗時寄一行的 crontab 寫法：括號、`>>log 2>&1` 與 `|| echo` 各自的作用，以及 log 目錄不存在時的結果。
 - 排程本身停掉時的心跳：cron 停掉時主機上不再出現這個工作的執行紀錄，主機上也沒有任何程式發出通知，只有主機以外的心跳（heartbeat）服務（工作每次成功時送來一個訊號，約定的時間內沒收到就通知的服務）發現得了。
-- 送心跳的 `curl -fsS -m 10`：`-f` 讓伺服器回的 HTTP 錯誤以非 0 結束、`-m 10` 讓沒有回應的請求 10 秒後失敗、`-sS` 關掉進度表而保留錯誤訊息。
+- 送心跳的 `curl -fsS -m 10`：`-f` 讓 `curl` 在伺服器回 HTTP 錯誤時以非 0 結束、`-m 10` 讓沒有回應的請求 10 秒後失敗、`-sS` 關掉進度表而保留錯誤訊息。
 - 腳本失敗、心跳送不出去、log 目錄不存在、cron 或主機停掉、主機寄不出信、工作卡住不結束、腳本印了錯誤卻以 0 結束，這幾種情形下，人各從 cron 寄出的信、心跳服務的通知或兩者得知，以及 log 裡看得到哪些原因。
 
 改用 systemd timer 時以 `OnFailure=` 接告警的寫法，以及推播到手機的 ntfy 這類把通知送出主機的管道，在 [服務掛了怎麼自動知道：從肉眼盯到主動告警](/linux/debug/service-failure-monitoring/)；心跳服務的挑選、週期與寬限的設法在 [第三方心跳監看與外部探測服務：挑選條件、healthchecks 的 ping 與 /fail、Alertmanager 的接法與演練](/backend/04-observability/vendors/prometheus/external-heartbeat-and-probe-services/)；crontab 的時間欄位與盤點主機上的排程在 [cron](/devops/infra/knowledge-cards/cron/) 卡；cron 交給工作的環境（`PATH` 只有 `/usr/bin:/bin`、`SHELL` 是 `/bin/sh`、工作目錄是家目錄、沒有終端機、crontab 指令行裡的 `%` 被換成換行）跟手動執行的差別，以及在手動執行時重現這個環境的寫法，在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)（下文稱 cron 環境那一篇）。本篇的輸出，以及 journal 的標籤 `CRON`、`/etc/default/cron`、`/var/mail` 與 exim4 的路徑，取自 Debian 的 cron 3.0pl1 與 exim4；RHEL 系用的 cronie 是另一個分支，這些位置在 cronie 的主機上這次沒有對照。
@@ -37,9 +37,9 @@ cron 在每個工作結束時，把工作寫到標準輸出與標準錯誤（std
 
 照 cron 依有沒有輸出決定是否寄信的條件，工作失敗而沒有任何輸出時 cron 不寄信，工作成功而印了一行 `OK` 時 cron 每次都寄信。成功與失敗都寄信時，收件的人要打開每一封讀內文才分得出成敗，失敗的那一封夾在每天的成功信之間。讓 cron 只在工作以非 0 結束時收到輸出的寫法在〈只在失敗時寄一行的寫法：括號、`>>log 2>&1` 與 `|| echo`〉。
 
-每封信的主旨是 `Cron <使用者@主機> <crontab 那一行的指令>`，標頭的 `X-Cron-Env` 列出 crontab 裡設的變數與 cron 補上的預設值（經由 PAM 讀進的 `LANG` 這類變數不在其中），這次是 `SHELL=/bin/sh`、`HOME=/home/demo`、`PATH=/usr/bin:/bin` 與 `LOGNAME=demo`；工作在 cron 底下找不到指令時，讀這幾行就知道它拿到的 `PATH`；這個 `PATH` 跟登入 shell 與 sudo 的差別、不經過信的讀法與改法，在 cron 環境那一篇。
+每封信的主旨是 `Cron <使用者@主機> <crontab 那一行的指令>`，標頭的 `X-Cron-Env` 列出 crontab 裡設的變數與 cron 補上的預設值（經由 PAM 讀進的 `LANG` 這類變數不在其中），這次是 `SHELL=/bin/sh`、`HOME=/home/demo`、`PATH=/usr/bin:/bin` 與 `LOGNAME=demo`；工作在 cron 底下找不到指令時，讀這幾行就知道它拿到的 `PATH`；這個 `PATH` 跟登入 shell 與 sudo 的差別、不經過信的讀法與改法，在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）。
 
-信的主旨與內文不帶結束狀態，是 cron 預設的記錄等級下的結果。`-L` 的值是幾個記錄選項的位元相加，預設的 1 記下每個工作的啟動，4 記下以非 0 結束的工作（cron(8)）。在 `/etc/default/cron` 的 `EXTRA_OPTS` 裡加上 4 這個位元（例如 `-L 5`，即 1 加 4）時，cron 在 journal（[journald（systemd-journald）](/linux/dotfile/knowledge-cards/journald/) 收集的系統紀錄）記下以非 0 結束的工作與它的結束狀態，有輸出而寄出的信，主旨尾端多一個 `(failed)`（cron(8) 的 `-L`；這次沒有改這個設定實測）。這個設定只改變記錄與主旨，cron 仍然只在工作有輸出時寄信；它用在事後要從 journal 查哪幾次以非 0 結束的情形，成功時印出輸出的工作照樣每次寄信，所以取代不了〈只在失敗時寄一行的寫法：括號、`>>log 2>&1` 與 `|| echo`〉。`-L` 看的是整個 crontab 行的結束狀態：照那一節寫的那一行，腳本失敗時由 `echo` 以 0 結束整行，`-L 5` 不會記下這次失敗，主旨也沒有 `(failed)`（Debian cron 原始碼的 `do_command.c`）。
+信的主旨與內文不帶結束狀態，是 cron 預設的記錄等級下的結果。`-L` 的值是幾個記錄選項的位元相加：值含 1 時 cron 記下每個工作的啟動（預設值是 1），含 4 時 cron 記下以非 0 結束的工作（cron(8)）。在 `/etc/default/cron` 的 `EXTRA_OPTS` 裡加上 4 這個位元（例如 `-L 5`，即 1 加 4）時，cron 在 journal（[journald（systemd-journald）](/linux/dotfile/knowledge-cards/journald/) 收集的系統紀錄）記下以非 0 結束的工作與它的結束狀態，有輸出而寄出的信，主旨尾端多一個 `(failed)`（`-L` 的位元取自 cron(8)，主旨的 `(failed)` 取自 Debian cron 原始碼的 `do_command.c`；這次沒有改這個設定實測）。這個設定只改變記錄與主旨，cron 仍然只在工作有輸出時寄信；它用在事後要從 journal 查哪幾次以非 0 結束的情形，成功時印出輸出的工作照樣每次寄信，所以取代不了〈只在失敗時寄一行的寫法：括號、`>>log 2>&1` 與 `|| echo`〉。cron 依 `-L` 記錄時，判斷的是整個 crontab 行的結束狀態：照那一節寫的那一行，腳本失敗時由 `echo` 以 0 結束整行，設成 `-L 5` 時 cron 也不會記下這次失敗，主旨沒有 `(failed)`（Debian cron 原始碼的 `do_command.c`）。
 
 `MAILTO` 是寫在 crontab 裡的環境變數，控制信寄給誰（crontab(5)）：
 
@@ -78,7 +78,7 @@ cron 記下的這一行與每個工作的 `(demo) CMD (…)` 紀錄要用 `journ
 
 mainlog 裡記錄收信與投遞的那幾行，在時間與信件 ID 之後有一個兩字元的旗標，標出那封信的處理結果：`<=` 是收下、`=>` 是投遞出去、`**` 是投遞失敗並退信、`==` 是暫時投遞不了而留在佇列裡稍後重試（Exim 規格書〈Log files〉一章的〈Log line flags〉；`exim -bp` 列得出佇列）。
 
-把信送出主機的設定有三種：把 exim4 改成經由轉送用的外部郵件伺服器（smarthost）寄出；換成 msmtp 這類只負責轉送的程式；exim4 的設定類型 `internet site`，由這台主機直接用 SMTP 寄到收件者的郵件伺服器，這一種要能從這台主機連出 25 埠，連不出去時信留在佇列、mainlog 記 `==`（從 Exim 規格書的旗標推論）。exim4 的兩種在 `dpkg-reconfigure exim4-config` 裡改：它第一個問的是 `General type of mail configuration`，選項有 `internet site; mail is sent and received directly using SMTP`、`mail sent by smarthost; received via SMTP or fetchmail`、`mail sent by smarthost; no local mail`、這台主機目前的 `local delivery only; not on a network` 與 `no configuration at this time`，這一題的答案決定接下來問哪些問題，全部的答案存進 `/etc/exim4/update-exim4.conf.conf`（exim4 套件的 `/usr/share/doc/exim4-base/README.Debian.gz` 的 2.1.1 節；2026-12-10 在另一台同版本的 Debian 12 上執行到讀出這一題的選項，沒有改成其中任何一種）。這三種設定這次都沒有實跑，設定步驟也不在本篇，站上目前沒有寫出這些設定步驟的文章；[服務掛了怎麼自動知道：從肉眼盯到主動告警](/linux/debug/service-failure-monitoring/) 的〈第二層：推去哪裡（關鍵是能離開這台機器）〉只列出 msmtp 這個選項與信以外的推播管道。
+把信送出主機的設定是：把 exim4 改成經由轉送用的外部郵件伺服器（smarthost）寄出；換成 msmtp 這類只負責轉送的程式；exim4 的設定類型 `internet site`，由這台主機直接用 SMTP 寄到收件者的郵件伺服器，這一種要能從這台主機連出 25 埠，連不出去時信留在佇列、mainlog 記 `==`（從 Exim 規格書的旗標推論）。exim4 的兩種在 `dpkg-reconfigure exim4-config` 裡改：它第一個問的是 `General type of mail configuration`，選項有 `internet site; mail is sent and received directly using SMTP`、`mail sent by smarthost; received via SMTP or fetchmail`、`mail sent by smarthost; no local mail`、這台主機目前的 `local delivery only; not on a network` 與 `no configuration at this time`，這一題的答案決定接下來問哪些問題，全部的答案存進 `/etc/exim4/update-exim4.conf.conf`（exim4 套件的 `/usr/share/doc/exim4-base/README.Debian.gz` 的 2.1.1 節；2026-12-10 在另一台同版本的 Debian 12 上執行到讀出這一題的選項，沒有改成其中任何一種）。這三種設定這次都沒有實跑，設定步驟不在本篇；[服務掛了怎麼自動知道：從肉眼盯到主動告警](/linux/debug/service-failure-monitoring/) 的〈第二層：推去哪裡（關鍵是能離開這台機器）〉只列出 msmtp 這個選項與信以外的推播管道。
 
 主機送不出信、又要在腳本失敗的當下收到通知時，另一條路是讓腳本失敗時向心跳服務的 `/fail` 網址送一次請求，心跳服務立刻通知（`/fail` 的用法在 [第三方心跳監看與外部探測服務：挑選條件、healthchecks 的 ping 與 /fail、Alertmanager 的接法與演練](/backend/04-observability/vendors/prometheus/external-heartbeat-and-probe-services/) 的〈healthchecks 的 ping 網址、週期、寬限與 /fail〉；這次沒有實跑）。
 
@@ -113,7 +113,7 @@ echo "demo-job OK: $(date -u +%FT%TZ)"
 那一行 crontab 的各部分：
 
 - **括號**：括號裡的指令在一個子 shell 裡執行，後面的轉向（redirection）套用到括號裡的每一個指令，所以 `curl` 的錯誤訊息也寫進 log。轉向只套用到括號這一組；`||` 之後的 `echo` 在括號外面，它印的那一行不進 log，照樣交給 cron。
-- **`>>/var/log/demo/job.log 2>&1`**：`>>` 把標準輸出附加到 log 的結尾，每一次執行的紀錄都留著；`2>&1` 把標準錯誤導到同一個檔。log 因此一直變長，長期執行要另外輪替（[logrotate](/linux/dotfile/knowledge-cards/logrotate/) 卡寫了依大小或時間切檔、保留幾份的做法）。這一行由 cron 交給 `/bin/sh` 執行，Debian 上它是 dash；bash 的 `&>>log` 在 dash 底下被拆成背景執行加一個空的轉向，輸出不進 log，`|| echo` 也不再執行，所以這裡寫 `>>log 2>&1`（以 dash 直接執行確認；cron 用 `/bin/sh` 帶來的其他差別在 cron 環境那一篇）。
+- **`>>/var/log/demo/job.log 2>&1`**：`>>` 把標準輸出附加到 log 的結尾，每一次執行的紀錄都留著；`2>&1` 把標準錯誤導到同一個檔。log 因此一直變長，長期執行要另外輪替（[logrotate](/linux/dotfile/knowledge-cards/logrotate/) 卡寫了依大小或時間切檔、保留幾份的做法）。這一行由 cron 交給 `/bin/sh` 執行，Debian 上它是 dash；bash 的 `&>>log` 在 dash 底下被拆成背景執行加一個空的轉向，輸出不進 log，`|| echo` 也不再執行，所以這裡寫 `>>log 2>&1`（以 dash 直接執行確認；cron 用 `/bin/sh` 帶來的其他差別在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）的〈工作目錄、/bin/sh 與終端機：手動執行正常、cron 底下結果不同的寫法〉）。
 - **`&&`**：腳本以 0 結束才執行 `curl`，心跳只在成功時送出（〈排程本身停掉時的心跳：curl 的 -f、-m 10 與 -sS〉）。
 - **`|| echo …`**：括號裡的指令串以非 0 結束時執行，印出的那一行是 cron 收到的唯一輸出，信的內文就是它；這一行裡有 log 的路徑，收信的人知道去哪裡讀原因。收信的人不登入這台主機時，`|| echo` 換成 `|| { echo "…"; tail -n 20 /var/log/demo/job.log; }`，把 log 的最後幾行一起寄出（這次沒有實跑）。
 - **`HB=…`**：crontab 裡的環境變數設定，`$HB` 在 sh 執行那一行時展開。
@@ -199,9 +199,10 @@ cron 本身停掉、crontab 被清掉、主機關機時，工作不執行：沒�
 
 從這張表讀得出信與心跳各自涵蓋的範圍。心跳涵蓋括號裡的指令串沒有以 0 結束、或整行沒有執行的每一種情形，前提有三個：心跳服務在主機以外；這個檢查收過第一個訊號；週期設成排程的間隔、寬限比工作最長的執行時間長，而週期加寬限短於兩個排程間隔。寬限太短，正常執行之間就會誤報；週期加寬限長於兩個間隔，下一次執行成功送出的心跳在通知之前到達，只失敗一次的那一次不會通知（從機制推論），要讓只失敗一次也當下通知時，`||` 之後改向心跳服務的 `/fail` 送請求。信在腳本失敗的當下寄出，信裡寫著 log 的位置，前提是主機送得出信。腳本印了錯誤訊息卻以 0 結束的情形，信與心跳都涵蓋不到：cron 收不到輸出而不寄信，`curl` 照樣送出心跳，心跳服務收到之後判成成功。例如備份腳本的最後一行是印出完成訊息的 `echo`，某一天中間的備份指令失敗，腳本照樣以 0 結束，心跳服務顯示這個工作正常，備份停了要等到需要還原時才發現。所以腳本要以結束狀態回報失敗，`set -euo pipefail` 與 `-e` 不起作用的位置在〈只在失敗時寄一行的寫法：括號、`>>log 2>&1` 與 `|| echo`〉。
 
-## 延伸閱讀：systemd timer 的告警、心跳服務的設法與用到只在失敗時寄一行寫法的排程腳本
+## 延伸閱讀：systemd timer 的告警、心跳服務的設法、cron 交給工作的環境與用到只在失敗時寄一行寫法的排程腳本
 
 - 排程改用 systemd timer 時，systemd 依 `OnFailure=` 把非 0 的結束轉成通知，不經過信，輸出進 journal：寫法在 [服務掛了怎麼自動知道：從肉眼盯到主動告警](/linux/debug/service-failure-monitoring/) 的〈第一層：systemd 原生 `OnFailure` 鉤子（不裝額外服務）〉。同一篇的〈第三層：整台機器死掉怎麼辦（監控自己的盲點）〉寫的是另一種心跳：一個獨立的 timer 每 5 分鐘送一次，心跳服務收到的訊號代表主機還在，不代表這個工作成功。心跳要代表工作成功，送出的動作得放在只有工作以 0 結束才會執行的位置，在 systemd 底下是同一個 service 裡工作之後的那一步，不另開 timer（從機制推論，沒有實跑）。
 - 心跳服務的挑選條件、ping 網址、週期與寬限，以及腳本失敗時主動通知心跳服務的 `/fail`：[第三方心跳監看與外部探測服務：挑選條件、healthchecks 的 ping 與 /fail、Alertmanager 的接法與演練](/backend/04-observability/vendors/prometheus/external-heartbeat-and-probe-services/) 的〈心跳監看服務的挑選條件〉與〈healthchecks 的 ping 網址、週期、寬限與 /fail〉；那一篇的週期與寬限以 Alertmanager 的重送間隔為例，用在 cron 工作上時，週期換成排程的間隔，寬限照工作的執行時間設；排程不是固定間隔（例如只在平日執行）時，檢查改用 cron 表示式描述預期的時間（同一篇〈心跳監看服務的挑選條件〉）。
+- 手動執行正常、放進 cron 才失敗時，cron 交給工作的環境變數、工作目錄、`/bin/sh` 與終端機跟手動執行差在哪裡，讀出與重現這個環境的方法，以及 `PATH` 的改法與 crontab 的 `%`：[cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)。
 - 把只在失敗時寄一行、成功才送心跳的寫法用在 SQLite 的每日備份與每週還原檢查，包括裝在 `/usr/local/bin` 的 Litestream 在 cron 底下找不到，以及備份、從 `.backup` 副本還原的檢查與從 Litestream replica 還原的檢查各給一個心跳網址：[SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/) 的〈cron 的 PATH、失敗的信與心跳〉。
 - 把同一個寫法用在 PostgreSQL 的 base backup 與每週的還原演練、升級預演，以及以每次成功時更新的檔案 `last-ok` 的修改時間，在主機本機檢查排程有沒有停：[PostgreSQL 的還原演練與大版本升級預演寫成排程腳本：在還原副本上驗證 base backup、WAL archive 與 pg_upgrade](/backend/01-database/vendors/postgresql/hands-on/scheduled-restore-and-upgrade-rehearsal/) 的〈每週排程還原演練與升級預演：失敗的通知與排程停掉的偵測〉。

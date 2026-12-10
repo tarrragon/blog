@@ -111,15 +111,15 @@ while [ "$(redis-cli -a "$REDIS_PASSWORD" LASTSAVE)" = "$BEFORE" ]; do sleep 5; 
 aws s3 cp /data/dump.rdb "s3://backup-bucket/redis/$(date +%Y%m%d).rdb"
 ```
 
-crontab（[cron](/devops/infra/knowledge-cards/cron/) 卡）只放呼叫這支腳本的一行：
+腳本存成 `/usr/local/bin/redis-backup.sh`（換成自己放腳本的路徑，crontab 那一行寫同一個），以 `chmod 755` 加上執行權限，cron 才執行得了它。crontab（[cron](/devops/infra/knowledge-cards/cron/) 卡）只放呼叫這支腳本的一行：
 
 ```text
 0 3 * * * /usr/local/bin/redis-backup.sh
 ```
 
-這幾個步驟寫進腳本檔、不直接寫在 crontab 裡，是因為 crontab 的每一行是一個工作，不接受行尾反斜線的續行：把這串指令用反斜線拆成幾行寫進 crontab 時，`crontab` 照樣安裝、不報錯，cron 只執行第一行，而且只執行到那一行行尾的反斜線為止，sh 把那個反斜線當成指令名稱而印出 `\: not found`，後面幾行不執行，journal 也沒有它們的紀錄（2026-12-10 在 Debian 12 的 cron 3.0pl1 上實測）。寫在腳本裡的 `date +%Y%m%d` 也不必把 `%` 寫成 `\%`：cron 只處理 crontab 那一行裡的 `%`，不處理腳本的內容。
+這幾個步驟寫進腳本檔、不直接寫在 crontab 裡，是因為 crontab 的每一行是一個工作，cron 不把行尾的反斜線當成續行。把這串指令用反斜線拆成幾行寫進 crontab，2026-12-10 在 arm64 的 Debian 12（cron 3.0pl1）上實測：`crontab` 照樣安裝、不報錯，cron 只執行第一行，而且只執行到那一行行尾的反斜線為止，sh 把那個反斜線當成指令名稱而印出 `\: not found`，後面幾行不執行，journal 也沒有它們的紀錄。在 amd64 上，同一份 crontab 的後面幾行以指令名稱開頭、讀不成時間欄位，`crontab` 印出 `bad minute` 並拒絕安裝（從 Debian cron 原始碼 `entry.c` 推論：讀時間欄位的函式以 `char` 回傳結束標記，arm64 上 `char` 沒有正負號，這個錯誤因此沒有被查到；這次沒有在 amd64 上實跑）。兩種架構上這串指令都沒有照預期執行。寫在腳本裡的 `date +%Y%m%d` 也不必把 `%` 寫成 `\%`：cron 只處理 crontab 那一行裡的 `%`，不處理腳本的內容。
 
-`aws` CLI 裝在 `/usr/local/bin` 時，cron 交給工作的 `PATH`（Debian 上是 `/usr/bin:/bin`）不含這個目錄，這個工作在 cron 底下會以找不到指令結束；在 crontab 最上面設一行 `PATH`，cron 就把它交給底下的每一個工作。`REDIS_PASSWORD` 同樣要在 cron 給這個工作的環境裡：cron 不讀登入 shell 的設定檔，在那裡設定的變數在 cron 底下沒有值，腳本開頭的 `set -u` 讓這支腳本這時以 `unbound variable` 結束，不會帶著空的密碼往下執行（從 bash 的 `-u` 推論，這支腳本沒有實跑）。`PATH` 的其他改法與 cron 給工作的環境，在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)；備份失敗時只寄一行通知，以及排程本身停掉時由主機以外的心跳發現，寫法見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
+`aws` CLI 裝在 `/usr/local/bin` 時，cron 交給工作的 `PATH`（Debian 上是 `/usr/bin:/bin`）不含這個目錄，這個工作在 cron 底下會以找不到指令結束；在 crontab 最上面設一行 `PATH`，cron 就把它交給底下的每一個工作。`REDIS_PASSWORD` 同樣要在 cron 給這個工作的環境裡：cron 不讀登入 shell 的設定檔，在那裡設定的變數在 cron 底下沒有值，腳本開頭的 `set -u` 讓這支腳本這時以 `unbound variable` 結束，不會帶著空的密碼往下執行（從 bash 的 `-u` 推論，這支腳本沒有實跑）。把密碼交給 cron 底下的這個工作，可以寫一個只有 crontab 擁有者讀得到的檔（例如 `/etc/redis-backup.env`，權限 600，內容是 `export REDIS_PASSWORD=…` 一行），crontab 那一行寫成 `. /etc/redis-backup.env && /usr/local/bin/redis-backup.sh`，sh 先把檔裡的變數讀進環境再執行腳本；密碼直接寫在 crontab 的變數設定裡也行，代價是 `crontab -l` 與 cron 寄出的信的 `X-Cron-Env` 標頭都看得到它（從機制推論，沒有實跑）。`PATH` 的其他改法與 cron 給工作的環境，在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)。照上面那一行 crontab 執行時，腳本每次的輸出（`redis-cli -a` 每次呼叫都在標準錯誤印的密碼警告、`BGSAVE` 的回應、`aws s3 cp` 的 `upload:` 那一行）都交給 cron，成功時 cron 也寄信；只在備份失敗時寄一行通知，以及排程本身停掉時由主機以外的心跳發現，寫法見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 
 Production 建議搭配 [persistence fork latency](/backend/02-cache-redis/vendors/redis/persistence-fork-latency/) 的監控，確認 BGSAVE 的 fork 不會造成延遲 spike。
 
