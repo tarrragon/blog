@@ -1,0 +1,38 @@
+{{- /*
+  blogmcp 的資料檔：建站時輸出 /mcp.json（manifest）與每個第一層 section 一份分片。
+  讀這些檔的是 scripts/blogmcp（本機 stdio MCP），格式改了要同步改它的 corpus.go，並把兩邊的 version 加一。
+
+  - 分片收 kind 是 page 與 section 的頁面；draft、未來日期這些不建的頁面 Hugo 本來就不會列出。
+  - m 是 markdown 原文（RawContent），表格與程式碼保留原樣，給模型讀。
+  - h 是正文 h2 的 {id, t}（錨點與標題），依出現順序；id 跟網站上的錨點相同，blogmcp 依順序對到原文的 `## ` 段。
+  - 分片的網址帶內容雜湊（fingerprint），內容沒變的分片網址不變，blogmcp 只下載網址變了的那幾份。
+*/ -}}
+{{- $shards := slice -}}
+{{- $groups := dict -}}
+{{- range site.Pages -}}
+  {{- if and (in (slice "page" "section") .Kind) .Section -}}
+    {{- $h2 := slice -}}
+    {{- range findRESubmatch `<h2 id="([^"]+)"[^>]*>([\s\S]*?)</h2>` .Content -1 -}}
+      {{- /* append 收到 slice 時會攤平成逐個元素，所以一個段標用一個 dict */ -}}
+      {{- $h2 = $h2 | append (dict "id" (index . 1) "t" (index . 2 | plainify | htmlUnescape)) -}}
+    {{- end -}}
+    {{- $p := dict
+      "u" .RelPermalink
+      "f" (cond (ne .File nil) (path.Join "content" .File.Path) "")
+      "k" .Kind
+      "t" .Title
+      "d" (.Description | default "")
+      "g" (.Params.tags | default slice)
+      "h" $h2
+      "m" .RawContent
+    -}}
+    {{- $prev := index $groups .Section | default slice -}}
+    {{- $groups = merge $groups (dict .Section ($prev | append $p)) -}}
+  {{- end -}}
+{{- end -}}
+{{- range $sec, $pages := $groups -}}
+  {{- $body := dict "version" 1 "section" $sec "pages" $pages | jsonify -}}
+  {{- $r := resources.FromString (printf "mcp/%s.json" $sec) $body | fingerprint "sha256" -}}
+  {{- $shards = $shards | append (dict "section" $sec "url" $r.RelPermalink "pages" (len $pages)) -}}
+{{- end -}}
+{{- dict "version" 1 "generated" now.UTC "base" site.BaseURL "shards" $shards | jsonify -}}

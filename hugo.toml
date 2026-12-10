@@ -12,6 +12,18 @@ timeZone = 'Asia/Taipei'
 # 產生 robots.txt 以利於 SEO
 enableRobotsTXT = true
 
+# blogmcp（scripts/blogmcp，本機 stdio MCP）讀的資料檔：首頁多輸出一份 /mcp.json，
+# 模板 layouts/index.mcp.json 同時產生每個第一層 section 的分片 /mcp/<section>.<hash>.json。
+# 寫了 [outputs] 的 home 就要列出全部格式，所以 html 與 rss 照 Hugo 的預設列出來。
+[outputFormats.mcp]
+  mediaType = 'application/json'
+  baseName = 'mcp'
+  isPlainText = true
+  notAlternative = true
+
+[outputs]
+  home = ['html', 'rss', 'mcp']
+
 # 摘要設定
 summaryLength = 200  # 摘要字數限制
 
