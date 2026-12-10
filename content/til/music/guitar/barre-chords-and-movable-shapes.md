@@ -2,7 +2,6 @@
 title: "封閉和弦與可移動指型：大橫按的力學拆解與 E、Em、A、Am 指型"
 slug: "barre-chords-and-movable-shapes"
 date: 2026-12-10
-draft: true
 description: "開放和弦已經換得順，開始在譜上遇到 F、Bm、Fm、Cm 這類橫按和弦，或按下去總是中間幾條弦悶掉、左手虎口很快痠痛時，查封閉和弦取代上弦枕的原理、E、Em、A、Am 可移動指型的根音與各格推算，以及壓響大橫按的力學拆解與推進練法"
 tags: ["til", "吉他", "和弦", "封閉和弦", "橫按", "指型"]
 ---
