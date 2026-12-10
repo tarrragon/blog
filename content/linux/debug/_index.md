@@ -8,7 +8,7 @@ tags: ["linux", "debugging", "diagnosis"]
 
 這個系列處理機器裝好、能連入之後出問題時怎麼判。核心是一套判讀紀律：先讀權威狀態，不靠肉眼猜表象——因為 Linux 上一個現象看起來像 A 卻常常是 B，看畫面就下結論容易猜錯。系列特別涵蓋遠端使用與本地除錯兩種情境，因為遠端看不到畫面，反而逼出「只信權威狀態」的好紀律。
 
-內容來自一次完整的 Arch Linux / Hyprland VM 實測與除錯：SSH 連不上、終端機噴亂碼、虛擬機開不起來、螢幕鎖定狀態判錯、服務歸屬搞混——每個卡關點都被記錄下來，蒸餾成可重用的判讀路由，不綁特定發行版。量測對外連線品質那一篇另外涵蓋 Windows 用戶端的工具，因為對外連線的量測常從使用者的 Windows 電腦做起。cron 工作的失敗通知那一篇的實測在 Debian 12 上做，因為它的輸出取自 Debian 的 cron 與 exim4。
+內容來自一次完整的 Arch Linux / Hyprland VM 實測與除錯：SSH 連不上、終端機噴亂碼、虛擬機開不起來、螢幕鎖定狀態判錯、服務歸屬搞混——每個卡關點都被記錄下來，蒸餾成可重用的判讀路由，不綁特定發行版。量測對外連線品質那一篇另外涵蓋 Windows 用戶端的工具，因為對外連線的量測常從使用者的 Windows 電腦做起。cron 工作的失敗通知那一篇綁定一個發行版：實測環境是 Debian 12（cron 3.0pl1 與 exim4），正文的輸出與預設值取自那裡，`PATH` 的預設值在其他發行版要照那一篇的方法重讀。
 
 ## 從哪篇開始
 
@@ -37,19 +37,20 @@ tags: ["linux", "debugging", "diagnosis"]
 - **AUR 套件裝不起來**：helper 自己壞掉、編譯叫錯工具、makepkg 拒建 → [AUR 建置失敗的分層判讀](aur-build-failure-triage/)。
 - **git push / clone 卡認證**：私有 repo 操作回 `could not read Username` 或 `403 Write access not granted`（`gh api` 回 404）→ [在 container 裡跑 Claude Code](../tools/remote/claude-code-container-and-hooks/) 的 GitHub 認證段，區分「根本沒存取憑證」與「fine-grained token 認證通了、只是 scope 不含此 repo」。
 - **不想手動盯服務死活**：想讓 service 掛掉時主動推播、或擔心整台機器當掉沒人知道 → [服務掛了怎麼自動知道](service-failure-monitoring/)。
-- **cron 底下的排程腳本失敗了沒人知道**：腳本失敗了沒收到信、信寄不出這台主機、手動跑得過而 cron 底下回 command not found，或 cron 整個停掉時沒有任何紀錄 → [cron 工作的失敗通知與排程停掉的偵測](cron-failure-mail-and-heartbeat/)。
+- **cron 底下的排程腳本失敗了沒人知道**：腳本失敗了沒收到信、信寄不出這台主機、手動跑得過而 cron 底下回 command not found，或 cron 整個停掉時沒有這個工作的執行紀錄、也沒有人收到通知 → [cron 工作的失敗通知與排程停掉的偵測](cron-failure-mail-and-heartbeat/)。
 - **想建立通用紀律**：想要一套適用各種症狀的「不猜錯」判讀方法 → [診斷心法](diagnosis-read-authoritative-state/)。
 - **接手一台陌生機器、還沒出問題**：機器在跑但不是你裝的，想先盤清楚上面有什麼再動手 → [接手陌生機器的盤點](../install/inventory-unknown-machine/)——同一套「讀權威狀態」紀律用在盤點而非除錯。
 
 ## Backlog
 
-| 項目                                                                                                                                                                                                                                                                              | 類型 | 前置條件                                       | 規模                                     |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---------------------------------------------- | ---------------------------------------- |
-| `machine-unreachable.md`〈網路通、但域名解析不了〉與 `../install/package-and-network-troubleshooting.md` 把 `ping 8.8.8.8` 當成 IP 層的權威檢查：在兩處補「所在網路擋 ICMP 時 ping 不通不代表 IP 層斷，改對已知服務的 TCP port 確認」並連到 `external-service-connection-quality` | 主章 | 無                                             | 2 處（小）                               |
-| `../tools/remote/tailscale-tailnet-and-relay.md` 在 relay 判讀句後連回 `external-service-connection-quality` 的 VPN 環境段                                                                                                                                                        | 主章 | 無                                             | 小                                       |
-| `external-service-connection-quality` 的 traceroute 讀法補 MPLS 骨幹裡 ICMP 經 LSP 尾端折回、一串跳顯示相同 RTT 的情形，以及它對「延遲從某一跳開始升高」定位的影響                                                                                                                | 主章 | 需要一份 MPLS 骨幹的實際 traceroute 輸出當例子 | 小                                       |
-| `external-service-connection-quality` 補第一跳（本機到閘道）的延遲與掉包代表區網或 Wi-Fi，跟外面的路徑分開判讀                                                                                                                                                                    | 主章 | 無                                             | 小                                       |
-| 新篇：從用戶端量服務的連線時間（App／瀏覽器端的請求計時回報），以及 NAT、CGNAT、負載平衡器的閒置逾時讓重用的連線失效造成的偶發逾時；寫完後 `external-service-connection-quality` 末段改連過去                                                                                     | 主章 | 無                                             | 1 篇（中，一篇完整文章，不需要獨立排期） |
+| 項目                                                                                                                                                                                                                                                                                                              | 類型 | 前置條件                                       | 規模                                     |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ---------------------------------------------- | ---------------------------------------- |
+| `machine-unreachable.md`〈網路通、但域名解析不了〉與 `../install/package-and-network-troubleshooting.md` 把 `ping 8.8.8.8` 當成 IP 層的權威檢查：在兩處補「所在網路擋 ICMP 時 ping 不通不代表 IP 層斷，改對已知服務的 TCP port 確認」並連到 `external-service-connection-quality`                                 | 主章 | 無                                             | 2 處（小）                               |
+| `../tools/remote/tailscale-tailnet-and-relay.md` 在 relay 判讀句後連回 `external-service-connection-quality` 的 VPN 環境段                                                                                                                                                                                        | 主章 | 無                                             | 小                                       |
+| `external-service-connection-quality` 的 traceroute 讀法補 MPLS 骨幹裡 ICMP 經 LSP 尾端折回、一串跳顯示相同 RTT 的情形，以及它對「延遲從某一跳開始升高」定位的影響                                                                                                                                                | 主章 | 需要一份 MPLS 骨幹的實際 traceroute 輸出當例子 | 小                                       |
+| `external-service-connection-quality` 補第一跳（本機到閘道）的延遲與掉包代表區網或 Wi-Fi，跟外面的路徑分開判讀                                                                                                                                                                                                    | 主章 | 無                                             | 小                                       |
+| 新篇：從用戶端量服務的連線時間（App／瀏覽器端的請求計時回報），以及 NAT、CGNAT、負載平衡器的閒置逾時讓重用的連線失效造成的偶發逾時；寫完後 `external-service-connection-quality` 末段改連過去                                                                                                                     | 主章 | 無                                             | 1 篇（中，一篇完整文章，不需要獨立排期） |
+| 新篇：把本機程式（cron、`OnFailure=` 的處理器）的信送出主機：exim4 改成經由 smarthost 寄出、改用 msmtp（帳號與 TLS），以及送出之後在 mainlog 看到 `=>` 加上外部信箱收到的驗法；寫完後 `cron-failure-mail-and-heartbeat`〈主機寄不出信時信的去向〉與 `service-failure-monitoring`〈第二層〉的 email 那一項改連過去 | 主章 | 一個可用的外部 SMTP 帳號                       | 1 篇（中）                               |
 
 ## 跟其他模組的交叉引用
 
