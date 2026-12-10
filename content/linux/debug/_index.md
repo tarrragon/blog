@@ -39,7 +39,7 @@ tags: ["linux", "debugging", "diagnosis"]
 - **git push / clone 卡認證**：私有 repo 操作回 `could not read Username` 或 `403 Write access not granted`（`gh api` 回 404）→ [在 container 裡跑 Claude Code](../tools/remote/claude-code-container-and-hooks/) 的 GitHub 認證段，區分「根本沒存取憑證」與「fine-grained token 認證通了、只是 scope 不含此 repo」。
 - **不想手動盯服務死活**：想讓 service 掛掉時主動推播、或擔心整台機器當掉沒人知道 → [服務掛了怎麼自動知道](service-failure-monitoring/)。
 - **cron 底下的排程腳本失敗了沒人知道**：腳本失敗了沒收到信、信寄不出這台主機，或 cron 整個停掉時沒有這個工作的執行紀錄、也沒有人收到通知 → [cron 工作的失敗通知與排程停掉的偵測](cron-failure-mail-and-heartbeat/)。
-- **手動跑得過、放進 cron 就失敗**：cron 底下回 command not found、找不到相對路徑的檔案、bash 的語法沒有照預期執行、會問問題的程式失敗、`date` 的格式被截斷 → [cron 交給工作的環境與手動執行的差別](cron-job-environment/)。
+- **手動跑得過、放進 cron 就失敗**：cron 底下回 command not found、找不到相對路徑的檔案、腳本要用的變數沒有值、bash 的語法沒有照預期執行、會問問題的程式失敗、`date` 的格式被截斷 → [cron 交給工作的環境與手動執行的差別](cron-job-environment/)。
 - **想建立通用紀律**：想要一套適用各種症狀的「不猜錯」判讀方法 → [診斷心法](diagnosis-read-authoritative-state/)。
 - **接手一台陌生機器、還沒出問題**：機器在跑但不是你裝的，想先盤清楚上面有什麼再動手 → [接手陌生機器的盤點](../install/inventory-unknown-machine/)——同一套「讀權威狀態」紀律用在盤點而非除錯。
 
