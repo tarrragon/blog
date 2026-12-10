@@ -53,4 +53,5 @@ slug: "advice-must-check-recorded-findings"
 - [改規則之前先把使用者的糾正逐則歸因：依讀起來模糊挑出來改的規則，多半不是出過事的那幾條](/report/attribute-recorded-corrections-before-rewriting-rules/)：那張卡讓改規則的人先讀記錄過的糾正；本卡讓提建議的人先讀記錄過的量測結論，兩者都是在做決定之前先查已經存在的證據。
 - [審查的射程只涵蓋被審查的對象，工具與共用產物在射程外](/report/review-scope-never-includes-the-instrument/)：建議的推論只看了當下的目錄大小，專案的規格不在那一次推論的射程裡。
 - [要求執行者做判定的規則，要一併規定判定留下什麼痕跡](/report/judgment-rules-must-specify-their-trace/)：第一天的結論留下了痕跡（規格裡的一句話），第二天沒有任何步驟要求去讀它；痕跡要有讀的時機才有作用。
+- [需求是「能不能」時，每個管道先跑一次能力探針再設計量測，探針的結論當下寫進設計文件](/report/feasibility-probe-before-measurement-design/)：本卡的結論寫進了規格而壓縮之後沒有被讀；那張卡補的是結論從來沒有寫進設計文件的情形，壓縮之後讀設計文件的人找不到它，同一個能力被重新驗證一次。
 - [信號不是承認 — 技術寫作中的歸因語氣](/report/signal-not-admission/)：寫回結論時用客觀條件描述（清快取在什麼情形下會被建回來），不寫成對誰的檢討。

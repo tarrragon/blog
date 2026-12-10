@@ -1098,6 +1098,7 @@ Filter × Source 合成三選（從 #59 抽出）：
 - [#419 教材的閱讀順序照動作直覺排，實際依賴卻往後引用，作者已經自動化的第零步整個缺席](prerequisite-inversion-and-invisible-step-zero/) — 規劃系列教學的閱讀路線、整理各篇先後順序，或發現前面文章一直用到後面才定義的符號與工具、甚至最基本的啟動步驟整塊沒寫時
 - [#420 寫得順手的教學文字容易只舉無痛特例並跳過算術與物理驗算：文句通順、規則邊界缺席且藏著硬錯誤](fluent-prose-hides-painless-examples-and-unverified-math/) — 審查一篇讀起來很順的教學文章，或檢查範例是否太理想化、裡面的格數拍數計算、操作動作與記譜類推有沒有暗藏錯誤時
 - [#421 同系列教學裡，沒綁定物理基準的方向詞與撞名的譯詞會在相鄰段落悄悄換了所指](unanchored-directions-and-colliding-terms-within-a-series/) — 審查包含空間操作、樂器指板、座標軸或多組相近外來術語的系列文章，發現同一個中文詞在相隔幾十行指兩種概念，或「上下前後」在實體與邏輯兩套座標系裡互打時
+- [#422 需求是「能不能」時，每個管道先跑一次能力探針再設計量測，探針的結論當下寫進設計文件](feasibility-probe-before-measurement-design/) — agent 要評估某個 AI 服務、工具或管道能不能做到一件事，準備寫測試設計或評估框架時；設計文件的待確認清單裡有能力類的項目，或同一個能力被問第二次時
 
 **Last Updated**: 2026-08-27 — 新增 #293，由一次書單分類二十六篇文章的全面重讀抽出。清理分兩次、每次之後用同一組低階模型讀者探針量測（指令與餵入範圍逐字相同，三輪跑在同一個檔案上）。第一次清掉句子層的稽核語，「讀完之後你的第一個動作會是什麼」從 0/3 答得出變成 0/3——零位移，而所有工具量得到的訊號（grep 命中數、diff 行數、文字緊實度）都回報這一類已經處理完。第二次只改導言的落點與分歧地圖的位置，同一題變成 2/3。同批另量到一個飽和指標：「時間有限你會跳過哪幾節」三輪完全不動，被跳的永遠是尾部那幾節，跟寫法無關——指標不動時要先分辨修法無效與指標無效。本卡把 #201 的區分從 report 卡的單一欄位擴到任何讀者頁面並補上結構層，與 #292 共用「完成訊號來自最容易驗的那一項」。反向指標補在 #201 / #168 / #281 / #254 / #292。
 
@@ -1371,3 +1372,8 @@ Filter × Source 合成三選（從 #59 抽出）：
 
 - 四張卡的關係段第一條皆寫出最接近的既有卡與本卡補的面向，反向指標分別補在 #306（feature-organized-teaching-has-no-address-for-tool-choice）、#131（teaching-completeness-by-learner-journey）、#315（text-review-cannot-reach-external-truth）與 #400（term-identity-is-the-english-chinese-pair）；這四張既有卡經 `scripts/principle-mirror-check.py` 確認 skill 副本皆為 0 份。
 - 場景導讀「路徑 19：翻譯 / 轉譯文章時檢查術語是否錯位」在 #400 之後加 #421；其餘三張沒有現成對應的單一路徑。
+
+**Last Updated**: 2026-12-11 — 新增 #422，由讓其他 AI（agy、Muse）查這個 blog 當知識庫的需求評估抽出：使用者要知道各管道能不能查，agent 先寫了 80 題的準確度量測設計；能力探針在 11 分鐘內確認了可行性，結論只留在對話與 repo 以外的報告，兩次 context 壓縮之後設計文件 v0.4 與下一個 session 把同樣的項目列成待確認，使用者再問一次 Muse 後放棄。過程寫在 work-log〔blog-knowledge-base-feasibility-turned-into-benchmark〕。
+
+- #415（advice-must-check-recorded-findings）的〈跟其他抽象層原則的關係〉補一條指向 #422 的反向指標：#415 的結論寫進了規格而沒被讀，#422 的結論從沒寫進設計文件；`scripts/principle-mirror-check.py` 確認 #415 的 skill 副本為 0 份。
+- 場景導讀沒有對應的路徑，#422 不加進任何一條路徑。

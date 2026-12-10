@@ -181,7 +181,7 @@ C-H-m 與 A-N-m 不給檔案工具，也不給 `corpus/`：要量的是沒有原
 ### 6.2 批次執行
 
 - 每組 80 題，每題跑 2 次，看同一組的變動。預算不夠時，至少 A、B 各抽 10 題跑 2 次。
-- 每一家一支轉接腳本（`adapters/claude.sh`、`adapters/agy.sh`），統一接受題目、工作目錄、MCP 設定與上限，統一輸出到〈每次執行要保存的東西〉的位置。用非互動模式，例如 Claude Code 用 `claude -p`，agy 的對應方式待確認。
+- 每一家一支轉接腳本（`adapters/claude.sh`、`adapters/agy.sh`），統一接受題目、工作目錄、MCP 設定與上限，統一輸出到〈每次執行要保存的東西〉的位置。用非互動模式：Claude Code 用 `claude -p`，agy 用 `agy -p --output-format json --model gemini-4-neon-high`（〈待確認〉第 1 項的探針結果）。
 - blogsearch MCP server 記下每一次的查詢、參數與回傳的路徑。blogmcp 不寫記錄，查詢與回傳從對話紀錄解析。
 
 ### 6.3 統計
@@ -245,7 +245,7 @@ retrieval-bench/
 
 ## 11. 待確認
 
-1. **agy**：模型已定為 Neon (High)；還要確認非互動模式的指令、MCP 的設定方式、對話紀錄放在哪裡。
+1. **agy**：模型已定為 Neon (High)。2026-12-10 20:37 的能力探針（agy 1.5.27，報告在 `~/retrieval-bench/capability/agy-report.md`）已確認：非互動模式是 `agy -p '<prompt>'`，`--output-format json` 輸出 JSON，`--model` 選模型；MCP 用 `agy mcp add <名稱> <指令> <參數...>` 加入，寫進 `~/.gemini/config/mcp_config.json`，加完要開新的工作階段才載入；探針 server 的記錄有它的呼叫。還沒確認的只剩對話紀錄放在哪裡。
 2. **出題者**：使用者、另一個 session，或 session 出草稿、使用者審定。
 3. **語料範圍**：第一輪要不要排除 `work-log/`、`report/` 與 skill 的鏡像。
 4. **預算**：本機約 8 組 × 80 題 × 2 次。
