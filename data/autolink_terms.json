@@ -1461,6 +1461,11 @@
    "module": "backend"
   },
   {
+   "name": "dash",
+   "card": "linux/dotfile/knowledge-cards/dash-shell",
+   "module": "linux"
+  },
+  {
    "name": "Dashboard",
    "card": "backend/knowledge-cards/dashboard",
    "module": "backend"
@@ -3201,6 +3206,11 @@
    "module": "backend"
   },
   {
+   "name": "Linux-PAM",
+   "card": "linux/dotfile/knowledge-cards/linux-pam",
+   "module": "linux"
+  },
+  {
    "name": "Liquidation Price",
    "card": "business/retail-instruments/knowledge-cards/liquidation-price",
    "module": "business"
@@ -4236,6 +4246,11 @@
    "module": "business"
   },
   {
+   "name": "Pluggable Authentication Modules",
+   "card": "linux/dotfile/knowledge-cards/linux-pam",
+   "module": "linux"
+  },
+  {
    "name": "Pod",
    "card": "backend/knowledge-cards/pod",
    "module": "backend"
@@ -4704,6 +4719,11 @@
    "name": "Redelivery Loop",
    "card": "backend/knowledge-cards/redelivery-loop",
    "module": "backend"
+  },
+  {
+   "name": "Redirection",
+   "card": "linux/dotfile/knowledge-cards/shell-redirection",
+   "module": "linux"
   },
   {
    "name": "Reflection / Self-critique",
@@ -5474,6 +5494,16 @@
    "name": "Shell Background Process",
    "card": "llm/knowledge-cards/shell-background-process",
    "module": "llm"
+  },
+  {
+   "name": "Shell Startup Files",
+   "card": "linux/dotfile/knowledge-cards/shell-startup-files",
+   "module": "linux"
+  },
+  {
+   "name": "shell 啟動檔",
+   "card": "linux/dotfile/knowledge-cards/shell-startup-files",
+   "module": "linux"
   },
   {
    "name": "Shell 背景行程",
@@ -8634,6 +8664,13 @@
    "reason": "config"
   },
   {
+   "name": "PATH",
+   "cards": [
+    "linux/dotfile/knowledge-cards/path-env"
+   ],
+   "reason": "card-off"
+  },
+  {
    "name": "PE",
    "cards": [
     "business/knowledge-cards/private-equity"
@@ -8918,6 +8955,13 @@
    "name": "融資",
    "cards": [
     "business/retail-instruments/knowledge-cards/margin-financing"
+   ],
+   "reason": "short-han"
+  },
+  {
+   "name": "轉向",
+   "cards": [
+    "linux/dotfile/knowledge-cards/shell-redirection"
    ],
    "reason": "short-han"
   },

@@ -37,7 +37,7 @@ cron 在每個工作結束時，把工作寫到標準輸出與標準錯誤（std
 
 照 cron 依有沒有輸出決定是否寄信的條件，工作失敗而沒有任何輸出時 cron 不寄信，工作成功而印了一行 `OK` 時 cron 每次都寄信。成功與失敗都寄信時，收件的人要打開每一封讀內文才分得出成敗，失敗的那一封夾在每天的成功信之間。讓 cron 只在工作以非 0 結束時收到輸出的寫法在〈只在失敗時寄一行的寫法：括號、`>>log 2>&1` 與 `|| echo`〉。
 
-每封信的主旨是 `Cron <使用者@主機> <crontab 那一行的指令>`，標頭的 `X-Cron-Env` 列出 crontab 裡設的變數與 cron 補上的預設值（經由 PAM 讀進的 `LANG` 這類變數不在其中），這次是 `SHELL=/bin/sh`、`HOME=/home/demo`、`PATH=/usr/bin:/bin` 與 `LOGNAME=demo`；工作在 cron 底下找不到指令時，讀這幾行就知道它拿到的 `PATH`；這個 `PATH` 跟登入 shell 與 sudo 的差別、不經過信的讀法與改法，在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）。
+每封信的主旨是 `Cron <使用者@主機> <crontab 那一行的指令>`，標頭的 `X-Cron-Env` 列出 crontab 裡設的變數與 cron 補上的預設值（經由 PAM 讀進的 `LANG` 這類變數不在其中），這次是 `SHELL=/bin/sh`、`HOME=/home/demo`、`PATH=/usr/bin:/bin` 與 `LOGNAME=demo`；工作在 cron 底下找不到指令時，讀這幾行就知道它拿到的 [PATH](/linux/dotfile/knowledge-cards/path-env/)；這個 `PATH` 跟登入 shell 與 sudo 的差別、不經過信的讀法與改法，在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）。
 
 信的主旨與內文不帶結束狀態，是 cron 預設的記錄等級下的結果。`-L` 的值是幾個記錄選項的位元相加：值含 1 時 cron 記下每個工作的啟動（預設值是 1），含 4 時 cron 記下以非 0 結束的工作（cron(8)）。在 `/etc/default/cron` 的 `EXTRA_OPTS` 裡加上 4 這個位元（例如 `-L 5`，即 1 加 4）時，cron 在 journal（[journald（systemd-journald）](/linux/dotfile/knowledge-cards/journald/) 收集的系統紀錄）記下以非 0 結束的工作與它的結束狀態，有輸出而寄出的信，主旨尾端多一個 `(failed)`（`-L` 的位元取自 cron(8)，主旨的 `(failed)` 取自 Debian cron 原始碼的 `do_command.c`；這次沒有改這個設定實測）。這個設定只改變記錄與主旨，cron 仍然只在工作有輸出時寄信；它用在事後要從 journal 查哪幾次以非 0 結束的情形，成功時印出輸出的工作照樣每次寄信，所以取代不了〈只在失敗時寄一行的寫法：括號、`>>log 2>&1` 與 `|| echo`〉。cron 依 `-L` 記錄時，判斷的是整個 crontab 行的結束狀態：照那一節寫的那一行，腳本失敗時由 `echo` 以 0 結束整行，設成 `-L 5` 時 cron 也不會記下這次失敗，主旨沒有 `(failed)`（Debian cron 原始碼的 `do_command.c`）。
 
