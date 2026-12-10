@@ -62,7 +62,7 @@ Gatus 與 Uptime Kuma 能以自己的管道發通知，那條通知不經過告�
 
 ## 告警鏈的監看：心跳與通知失敗
 
-告警鏈的監看確認告警鏈（告警規則的評估、Alertmanager 或業者的告警服務，以及通知管道）仍在運作，而且它的通知送得出去。告警鏈停掉時發不出任何訊息，所以監看要反過來做：告警鏈每隔固定時間對一個心跳監看服務送一次心跳，心跳監看服務在時限內沒收到就自己通知人，這叫 [Dead Man's Switch（心跳監看）](/backend/knowledge-cards/dead-mans-switch/)。Prometheus 上的做法是一條永遠成立的告警規則（`Watchdog`），Alertmanager 定期把它送到 healthchecks 這類心跳監看服務。監看要證明兩件事：心跳證明評估規則的程式還在跑，送失敗的訊號證明通知送得出去。告警鏈是雲端業者的告警或一支寄信的 cron 腳本時，要證明的也是這兩件事，做法依工具而不同，本篇不展開各家工具；驗證 cron 的信是否送得出主機的方法，以及寄信壞掉時由心跳發現，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。從失效域以外送來的這類訊號叫 [Out-of-Band Signal（頻外訊號）](/backend/knowledge-cards/out-of-band-signal/)。
+告警鏈的監看確認告警鏈（告警規則的評估、Alertmanager 或業者的告警服務，以及通知管道）仍在運作，而且它的通知送得出去。告警鏈停掉時發不出任何訊息，所以監看要反過來做：告警鏈每隔固定時間對一個心跳監看服務送一次心跳，心跳監看服務在時限內沒收到就自己通知人，這叫 [Dead Man's Switch（心跳監看）](/backend/knowledge-cards/dead-mans-switch/)。Prometheus 上的做法是一條永遠成立的告警規則（`Watchdog`），Alertmanager 定期把它送到 healthchecks 這類心跳監看服務。監看要證明兩件事：心跳證明評估規則的程式還在跑，送失敗的訊號證明通知送得出去。告警鏈是雲端業者的告警或一支寄信的 cron 腳本時，要證明的也是這兩件事，做法依工具而不同，本篇不展開各家工具；驗證 cron 的信是否送得出主機的方法，以及寄信壞掉時由心跳發現，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。從失效域以外送來的這類訊號叫 [Out-of-Band Signal（頻外訊號）](/backend/knowledge-cards/out-of-band-signal/)。
 
 心跳只證明送心跳的那一條路通，人收告警的通知管道壞掉時心跳照常送達，所以通知送失敗另外要有一個訊號：Alertmanager 送失敗時遞增 `alertmanager_notifications_failed_total` 這個計數器，以這個計數器寫的告警規則，把送失敗這件事送到心跳監看服務的另一個檢查項目，由心跳監看服務通知人。做法見 [Alertmanager 的通知管道](/backend/04-observability/vendors/prometheus/alertmanager-notification-channels/) 的〈通知送不出去的偵測〉。這個計數器涵蓋的是 Alertmanager 送到第一個接收端（推播服務、webhook）的那一跳：推播業者收下了、卻沒有送到值班的手機，或手機收到了而沒有響，計數器都不會動。最後這一段只能靠定期發一則測試告警、確認值班的手機實際收到並響起來。心跳監看服務通知人的管道要與告警鏈的通知管道分開（不同的推播服務或不同的收件方式）：兩者共用同一個推播服務時，那個服務停掉，心跳監看服務對送失敗發出的那一則通知也從同一條管道送不出去。
 

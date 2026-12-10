@@ -100,7 +100,7 @@ diff old-php-modules.txt new-php-modules.txt
 
 ### Cron jobs
 
-從舊伺服器匯出 crontab（`crontab -l`），在新伺服器重建。如果舊 OS 使用 `/etc/cron.d/` 的檔案式 [cron](/devops/infra/knowledge-cards/cron/)，確認新 OS 的 cron daemon 支援同樣的格式。Cron 的環境變數（PATH、MAILTO）在不同 OS 可能有不同預設。Debian 12 的 cron 交給工作的 `PATH` 是 `/usr/bin:/bin`、`MAILTO` 不設時信寄到 crontab 擁有者的本機信箱，這兩項的讀法與實測在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
+從舊伺服器匯出 crontab（`crontab -l`），在新伺服器重建。如果舊 OS 使用 `/etc/cron.d/` 的檔案式 [cron](/devops/infra/knowledge-cards/cron/)，確認新 OS 的 cron daemon 支援同樣的格式。Cron 的環境變數（PATH、MAILTO）在不同 OS 可能有不同預設。Debian 12 的 cron 交給工作的 `PATH` 是 `/usr/bin:/bin`、`MAILTO` 不設時信寄到 crontab 擁有者的本機信箱；`PATH` 的讀法與實測在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)，`MAILTO` 決定的收件者與實測在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 
 ### 日誌路徑
 

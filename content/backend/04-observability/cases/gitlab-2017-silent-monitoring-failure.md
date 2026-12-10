@@ -14,7 +14,7 @@ GitLab 官方 database outage postmortem（2017-01-31）：告警靜默失效 �
 
 ## 判讀
 
-兩層共命運：告警管道（email 加未驗證的 DMARC）跟被監控對象共享同一個沒人測過的假設 —— 沒人驗證告警本身會不會送達、於是觀測靜默死亡直到災難才發現；事故發生時大量使用者湧向公開監控頁、觀測前端在它最該提供資訊的時刻，無法處理同一波事故帶來的使用者流量。設計含義：告警管道要有 meta-監控（告警本身有沒有送達要被監控、對應 dead man's switch，見 [Watchdog / dead man's switch：訊號消失即告警](/backend/04-observability/cases/watchdog-dead-mans-switch/)；cron 工作的信寄不出去時由誰發現、怎麼驗信送得出主機，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)）、觀測前端的容量要獨立於事故流量域。
+兩層共命運：告警管道（email 加未驗證的 DMARC）跟被監控對象共享同一個沒人測過的假設 —— 沒人驗證告警本身會不會送達、於是觀測靜默死亡直到災難才發現；事故發生時大量使用者湧向公開監控頁、觀測前端在它最該提供資訊的時刻，無法處理同一波事故帶來的使用者流量。設計含義：告警管道要有 meta-監控（告警本身有沒有送達要被監控、對應 dead man's switch，見 [Watchdog / dead man's switch：訊號消失即告警](/backend/04-observability/cases/watchdog-dead-mans-switch/)；cron 工作的信寄不出去時由誰發現、怎麼驗信送得出主機，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)）、觀測前端的容量要獨立於事故流量域。
 
 ## 對應大綱
 

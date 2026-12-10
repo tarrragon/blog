@@ -98,16 +98,28 @@ ElastiCache CloudWatch metrics 對應的自管替代：
 
 ### Backup 重建
 
+每日的備份由一支腳本做：觸發 BGSAVE、等它完成、上傳 S3。
+
 ```bash
-# cron job: 每日 BGSAVE + 等完成 + 上傳 S3
+#!/usr/bin/env bash
+# /usr/local/bin/redis-backup.sh：每日 BGSAVE、等它完成、上傳 S3
 # LASTSAVE 回傳 Unix timestamp，BGSAVE 完成後 LASTSAVE 會更新
-0 3 * * * BEFORE=$(redis-cli -a "$REDIS_PASSWORD" LASTSAVE) && \
-  redis-cli -a "$REDIS_PASSWORD" BGSAVE && \
-  while [ "$(redis-cli -a "$REDIS_PASSWORD" LASTSAVE)" = "$BEFORE" ]; do sleep 5; done && \
-  aws s3 cp /data/dump.rdb s3://backup-bucket/redis/$(date +\%Y\%m\%d).rdb
+set -euo pipefail
+BEFORE=$(redis-cli -a "$REDIS_PASSWORD" LASTSAVE)
+redis-cli -a "$REDIS_PASSWORD" BGSAVE
+while [ "$(redis-cli -a "$REDIS_PASSWORD" LASTSAVE)" = "$BEFORE" ]; do sleep 5; done
+aws s3 cp /data/dump.rdb "s3://backup-bucket/redis/$(date +%Y%m%d).rdb"
 ```
 
-`aws` CLI 裝在 `/usr/local/bin` 時，cron 交給工作的 `PATH`（Debian 上是 `/usr/bin:/bin`）不含這個目錄，這個工作在 cron 底下會以找不到指令結束；在 crontab 最上面設一行 `PATH`，cron 就把它交給底下的每一個工作。備份失敗時只寄一行通知，以及排程本身停掉時由主機以外的心跳發現，寫法見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
+crontab（[cron](/devops/infra/knowledge-cards/cron/) 卡）只放呼叫這支腳本的一行：
+
+```text
+0 3 * * * /usr/local/bin/redis-backup.sh
+```
+
+這幾個步驟寫進腳本檔、不直接寫在 crontab 裡，是因為 crontab 的每一行是一個工作，不接受行尾反斜線的續行：把這串指令用反斜線拆成幾行寫進 crontab 時，`crontab` 照樣安裝、不報錯，cron 只執行第一行，而且只執行到那一行行尾的反斜線為止，sh 把那個反斜線當成指令名稱而印出 `\: not found`，後面幾行不執行，journal 也沒有它們的紀錄（2026-12-10 在 Debian 12 的 cron 3.0pl1 上實測）。寫在腳本裡的 `date +%Y%m%d` 也不必把 `%` 寫成 `\%`：cron 只處理 crontab 那一行裡的 `%`，不處理腳本的內容。
+
+`aws` CLI 裝在 `/usr/local/bin` 時，cron 交給工作的 `PATH`（Debian 上是 `/usr/bin:/bin`）不含這個目錄，這個工作在 cron 底下會以找不到指令結束；在 crontab 最上面設一行 `PATH`，cron 就把它交給底下的每一個工作。`REDIS_PASSWORD` 同樣要在 cron 給這個工作的環境裡：cron 不讀登入 shell 的設定檔，在那裡設定的變數在 cron 底下沒有值，腳本開頭的 `set -u` 讓這支腳本這時以 `unbound variable` 結束，不會帶著空的密碼往下執行（從 bash 的 `-u` 推論，這支腳本沒有實跑）。`PATH` 的其他改法與 cron 給工作的環境，在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)；備份失敗時只寄一行通知，以及排程本身停掉時由主機以外的心跳發現，寫法見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 
 Production 建議搭配 [persistence fork latency](/backend/02-cache-redis/vendors/redis/persistence-fork-latency/) 的監控，確認 BGSAVE 的 fork 不會造成延遲 spike。
 

@@ -2,7 +2,7 @@
 title: "AUR 建置失敗的分層判讀"
 date: 2026-07-03
 description: "paru / yay 裝 AUR 套件失敗——helper 自己載入不了、編譯叫不存在的編譯器、makepkg 說架構不符、或 build 跑一半停住時，定位是資源、二進位漂移、烤入路徑還是宣告缺失"
-weight: 8
+weight: 9
 tags: ["linux", "arch", "aur", "build", "debugging"]
 ---
 

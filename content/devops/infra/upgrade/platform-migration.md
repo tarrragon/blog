@@ -36,7 +36,7 @@ aliases: ["/infra/upgrade/platform-migration/"]
 | SSL 憑證                   | 簽發者、到期日     | VPS 上重新簽發或遷移 |
 | .htaccess 規則             | 從站台下載         | 轉換成 nginx 設定    |
 
-在 VPS 上重建 crontab 時，cron 交給工作的 `PATH`、cron 把工作的輸出寄給誰、這台主機是否寄得出信，都跟主機面板的排程不同；這幾項怎麼查、失敗時怎麼通知到人，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
+在 VPS 上重建 crontab 時，cron 交給工作的 `PATH`、cron 把工作的輸出寄給誰、這台主機是否寄得出信，都跟主機面板的排程不同；`PATH` 怎麼讀、怎麼改，見 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)；輸出寄給誰、主機是否寄得出信怎麼查，以及失敗時怎麼通知到人，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 
 接手維運模組的[環境設定拍照](/devops/infra/takeover/legacy-ftp-no-ssh/)有更完整的盤點方法。
 

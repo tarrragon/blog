@@ -154,7 +154,7 @@ HTTPServer(("127.0.0.1", 8899), H).serve_forever()
 處理器腳本裡那一段 `curl` 可以換成任何管道：
 
 - **ntfy**（`ntfy.sh` 或自架）：一行 `curl` 推到手機，最省事，上面的例子就是。它怎麼運作、公共站 vs 自架、以及「topic 名稱就是唯一的密碼」這個安全模型，見 [ntfy：推送通知服務](../ntfy-push-notification-service/)。
-- **email**：要先設好一個 MTA（如 `msmtp`），腳本改成 `mail` / `sendmail`。Debian 裝 cron 時一起裝進來的 exim4 預設只把信投遞到本機信箱，所以主機上裝了 MTA，信不一定送得出這台主機；信的去向與驗法見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/) 的〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉。
+- **email**：要先設好一個 MTA（如 `msmtp`），腳本改成 `mail` / `sendmail`。Debian 裝 cron 時一起裝進來的 exim4 預設只把信投遞到本機信箱，所以主機上裝了 MTA，信不一定送得出這台主機；信的去向與驗法見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/) 的〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉。
 - **Telegram bot、Apprise**（一個工具打多個目標）等。
 
 判斷標準只有一條：**告警要送到機器外**。送桌面 `notify-send` 只有你正盯著螢幕時才有用；送手機或 email，離開座位、人在外面也收得到。一台跑正事的機器，告警管道應該落在它之外。
@@ -210,7 +210,7 @@ systemctl show sshd -p OnFailure        # 關鍵服務有沒有掛告警鉤子
 - **某個 service 掛了想被通知** → 第一層 `OnFailure` drop-in + ntfy。不裝額外 daemon，最貼近 systemd。
 - **希望先自動重啟、救不回來才告警** → 第一層再加 `Restart=on-failure` + `StartLimit*`。
 - **怕整台機器當掉沒人知道** → 第三層心跳 / dead-man switch。這層體內方案覆蓋不到，必須體外。
-- **cron 排程的腳本失敗或排程停掉想被通知** → `OnFailure=` 只在 systemd unit 進入 failed 狀態時觸發，cron 執行的工作不是 unit；cron 寄信的條件、只在失敗時寄一行的 crontab 寫法與只在工作成功時送出的心跳，在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
+- **cron 排程的腳本失敗或排程停掉想被通知** → `OnFailure=` 只在 systemd unit 進入 failed 狀態時觸發，cron 執行的工作不是 unit；cron 寄信的條件、只在失敗時寄一行的 crontab 寫法與只在工作成功時送出的心跳，在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 - **要看資源趨勢、跨多台、設門檻告警** → 第四層，單機用 Netdata、多機用 Prometheus 堆疊（單機也要拿數字做判斷——壓測找瓶頸、和應用程式指標並排——時改用 Prometheus 加 exporter，取捨見 [4.26 單機容器服務的流量與資源監控](/backend/04-observability/host-traffic-resource-monitoring/)〈工具的選項〉）。
 
 判斷標準是先分清你要監控的層級：**單一 service 的死活、整台機器的死活、還是資源的趨勢**——三種對應不同層，別拿其中一種去蓋另一種。最常見的誤區是以為體內的 `OnFailure` 能報自己這台的當機，那正是它的盲點。

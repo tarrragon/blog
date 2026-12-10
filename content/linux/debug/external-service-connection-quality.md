@@ -2,7 +2,7 @@
 title: "對外服務連線品質的量測：ping、tracert／traceroute、pathping、psping、mtr、iperf3 與 curl 量到的協定、路徑與量的種類"
 date: 2026-11-26
 description: "服務 ping 得通、使用者卻反映連外部服務很慢，或企業防火牆擋掉 ICMP 而 ping 不通、服務卻正常，要判斷該用哪一種量測、量到的數字是否代表服務本身時回來讀"
-weight: 9
+weight: 10
 tags: ["linux", "windows", "networking", "debugging", "latency"]
 ---
 
