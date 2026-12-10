@@ -2,7 +2,7 @@
 name: multi-session-writing
 description: 把一篇文章、一個模組或一支 skill 與它的規則分冊的寫作分給不同 session 時的操作步驟：討論 session 提交標記待審的草稿，審查 session 清空後用 bin/review-queue 挑待審單位審查並在修正 commit 寫 Reviewed，延伸文章 session 依 Backlog 寫延伸文章。觸發詞：多 session 寫作、分 session 寫、審查 session、待審查、審下一個、Review-Pending、Reviewed、review-queue、延伸文章 session。
 metadata:
-  version: 0.6.0
+  version: 0.7.0
 ---
 
 # 多 session 寫作流程
@@ -82,9 +82,9 @@ unit: multi-session-writing
 3. **讀材料**：用 `git show -s --format='%h %s%n%b' <pending 的每個 hash...>` 讀方向、素材說法清單、掃描紀錄與「未跑」的項目；方向段寫「同 <hash>」時連那個 hash 一起讀。找不到方向段時，照 `multi-session.md`〈停下來交給使用者的情形〉不開始。
 4. **判定各輪 frame**：讀稿之後判定每一輪跑哪些 frame、不跑哪些與理由，照 `multi-round-review` skill 與 `review.md`〈多輪審查〉跑。照 `review.md`〈多輪審查〉的「什麼時候跑」判成不跑多輪審查時（例如只改目錄頁的單位），不派 reviewer，直接做「提交與推送」的最後一輪，commit message 寫出級別與判成不跑的依據。
 5. **派探針與冷讀 reviewer**：prompt 只給稿件與任務，不附 commit message 裡的方向、素材說法清單與討論 session 的說明。prompt 寫死這一輪的受審版本（`review.md`〈審查規則類文件時〉的「prompt 寫死受審版本」那一款；受審的是文章或 skill 也照它，第一輪是挑單位時記下的 `base:`）。
-6. **修正**：用 Edit 改稿；finding 的修法要改方向時照 `multi-session.md`〈審查 session〉的「方向不改」，把位置、finding 與可能的改法記進審查筆記，最後一輪收進「待討論 session 決定」段。第一次改這個單位的 `file:` 以外的檔案（補卡、改別篇的交叉引用）之前，照 `multi-session.md`〈不改別的單位的檔案〉跑 `bin/review-queue`。
+6. **修正**：用 Edit 改稿；finding 的修法要改方向時照 `multi-session.md`〈審查 session〉的「方向不改」，在發現的那一輪就照「方向不改」對每一項的寫法記進審查筆記（reviewer 給的反例與修法帶進的新條件從當輪的報告抄進來，報告在 context 壓縮之後讀不回），最後一輪收進「待討論 session 決定」段。第一次改這個單位的 `file:` 以外的檔案（補卡、改別篇的交叉引用）之前，照 `multi-session.md`〈不改別的單位的檔案〉跑 `bin/review-queue`。
 7. **提交與推送**：各輪之間與最後一輪的提交，照 `multi-session.md`〈審查 session〉的「修正與提交」與〈紀錄寫在草稿 commit 與修正 commit〉的修正 commit 那一項寫；提交之前再跑一次 `bin/review-queue`（`multi-session.md`〈不改別的單位的檔案〉「提交含這個檔案的 commit 之前」那一次）。最後一輪的 `Reviewed` 列出「挑單位」時記下的每一個 `pending` hash；最後一輪提交之前跑不帶參數的 `bin/review-queue` 與 `bin/review-queue --check <單位名>`：這個單位的 `pending:` 跟記下的 hash 不同，或 `--check` 印 `behind:` 時，照 `multi-session.md`〈停下來交給使用者的情形〉不提交；相同時，`new-draft:` 列的每一篇在帶 `Reviewed` 的那一個 commit 拿掉 `draft: true`。沒有要改的檔案、`--check` 也沒有印 `new-draft:` 時，用 `bin/commit-files --reviewed-only -F <訊息檔>`。推送之後跑 `bin/review-queue`，這個單位還列出、而 `pending:` 還列著的 hash 都在記下的那幾個裡時，用 `bin/commit-files --reviewed-only -F <訊息檔>` 補一個 commit：標題寫單位名，正文寫一句「待討論 session 決定見 <最後一輪修正 commit 的 hash>」，最後一段寫 `Reviewed: <那幾個 hash>`；有不在記下的那幾個裡的 hash 時，照 `multi-session.md`〈停下來交給使用者的情形〉。單位改到的 skill 要推上共用 skill 庫時，照 `docs/rules/skills.md`〈推送前的檢查〉：`bin/review-queue` 每個單位的 `file:` 都不再列出這支 skill 的檔案之後才推。
-8. **請使用者清空**：在給使用者的回覆裡寫出審查單位、各輪的 finding 數與處置、修正 commit 的 hash、「待討論 session 決定」的項目，以及「下一個單位開始之前，請用 `/clear` 清空這個 session」。
+8. **請使用者清空**：在給使用者的回覆裡寫出審查單位、各輪的 finding 數與處置、修正 commit 的 hash、「待討論 session 決定」的項目（每一項的寫法照 `multi-session.md`〈審查 session〉的「方向不改」，跟修正 commit 裡那一段寫得一樣完整），以及「下一個單位開始之前，請用 `/clear` 清空這個 session」。
 
 ## 延伸文章 session 的步驟
 
