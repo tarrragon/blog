@@ -45,6 +45,7 @@ slug: "text-review-cannot-reach-external-truth"
 - [能力限制會壓制自己的反證](/report/capability-limits-suppress-their-own-refutation/) — 本卡的修法有一條依賴它：判定「這一類驗不了」之前先驗那個判定，否則整批外部真值宣稱會被合法地略過。
 - [承重事實回到 primary source 查證](/report/verify-load-bearing-facts-against-primary-source/) — 那一張管**來源**（拿自己的舊分析當一手事實），本卡管**動作**（拿閱讀當驗證）。兩者可以同時發生：引用了正確的來源，而抄過來的那一段沒跑過。
 - [要交出物件，不要交出關於物件的判斷](/report/ask-for-the-object-not-the-verdict/) — 相鄰而處置相反。本卡的真值在稿件之外、只能靠執行取得，所以修法是換工具；那一張的物件可以從手上已有的材料構造出來，缺的只是有人要求構造，所以修法是換問句。分辨兩者問一句：這個物件造得出來嗎。
+- [寫得順手的教學文字容易只舉無痛特例並跳過算術與物理驗算：文句通順、規則邊界缺席且藏著硬錯誤](/report/fluent-prose-hides-painless-examples-and-unverified-math/) — 本卡處理真值在外部執行環境裡的宣稱，#420 補真值就在領域規則與基本算術、物理約束裡、不靠外部工具卻同樣躲過流暢文字閱讀的那一類。
 
 ## 判讀徵兆
 

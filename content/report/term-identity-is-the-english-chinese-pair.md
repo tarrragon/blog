@@ -75,3 +75,5 @@ slug: "term-identity-is-the-english-chinese-pair"
 **與 [#370 借用中文日常詞當術語譯名的誤讀](/report/borrowed-everyday-word-as-translated-term/) 互補。** 那張卡處理中文那一邊撞到介面上的同名元素（游標）；本卡處理兩邊各自多義、只能靠成對與限定分開的情形。
 
 **沿用 [#289 術語探針量的是語域不是自創](/report/term-probe-measures-register-not-invention/) 的控制詞設計。** 本卡的量測靠同批的控制詞收斂、安慰劑詞全數沒聽過，才把四個候選的回報當成可以採用的證據。
+
+**與 [#421 同系列教學裡，沒綁定物理基準的方向詞與撞名的譯詞會在相鄰段落悄悄換了所指](/report/unanchored-directions-and-colliding-terms-within-a-series/) 互補。** 本卡管知識卡標題與連結裡單邊名字的跨領域多義，#421 補同一批教學文章正文裡兩個不同英文概念共用同一個中文慣用譯詞，以及雙座標系載體下裸方向詞翻轉的情形。

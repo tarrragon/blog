@@ -96,13 +96,14 @@ Vendor backlog、migration backlog 與案例庫都有清楚項目，很容易形
 
 ## 跟其他抽象層原則的關係
 
-| 原則                                                                                  | 關係                                                                                                |
-| ------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| [#81 卡片系統的迭代浮現](../cards-as-living-system-iteration/)                        | 讀者旅程是卡片 / 主章 / 案例累積後浮現的 meta-layer，不應在素材不足時硬設，也不應在素材充足後缺席。 |
-| [#97 Metadata surface 要納入寫作 review 範圍](../metadata-surface-in-writing-review/) | 讀者旅程是系列級 metadata surface；它是讀者進入內容前最先看到的 routing 文字。                      |
-| [#119 章節已有 routing skeleton 走補強段](../routing-layer-chapter-recognition/)      | 本卡把 routing layer 從單章提升到系列入口。系列入口已有能力地圖時，下一步是補旅程路由。             |
-| [#126 寫作 review 是多軸完整性](../writing-review-multi-axis-completeness/)           | 教材 review 要新增 learner journey 軸；surface、scope、cadence 之外還要檢查教材是否能被學習。       |
-| [#130 教材目標先於決策框架](../teaching-goal-before-decision-frame/)                  | #130 定義上位目標，本卡定義如何驗證該目標是否落到讀者路線。                                         |
+| 原則                                                                                                                                      | 關係                                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| [#81 卡片系統的迭代浮現](../cards-as-living-system-iteration/)                                                                            | 讀者旅程是卡片 / 主章 / 案例累積後浮現的 meta-layer，不應在素材不足時硬設，也不應在素材充足後缺席。                   |
+| [#97 Metadata surface 要納入寫作 review 範圍](../metadata-surface-in-writing-review/)                                                     | 讀者旅程是系列級 metadata surface；它是讀者進入內容前最先看到的 routing 文字。                                        |
+| [#119 章節已有 routing skeleton 走補強段](../routing-layer-chapter-recognition/)                                                          | 本卡把 routing layer 從單章提升到系列入口。系列入口已有能力地圖時，下一步是補旅程路由。                               |
+| [#126 寫作 review 是多軸完整性](../writing-review-multi-axis-completeness/)                                                               | 教材 review 要新增 learner journey 軸；surface、scope、cadence 之外還要檢查教材是否能被學習。                         |
+| [#130 教材目標先於決策框架](../teaching-goal-before-decision-frame/)                                                                      | #130 定義上位目標，本卡定義如何驗證該目標是否落到讀者路線。                                                           |
+| [#419 教材的閱讀順序照動作直覺排，實際依賴卻往後引用，作者已經自動化的第零步整個缺席](../prerequisite-inversion-and-invisible-step-zero/) | 本卡要求用讀者旅程驗完整性，#419 補具體的兩種旅程失靈形態：消費與定義的拓樸倒置，以及作者自動化習慣造成的第零步缺席。 |
 
 ## 判讀徵兆
 
