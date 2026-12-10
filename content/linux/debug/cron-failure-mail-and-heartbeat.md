@@ -56,7 +56,7 @@ MAILTO=someone@example.com
 
 收通知的人不登入這台主機時，`MAILTO` 要設成他收得到的信箱，主機也要能把信送出去（〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉）。
 
-crontab 裡的環境變數設定作用在寫在它後面的每一行，直到同一個變數再設定一次為止：這次在同一份 crontab 依序寫了 `MAILTO=""`、`MAILTO=someone@example.com`、`MAILTO=demo`，各自下面那一行的信分別是沒有寄、寄往外部地址、寄到 `demo`。所以要套用到整份 crontab 的設定寫在最上面。本篇的工作都寫在使用者的 crontab；`/etc/cron.d` 的檔案在時間欄位之後多一欄執行的使用者，檔名只用英數字、底線與連字號，檔案屬於 root 而群組與其他人不可寫，不合的話 cron 跳過這個檔案（cron(8)）；放在 `/etc/cron.daily` 這類目錄的腳本由 `/etc/crontab` 以 run-parts 執行（裝了 anacron 時改由 anacron 執行）；這兩個位置的工作各自拿到哪一個 `PATH`，在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）的〈cron 給的 PATH：/usr/bin:/bin 與 sudo、登入 shell 的差別〉。這兩種這次都沒有實跑。
+crontab 裡的環境變數設定作用在寫在它後面的每一行，直到同一個變數再設定一次為止：這次在同一份 crontab 依序寫了 `MAILTO=""`、`MAILTO=someone@example.com`、`MAILTO=demo`，各自下面那一行的信分別是沒有寄、寄往外部地址、寄到 `demo`。所以要套用到整份 crontab 的設定寫在最上面。本篇的工作都寫在使用者的 crontab。`/etc/crontab`、`/etc/cron.d` 與 `/etc/cron.daily` 這類系統層的位置，每一行多一欄執行的使用者，檔名與權限不合時 cron 或 run-parts 直接略過那個檔；各自的格式、檔案要符合的條件與拿到的 `PATH`，在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）的〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、執行條件與 PATH〉。
 
 ## 主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機
 
