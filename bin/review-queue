@@ -26,7 +26,8 @@ context 之後跑這支工具，挑下一個要審的單位，再用 `--check` �
 `review-queue: <單位名>: N draft commit(s), M reviewed`；N 是草稿 commit 數，0 代表單位名打錯（分大小寫）、
 還沒推進來，或那個單位是標記開始使用之前寫的；M 是至少被一個 commit 列到的草稿數。
 
-`--check`：審查 session 挑單位時與最後一輪提交之前用。單位沒有任何待審 commit 時（單位名打錯、已經審完，
+`--check`：審查 session 挑單位時與最後一輪提交之前用；討論 session 補寫自己的單位時，補寫之前與提交之前
+各用一次（docs/rules/multi-session.md〈不改別的單位的檔案〉）。單位沒有任何待審 commit 時（單位名打錯、已經審完，
 或草稿的 trailer 沒被讀到）exit 2。stdout 依序印：
 - `base: <hash>`：這次讀的那一條歷史（main 或 HEAD）最新的 commit。
 - `behind: <hash>`：執行時的 HEAD 不含 `base:`（分支或 worktree 落後 main），工作樹裡的檔案可能是草稿之前的版本。

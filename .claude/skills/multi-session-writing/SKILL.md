@@ -2,7 +2,7 @@
 name: multi-session-writing
 description: 把一篇文章、一個模組或一支 skill 與它的規則分冊的寫作分給不同 session 時的操作步驟：討論 session 提交標記待審的草稿，審查 session 清空後用 bin/review-queue 挑待審單位審查並在修正 commit 寫 Reviewed，延伸文章 session 依 Backlog 寫延伸文章。觸發詞：多 session 寫作、分 session 寫、審查 session、待審查、審下一個、Review-Pending、Reviewed、review-queue、延伸文章 session。
 metadata:
-  version: 0.7.0
+  version: 0.8.0
 ---
 
 # 多 session 寫作流程
@@ -54,9 +54,9 @@ unit: multi-session-writing
   - 「<修正 commit> 的 `Reviewed` 列到 N 個單位」：那個修正 commit 列了另一個單位的草稿 commit，`bin/review-queue` 因此不再列出那個單位。跑 `bin/review-queue --history <另一個單位名>`：被列到的那個草稿底下有一行 `reviewed-by:`，而那一行的修正 commit 標題寫著另一個單位名時，已經處理過。
   - 「<草稿 commit> 帶了 N 個單位的 Review-Pending」：那個草稿 commit 不合 `multi-session.md`〈交接：`Review-Pending` 與 `Reviewed`〉「一個草稿 commit 只寫一個審查單位」。這個 commit 已經不在 stdout 的 `pending` 裡時，已經處理過；還是待審時，照 `multi-session.md`〈停下來交給使用者的情形〉處理。
 - `bin/review-queue --history <單位名>`：討論 session 找修正 commit 用，每個 `draft:` 底下的 `reviewed-by:` 是列到它的修正 commit。輸出格式與計數的讀法在工具的檔頭。
-- `bin/review-queue --check <單位名>`：審查 session 挑單位時與最後一輪提交之前用。`base:` 是工具讀到的那一條歷史（通常是本地 `main`）最新的 commit，記進審查筆記、當第一輪的受審版本。挑單位時，`behind:`、`state: in-progress` 或 `dirty:` 行照 `multi-session.md`〈停下來交給使用者的情形〉不開始；最後一輪提交之前跑時，`state:`、`round:` 與 `dirty:` 是自己的 `Review-Round` 與還沒提交的修正造成的，不看；`behind:` 照 `multi-session.md`〈停下來交給使用者的情形〉，`new-draft:` 是這個單位還帶 `draft: true` 的新文章。各行的定義與計數在工具的檔頭。
+- `bin/review-queue --check <單位名>`：審查 session 挑單位時與最後一輪提交之前用；討論 session 補寫自己的單位時，補寫之前與提交之前各用一次，提交之前那一次的 `dirty:` 是自己的補寫造成的，只看 `state:`（`multi-session.md`〈不改別的單位的檔案〉的「補寫自己的單位」）。`base:` 是工具讀到的那一條歷史（通常是本地 `main`）最新的 commit，記進審查筆記、當第一輪的受審版本。挑單位時，`behind:`、`state: in-progress` 或 `dirty:` 行照 `multi-session.md`〈停下來交給使用者的情形〉不開始；最後一輪提交之前跑時，`state:`、`round:` 與 `dirty:` 是自己的 `Review-Round` 與還沒提交的修正造成的，不看；`behind:` 照 `multi-session.md`〈停下來交給使用者的情形〉，`new-draft:` 是這個單位還帶 `draft: true` 的新文章。各行的定義與計數在工具的檔頭。
 - `bin/review-queue --file <路徑>`：判定延伸文章 session 用，讀法在 `multi-session.md`〈什麼時候拆，三種 session〉。
-- exit 2：參數不對、不在 repo 裡、淺 clone、git 指令失敗、`--file` 的路徑在讀到的歷史裡不存在，或 `--check` 的單位沒有待審 commit（單位名打錯、已經審完，或草稿的 trailer 沒被讀到），照 stderr 改，這時不印計數。
+- exit 2：參數不對、不在 repo 裡、淺 clone、git 指令失敗、`--file` 的路徑在讀到的歷史裡不存在，或 `--check` 的單位沒有待審 commit（單位名打錯、已經審完，或草稿的 trailer 沒被讀到），照 stderr 改，這時不印計數；討論 session 補寫自己的單位、在提交之前碰到 `--check` 的 exit 2 時，不提交，照 `multi-session.md`〈停下來交給使用者的情形〉。
 
 ## 討論 session 的步驟
 
@@ -72,8 +72,8 @@ unit: multi-session-writing
 
    已經推送的 commit 不 amend、不強制推送；在給使用者的回覆裡寫出這個 hash、審查單位名與原因，怎麼補標記由使用者決定；這份草稿改到共用 skill 時另寫的一句，在 `multi-session.md`〈停下來交給使用者的情形〉「草稿 commit 不在 `bin/review-queue` 列出的單位裡」那一款。
 4. **在回覆裡交代**：在給使用者的回覆裡寫出審查單位名與草稿 commit 的 hash、審查 session 要在清空之後才開始，以及 `multi-session.md`〈草稿先提交也要推送〉列的草稿上線情形裡這次碰到的那幾種。
-5. **等審查結果**：`bin/review-queue` 不再列出這個單位之前，不改這個單位 `file:` 列出的檔案。不再列出之後，跑 `bin/review-queue --history <單位名>`（單位名打錯的草稿，用打錯的那個名字跑），讀這次送審的每個 `draft:`（這個 session 推送的草稿 commit；新開的 session 取 `--history` 輸出裡最後一行 `reviewed-by:` 的 commit（輸出由舊到新），讀它的 `Reviewed` 列的那幾個）底下每一行 `reviewed-by:` 的 commit 的「待討論 session 決定」段（`git show -s --format='%b' <hash>`）；讀到的是補列 hash 的 commit 時，照它正文寫的 hash 讀最後一輪修正 commit。把每一項帶給使用者決定，決定之後改稿；判斷是否再送審改稿、單位什麼時候完成，照 `multi-session.md`〈討論 session〉。
-6. **收到延伸文章 session 的交付時**：使用者轉來延伸文章 session 要改的目錄頁內容或綜論的改法時，照對齊過的方向決定改不改，改的話照「寫稿到完稿檢查」到「在回覆裡交代」這幾步提交，審查單位名照 `multi-session.md`〈交接：`Review-Pending` 與 `Reviewed`〉的取法。要改的檔案在自己還沒審完的單位的 `file:` 裡時，先不改，在回覆裡告訴使用者這份交付排在那個單位審完之後，到「等審查結果」那一步跟「待討論 session 決定」的項目一起改。
+5. **等審查結果**：`bin/review-queue` 不再列出這個單位之前，不改這個單位 `file:` 列出的檔案；推送之後、`bin/review-queue` 還列著這個單位時，要補寫跟這個單位互相補充的內容、跟原草稿一起送審的話，照 `multi-session.md`〈不改別的單位的檔案〉的「補寫自己的單位」判斷能不能補寫，能的話照「對齊方向」到「在回覆裡交代」這幾步做。不再列出之後，跑 `bin/review-queue --history <單位名>`（單位名打錯的草稿，用打錯的那個名字跑），讀這次送審的每個 `draft:`（這個 session 推送的草稿 commit；新開的 session 取 `--history` 輸出裡最後一行 `reviewed-by:` 的 commit（輸出由舊到新），讀它的 `Reviewed` 列的那幾個）底下每一行 `reviewed-by:` 的 commit 的「待討論 session 決定」段（`git show -s --format='%b' <hash>`）；讀到的是補列 hash 的 commit 時，照它正文寫的 hash 讀最後一輪修正 commit。把每一項帶給使用者決定，決定之後改稿；判斷是否再送審改稿、單位什麼時候完成，照 `multi-session.md`〈討論 session〉。
+6. **收到延伸文章 session 的交付時**：使用者轉來延伸文章 session 要改的目錄頁內容或綜論的改法時，照對齊過的方向決定改不改，改的話照「寫稿到完稿檢查」到「在回覆裡交代」這幾步提交，審查單位名照 `multi-session.md`〈交接：`Review-Pending` 與 `Reviewed`〉的取法。要改的檔案在自己還沒審完的單位的 `file:` 裡時，照「等審查結果」那一步的補寫判斷：能補寫就照那一步，從「對齊方向」做起併進那個單位；不能補寫時先不改，在回覆裡告訴使用者這份交付排在那個單位審完之後，到「等審查結果」那一步跟「待討論 session 決定」的項目一起改。
 
 ## 審查 session 的步驟
 
