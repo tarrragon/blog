@@ -2,7 +2,6 @@
 title: "七和弦與掛留和弦：三和弦加上七度音或換掉三度音"
 slug: "seventh-and-suspended-chords"
 date: 2026-12-10
-draft: true
 description: "G7、Cmaj7、Am7、Dsus4 這類記號的組成：七和弦在三和弦上再疊七度音，G7 用白鍵 F、Gmaj7 用 F♯ 的差別，屬七、大七與小七和弦的半音構造與聽感，掛留和弦 sus4 與 sus2 把三度音換成四度或二度的構造與聽感，以及掛留和弦回到原三和弦的解決與伴奏裡的用法"
 tags: ["til", "樂理", "和弦", "七和弦", "掛留和弦", "入門"]
 ---
