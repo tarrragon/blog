@@ -1,7 +1,6 @@
 ---
 title: "cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、交給工作的環境與心跳"
 date: 2026-12-09
-draft: true
 weight: 7
 description: "用 cron 排程跑備份、還原演練或清理腳本，要在腳本失敗時收到一封只有一行的信、在 cron 或主機整個停掉時也收到通知，或排程底下才出現 command not found、信沒有寄到而要找出原因時回來讀"
 tags: ["linux", "cron", "monitoring", "alerting", "debugging"]
