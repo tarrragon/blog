@@ -108,3 +108,4 @@ notify-fail 檢查項目平時不收 ping，所以「到服務的頁面確認收
 - 心跳之外的通知管道（ntfy、email、Slack）、Watchdog 的時間參數與通知送不出去的偵測規則，見 [Alertmanager 的通知管道](/backend/04-observability/vendors/prometheus/alertmanager-notification-channels/)。
 - 觀察者改成自架、跑在另一個失效域的主機上時，VPN、互相監看的條件與兩台同時停掉的風險，見 [小型服務的兩到三台主機配置](/devops/operations/06-high-availability/small-service-host-layout/)。
 - 心跳監看的判斷方式見 [Dead Man's Switch（心跳監看）](/backend/knowledge-cards/dead-mans-switch/)。
+- 送心跳的一方換成 cron 工作時，心跳只在腳本以 0 結束時送出的 crontab 寫法、`curl` 的 `-f` 與 `-m` 的取法，以及週期照排程間隔、寬限照工作最長的執行時間設的條件，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/) 的〈排程本身停掉時的心跳：curl 的 -f、-m 10 與 -sS〉與〈各種失敗的通知來源與 log 留下的原因：cron 的信、心跳服務與 log〉。

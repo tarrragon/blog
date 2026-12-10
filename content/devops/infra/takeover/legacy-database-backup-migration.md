@@ -101,7 +101,7 @@ mysql -u root -p -e "SELECT COUNT(*) FROM orders;" local_testdb
 0 3 * * * /usr/bin/mysqldump -u dbuser -p'password' dbname | gzip > /home/user/backups/db_$(date +\%Y\%m\%d).sql.gz
 ```
 
-密碼寫在 cron 指令裡不理想但在無 SSH 環境選擇有限。用 `.my.cnf` 檔案存密碼（`chmod 600`）較安全，但不是所有主機都支援。
+`date` 的 `%` 寫成 `\%`，是因為 cron 把 crontab 指令行裡沒有跳脫的 `%` 換成換行，拿掉反斜線之後指令會在 `date +` 截斷（[cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/) 的〈crontab 指令行裡的百分號：換成換行與第一個 % 之後的標準輸入〉）。密碼寫在 cron 指令裡不理想但在無 SSH 環境選擇有限。用 `.my.cnf` 檔案存密碼（`chmod 600`）較安全，但不是所有主機都支援。
 
 **主機有遠端 MySQL 但沒 cron**：用本機排程（macOS launchd / Windows Task Scheduler / Linux cron）跑 mysqldump 遠端連線：
 

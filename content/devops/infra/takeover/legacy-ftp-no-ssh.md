@@ -293,11 +293,13 @@ rclone sync myhost:/public_html/ /local/backup/site/ --progress
 
 macOS 用 launchd plist、Windows 用工作排程器（Task Scheduler）排定每日執行這些腳本，讓備份不再依賴人工記得。
 
-資料庫的自動備份較受限——phpMyAdmin 沒有 CLI 介面。如果主機允許遠端 MySQL 連線，可以在本機 cron 裡加一條 `mysqldump`：
+資料庫的自動備份較受限——phpMyAdmin 沒有 CLI 介面。如果主機允許遠端 MySQL 連線，可以在本機的 crontab 裡加一行 `mysqldump`：
 
-```bash
-mysqldump -h mysql.example.com -u dbuser -p'password' dbname | gzip > /local/backup/db/$(date +%Y%m%d).sql.gz
+```text
+0 3 * * * mysqldump -h mysql.example.com -u dbuser -p'password' dbname | gzip > /local/backup/db/$(date +\%Y\%m\%d).sql.gz
 ```
+
+`date` 的 `%` 在 crontab 裡寫成 `\%`：cron 把 crontab 指令行裡沒有跳脫的 `%` 換成換行，指令會在 `date +` 截斷，備份一次都不會產生。用 Homebrew 裝的 `mysqldump` 與 `lftp` 在 `/opt/homebrew/bin` 或 `/usr/local/bin`，不在 cron 交給工作的 `PATH` 裡，cron 底下會找不到指令。這兩件事的實測與 `PATH` 的改法，在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)；備份失敗時怎麼收到通知，在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 
 不允許遠端連線時，退而求其次：每週手動從 phpMyAdmin 匯出一次、存進 repo。
 

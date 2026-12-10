@@ -46,7 +46,7 @@ WantedBy=timers.target
 - **`RandomizedDelaySec=`**：把很多台主機同一刻的工作打散，避免全部同時向同一個套件庫或 API 送請求；代價是執行時間不精確，要在固定時刻執行的工作不設它。
 - **啟用的是 timer，不是 service**：`systemctl enable --now <名稱>.timer`。enable service 只處理 service 自己的 `[Install]` 段（`logrotate.service` 沒有這一段，enable 它會回報沒有安裝資訊），不會讓它定時執行。
 
-跟 cron 的取捨：cron 一行寫完、在沒有 systemd 的環境（多數容器）也能用；timer 要寫兩個檔，換到的是補跑錯過的執行、輸出進 journal 可以查、失敗有狀態可以接告警。工作的失敗需要被看見時，timer 比較合適，因為 cron 的失敗只寄到本機的郵件，而郵件常常沒有設定。
+跟 cron 的取捨：cron 一行寫完、在沒有 systemd 的環境（多數容器）也能用；timer 要寫兩個檔，換到的是補跑錯過的執行、輸出進 journal 可以查、失敗有狀態可以接告警。工作的失敗需要被看見時，timer 比較合適：cron 依工作有沒有輸出決定寄不寄信、不看結束狀態，以非 0 結束而沒有輸出的工作不寄信，主機沒有負責投遞郵件的程式（MTA）時輸出直接丟掉（[cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/) 的〈cron 寄信的條件與收件者：工作的輸出、結束狀態與 MAILTO〉）；timer 的 service 以非 0 結束時進入 failed 狀態，`OnFailure=` 依這個狀態觸發。
 
 ## 鄰卡
 
