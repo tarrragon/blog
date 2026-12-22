@@ -89,7 +89,7 @@ pip install pyupgrade
 pyupgrade --py310-plus src/**/*.py
 ```
 
-Python 2→3 的修改量通常很大（print 語法、unicode 處理、dict 方法），是接近重寫等級的升級。Python 3.x 之間的升級相對溫和，主要是 deprecation 移除和 typing 語法的演進。
+Python 2→3 的修改量通常很大（print 語法、unicode 處理、dict 方法），是接近重寫等級的升級。Python 3.x 之間的升級相對溫和，主要是 deprecation 移除和 typing 語法的演進。用系統 Python 建的 venv 綁在建立時的小版本上：系統從 3.11 換到 3.13 之後，venv 裡的套件讀不到，服務啟動時以 `ModuleNotFoundError` 結束，要用新版本重建 venv 並重裝 `requirements.txt`，實測見 [Debian 大版本升級與換機器寫成腳本：主機盤點、在副本上預演升級、在新主機上重建服務，以及用預期差異檔驗證](/devops/operations/09-host-lifecycle/hands-on/upgrade-rehearsal-and-host-replacement/)〈在副本上預演升級〉。
 
 ## 本地驗證
 
@@ -163,7 +163,7 @@ composer why-not php 8.2
 5. DNS 或 load balancer 切換流量到新環境
 6. 舊環境保留一段時間作為 rollback 目標
 
-rollback 是把流量切回舊環境。舊環境在確認新環境穩定之前不要關——保留期至少一週。
+rollback 是把流量切回舊環境。新環境用的是資料庫副本時，切換之後的寫入只在新環境上，切回之前要先把這段資料搬回去；兩個環境連同一個資料庫時沒有這個限制。舊環境在確認新環境穩定之前不要關——保留期至少一週。
 
 ### 面板管理主機（無 SSH）的情境
 

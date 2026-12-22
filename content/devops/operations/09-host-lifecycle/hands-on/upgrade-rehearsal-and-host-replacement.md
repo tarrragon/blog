@@ -1,10 +1,9 @@
 ---
 title: "Debian 大版本升級與換機器寫成腳本：主機盤點、在副本上預演升級、在新主機上重建服務，以及用預期差異檔驗證"
 date: 2026-12-22
-description: "單台 Debian 主機要從 12 升到 13 或搬到新主機、要在兩種做法之間選，或要定期找出主機上沒有紀錄的手動修改時，查怎麼把步驟寫成腳本、在副本或新主機上先跑一次，讓壞掉的服務、失效的核心參數與 /etc 底下漏帶的設定在動到正式主機之前就印成 FAIL"
+description: "單台 Debian 主機要從 12（bookworm）升到 13（trixie）或搬到新主機、要在兩種做法之間選，或要定期找出主機上沒有紀錄的手動修改時，查怎麼把步驟寫成腳本、在副本或新主機上先跑一次，讓壞掉的服務、失效的核心參數與 /etc 底下漏帶的設定在動到正式主機之前就印成 FAIL"
 weight: 3
 tags: ["operations", "maintenance", "linux", "debian", "upgrade", "migration", "hands-on", "cost"]
-draft: true
 ---
 
 > **事件說明**：2026-12-22 在 macOS 的 OrbStack 2.2.5 上，以 arm64 的 Debian 12（bookworm）與 Debian 13（trixie，13.8）虛擬機實測。操作是把一台跑小服務的 Debian 12 主機在副本上升級到 13，以及把同一個服務搬到一台新的 Debian 13 主機。OrbStack 的虛擬機共用 OrbStack 的核心，所以這次的重開機沒有換核心，也沒有經過 GRUB。
@@ -44,7 +43,9 @@ orbctl clone upg-old upg-rehearse && orbctl start upg-rehearse
 
 `-a arm64` 是 CPU 架構，照主機的架構填；`-u ops` 是虛擬機裡的使用者名稱，沒有比較其他值。`orbctl clone` 對應到雲端主機上的做法，是替開機磁碟建快照，再用快照開一台新的主機（這次沒有實跑）。快照開出來的主機可能沿用原本的主機名稱，要先用 `hostnamectl set-hostname <新名稱>` 改名，因為升級腳本靠主機名稱確認自己在哪一台上執行。
 
-副本帶著正式主機的全部排程、金鑰與連線設定，開機之後會照樣執行：cron 會寄信、背景工作會呼叫外部服務、備份腳本會寫進同一個備份位置。有這類工作的主機，副本第一次開機時先擋掉對外的連線（例如雲端防火牆只放行進來的 SSH），登入之後用 `systemctl disable --now <unit>` 停用 cron 與那幾個 unit，再放行對外連線，因為升級要連套件庫。只用 `systemctl stop` 的話，預演中途重開機時它們會再啟動。以金鑰辨識身分的連線（例如 WireGuard）也要停用：副本帶著同一把私鑰，連上之後對端會把封包改送到副本，正式主機的連線就中斷。這次的示範服務沒有對外的動作，所以沒有隔離，這一段沒有實跑。
+副本帶著正式主機的全部排程、金鑰與連線設定，開機之後會照樣執行：cron 會寄信、背景工作會呼叫外部服務、備份腳本會寫進同一個備份位置。有這類工作的主機，副本第一次開機時先擋掉對外的連線（例如雲端防火牆只放行進來的 SSH），登入之後用 `systemctl disable --now <unit>` 停用 cron 與那幾個 unit，再放行對外連線，因為升級要連套件庫。只用 `systemctl stop` 的話，預演中途重開機時它們會再啟動。以金鑰辨識身分的連線（例如 WireGuard）也要停用：副本帶著同一把私鑰，連上之後對端會把封包改送到副本，正式主機的連線就中斷。
+
+停用的 unit 在預演裡沒有驗到，因為兩份盤點都把它們記成停用，比對不會印出差異。副本驗證完之後，再擋掉一次對外連線，用 `systemctl start <unit>` 逐一啟動（以金鑰辨識身分的連線除外），從 `journalctl -u <unit>` 確認失敗的原因只有連不出去。cron 啟動之後不會立刻執行工作，所以 cron 的工作改成手動執行那一行指令、看它的輸出。驗完在仍擋掉連線的狀態下刪掉副本，免得留在本機佇列裡的信寄出去。這次的示範服務沒有對外的動作，所以沒有隔離，隔離與這項檢查都沒有實跑。
 
 示範服務是一支只有 `/health` 的 Python 程式，依賴 venv（Python 的虛擬環境）裡的 `bottle`，資料放在 SQLite，由 systemd 啟動，前面接 nginx。主機上另外放了幾種手動修改：nginx 的主設定檔被改過、核心參數寫在 `/etc/sysctl.conf`、一個不是從 Debian 套件庫安裝的套件 `acme-agent`，以及一個被 hold（標記成不升級）的套件 `jq`。下面是在 `upg-old` 上以 root 執行的建置腳本：
 
@@ -181,7 +182,7 @@ echo "inventory OK: $(ls "$OUT" | wc -l) files in $OUT"
 
 `etc-unowned.txt` 與 `cron.txt` 只記檔名或帳號，不記內容，所以自己寫的 unit 檔或個人 crontab 的內容被改掉時，盤點沒有差異。換機器時還有一種漏掉的方式：兩台主機都有、內容不同的檔案，在比對裡是同一行。`/etc/ssh/sshd_config`、`/etc/fstab` 與 `/etc/hosts` 屬於這一種（`dpkg -S` 查不到它們屬於哪個套件），舊主機上關掉密碼登入的設定沒有帶過去時，比對照樣印 `OK`，所以這幾個檔案要逐一用 `diff` 對照。
 
-盤點也不涵蓋 `/usr/local`、`/opt`、`/srv` 與家目錄裡的檔案，以及樣板 unit（名稱帶 `@`，例如 `wg-quick@wg0`）的開機啟動設定，換機器時要另外列出來。
+盤點也不涵蓋 `/etc` 以外的檔案：`/var/lib`（套件放資料的位置，例如資料庫與 Docker 的 volume）、`/var/www`、`/srv`、`/opt`、`/usr/local` 與家目錄，以及樣板 unit（名稱帶 `@`，例如 `wg-quick@wg0`）的開機啟動設定，換機器時要另外列出來。
 
 ## 比對腳本與預期差異檔：把確認過的差異跟新出現的差異分開
 
@@ -207,7 +208,7 @@ done < <(cd "$A" && ls ./*.txt | sed 's|^\./||')
 if [ "$n" -eq 0 ]; then echo "compare OK: $ok expected"; else echo "compare FAIL: $n unexpected, $ok expected"; exit 1; fi
 ```
 
-升級到下一個大版本時，服務正常的主機也會有幾十行差異，全部印出來的話，讀的人要在裡面找出服務壞掉的那一行。預期差異檔記下已經看過、確認不影響服務的差異，比對腳本只印剩下的，並以非 0 結束。每加一條規則，都要先在預演的輸出裡看過那一行；規則寫得太寬，之後同一類的損壞也會被濾掉。例如 `^packages-manual - lib` 只放行名稱以 `lib` 開頭的套件，不放行整個 `packages-manual`。
+升級到下一個大版本時，服務正常的主機也會有幾十行差異，全部印出來的話，讀的人要在裡面找出服務壞掉的那一行。預期差異檔記下已經看過、確認不影響服務的差異，比對腳本只印剩下的，並以非 0 結束。每加一條規則，都要先在預演的輸出裡看過那一行；規則寫得太寬，之後同一類的損壞也會被濾掉。例如這次手動安裝的套件只有函式庫改名，所以寫成 `^packages-manual - lib`；主機上有手動安裝的 `libapache2-mod-php8.2` 這類套件時，同一條規則會把它的消失也濾掉，要改成逐一寫出完整的名稱。
 
 `verify-host.sh` 把盤點、比對與服務檢查串成一次執行，`smoke.sh` 是服務檢查：
 
@@ -241,6 +242,7 @@ case $got in "ok notes="[1-9]*) echo "smoke OK: $got";; *) echo "smoke FAIL: $go
 - **剩餘的磁碟空間**：`df -h / /var`。空間不足時，升級會停在半途。
 - **核心的 metapackage**：`dpkg -l 'linux-image-*'` 列出的名稱裡要有不帶版本號的那一個（例如 `linux-image-arm64`），少了它，升級不會帶進新的核心。
 - **會自動重啟服務的監控程式**：升級期間先停掉。
+- **主機上裝的服務**：升級說明的第 5 章（[Issues to be aware of for trixie](https://www.debian.org/releases/trixie/release-notes/issues.en.html)）逐一列出 RabbitMQ、MariaDB、Dovecot 這類服務升級前要做的事，從裡面找出自己裝了的那幾項。
 
 主機有自己的核心時（多數雲端主機屬於這一種），另外有幾項跟開機有關，漏掉時主機可能開不了機或沒有網路。執行腳本之前要查的是 `/boot` 的空間，以及序列主控台的登入；腳本印出 `upgrade OK` 之後、重開機之前要查的是網路介面的新名稱、arm64 雲端映像檔的 `grub-cloud-arm64` 與加密檔案系統的 `systemd-cryptsetup`。每一項的查法在〈有自己核心的主機要另外查的開機項目〉那一節，這次的實驗環境沒有自己的核心，沒有驗到。
 
@@ -257,14 +259,26 @@ fail() { echo "upgrade FAIL [$STEP]: $*"; exit 1; }
 trap 'fail "指令以非 0 結束，看 $WORK/upgrade.log"' ERR
 [ "$(id -u)" -eq 0 ] || fail "要以 root 執行"
 [ "$(hostname)" = "$HOST" ] || fail "這台是 $(hostname)，不是 $HOST"
-mkdir -p "$WORK"; : > "$WORK/upgrade.log"
+mkdir -p "$WORK"
 log() { "$@" >> "$WORK/upgrade.log" 2>&1; }
+step() { STEP=$1; echo "$1" > "$WORK/step.txt"; }          # 記下做到哪一步，重跑時讀得到
+last=$(cat "$WORK/step.txt" 2>/dev/null || echo 沒有紀錄)
 APT=(apt-get -y -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 
 STEP=preflight
 . /etc/os-release
-[ "$VERSION_CODENAME" = "$FROM" ] || fail "目前是 $VERSION_CODENAME，這支腳本只處理 $FROM 到 $TO"
-! grep -rqsw "$TO" /etc/apt/sources.list /etc/apt/sources.list.d || fail "套件來源已經指向 $TO，上一次執行停在換來源之後"
+[ "$VERSION_CODENAME" = "$FROM" ] || fail "目前是 $VERSION_CODENAME，這支腳本只處理 $FROM 到 $TO（上一次停在 [$last]）"
+SRC=/etc/apt/sources.list.d/debian.sources
+case $last in download|pause)                                # 還沒裝 13 的套件：把 12 的來源搬回原處再重來
+  if grep -qs "^Suites: $TO" "$SRC"; then rm -f "${SRC:?}"; fi
+  [ ! -f "/etc/apt/sources.list.$FROM" ] || mv "/etc/apt/sources.list.$FROM" /etc/apt/sources.list
+  [ ! -f "/etc/apt/sources.list.deb822.$FROM" ] || mv "/etc/apt/sources.list.deb822.$FROM" "$SRC";;
+esac
+! grep -qsE "^[^#]*\b($TO|stable)\b" /etc/apt/sources.list "$SRC" \
+  || fail "Debian 的套件來源指向 $TO 或 stable（上一次停在 [$last]）"
+others=$(find /etc/apt/sources.list.d -type f \( -name '*.list' -o -name '*.sources' \) ! -name debian.sources | xargs)
+[ -z "$others" ] || fail "還有其他套件來源：$others"
+step preflight; : > "$WORK/upgrade.log"
 log apt-get update
 log "${APT[@]}" upgrade --with-new-pkgs       # 先到 12 的最新小版本，含改了套件名稱的新核心
 [ -z "$(dpkg --audit)" ] || fail "dpkg --audit 有未完成的套件"
@@ -272,16 +286,14 @@ held=$(apt-mark showhold | xargs)
 [ -z "$held" ] || fail "套件被 hold：$held"
 foreign=$(apt list '?narrow(?installed, ?not(?origin(Debian)))' 2>/dev/null | sed -n 's|/.*||p' | xargs)
 [ "$foreign" = "${EXPECT_FOREIGN:-}" ] || fail "非 Debian 來源的套件：$foreign（確認過的列進 EXPECT_FOREIGN）"
-others=$(find /etc/apt/sources.list.d -type f \( -name '*.list' -o -name '*.sources' \) ! -name debian.sources | xargs)
-[ -z "$others" ] || fail "還有其他套件來源：$others"
 comps=$({ grep -rhoE '\b(main|contrib|non-free|non-free-firmware)\b' /etc/apt/sources.list /etc/apt/sources.list.d 2>/dev/null || true; } | sort -u | xargs)
 [ -n "$comps" ] || fail "讀不到目前套件來源的元件（main、contrib…）"
 log bash "$HERE/host-inventory.sh" "$WORK/before"
 
-STEP=download; T0=$(date +%s)
+step download; T0=$(date +%s)
 [ ! -f /etc/apt/sources.list ] || mv /etc/apt/sources.list "/etc/apt/sources.list.$FROM"
-[ ! -f /etc/apt/sources.list.d/debian.sources ] || mv /etc/apt/sources.list.d/debian.sources "/etc/apt/sources.list.deb822.$FROM"
-cat > /etc/apt/sources.list.d/debian.sources <<S
+[ ! -f "$SRC" ] || mv "$SRC" "/etc/apt/sources.list.deb822.$FROM"
+cat > "$SRC" <<S
 Types: deb
 URIs: https://deb.debian.org/debian
 Suites: $TO $TO-updates
@@ -298,18 +310,25 @@ log apt-get update
 log "${APT[@]}" full-upgrade --download-only
 T1=$(date +%s)
 
-STEP=minimal-upgrade; log "${APT[@]}" upgrade --without-new-pkgs
-STEP=full-upgrade;    log "${APT[@]}" full-upgrade
-STEP=post-upgrade
-if [ -f "$HERE/post-upgrade.sh" ]; then log bash "$HERE/post-upgrade.sh"; else echo "upgrade NOTE: 沒有 post-upgrade.sh，略過這台主機的補救步驟"; fi
-STEP=autoremove;      log apt-get -y autoremove
+step pause
+if [ -n "${PAUSE_BEFORE_INSTALL:-}" ]; then
+  echo "upgrade NOTE: 盤點與下載完成；停服務、做快照之後按 Enter 開始安裝"; read -r _
+fi
 T2=$(date +%s)
 
-STEP=verify
+step minimal-upgrade; log "${APT[@]}" upgrade --without-new-pkgs
+step full-upgrade;    log "${APT[@]}" full-upgrade
+step post-upgrade
+if [ -f "$HERE/post-upgrade.sh" ]; then log bash "$HERE/post-upgrade.sh"; else echo "upgrade NOTE: 沒有 post-upgrade.sh，略過這台主機的補救步驟"; fi
+step autoremove;      log apt-get -y autoremove
+T3=$(date +%s)
+
+step verify
 [ "$(. /etc/os-release; echo "$VERSION_CODENAME")" = "$TO" ] || fail "升級後仍不是 $TO"
 [ -z "$(dpkg --audit)" ] || fail "dpkg --audit 有未完成的套件"
 find /etc -name '*.dpkg-dist' -o -name '*.dpkg-new' -o -name '*.dpkg-bak' -o -name '*.ucf-dist' | sort > "$WORK/conf-to-merge.txt"
-echo "upgrade OK: download=$((T1-T0))s install=$((T2-T1))s conf-to-merge=$(wc -l < "$WORK/conf-to-merge.txt")；重開機之後跑 verify-host.sh"
+step done
+echo "upgrade OK: download=$((T1-T0))s install=$((T3-T2))s conf-to-merge=$(wc -l < "$WORK/conf-to-merge.txt")；重開機之後跑 verify-host.sh"
 ```
 
 各步驟的選擇與換一種做法時的結果：
@@ -317,13 +336,15 @@ echo "upgrade OK: download=$((T1-T0))s install=$((T2-T1))s conf-to-merge=$(wc -l
 - **主機名稱當引數**：腳本比對它與 `hostname`，不同就停。副本與正式主機的終端機同時開著時，這一項擋下在錯的主機上執行。這次在副本上填了 `upg-old`，腳本印 `upgrade FAIL [start]: 這台是 upg-rehearse，不是 upg-old`。工作目錄放盤點與 log，這次填 `/root/up`。
 - **先更新到 12 的最新小版本**：升級說明假設系統已經在最新的小版本。它另外提到 12 的舊版 OpenSSH 在遠端升級中斷時可能連不回去，要先更新到修正過的版本；這一步會一起更新（[Issues to be aware of for trixie](https://www.debian.org/releases/trixie/release-notes/issues.en.html)）。
 - **被 hold 的套件要先由人決定**：hold 讓 apt 不升級這個套件，用在要停在某個版本的情形，預設沒有套件被 hold。升級說明建議先解除，因為升級必要的套件被 hold 時，升級會失敗。用 `apt-mark unhold <套件>` 解除之後，它會跟著升到 13 的版本；要留在舊版本時，這支腳本沒有放行的選項，得先確認那個版本在 13 上能用，再改掉 `held` 那一項檢查（沒有實跑）。
-- **非 Debian 來源的套件要先由人決定**：確認供應商支援 13，確認過的名稱用環境變數 `EXPECT_FOREIGN` 列出，例如 `EXPECT_FOREIGN=acme-agent`；有好幾個時以空白分隔，整串加引號，順序照腳本印出的。印出 `linux-image-*` 或 `lib*` 時，先查它是不是 Debian 已經從套件庫換掉的舊版本，跟前面的 `libexpat1` 同一種情形：核心每次更新都換套件名稱，舊核心留在主機上。先重開機換到新核心，再跑 `apt-get autoremove`，剩下的才需要確認（從套件的命名方式推論，這次的環境沒有核心套件，沒有實跑）。從 `bookworm-backports` 裝的套件也算 Debian 來源，不會列出來。
-- **第三方的套件來源要先停用**：`sources.list.d` 裡 `debian.sources` 以外的來源檔會擋下升級。把檔名結尾改成 `.disabled`，apt 就不讀它，升級之後再換成供應商給 13 的來源。
+- **非 Debian 來源的套件要先由人決定**：確認供應商支援 13，確認過的名稱用環境變數 `EXPECT_FOREIGN` 列出，例如 `EXPECT_FOREIGN=acme-agent`；有好幾個時以空白分隔，整串加引號，順序照腳本印出的。印出 `linux-image-*` 或 `lib*` 時，先查它是不是 Debian 已經從套件庫換掉的舊版本，跟前面的 `libexpat1` 同一種情形：核心每次更新都換套件名稱，舊核心留在主機上。先重開機換到新核心，再跑 `apt-get autoremove`；它會多留前一版的核心，仍被列出時，用 `apt-get purge <套件>` 移除，或列進 `EXPECT_FOREIGN`（依 apt 的原始碼與套件的命名方式，這次的環境沒有核心套件，沒有實跑）。從 `bookworm-backports` 裝的套件也算 Debian 來源，不會列出來。
+- **第三方的套件來源要先停用**：`sources.list.d` 裡 `debian.sources` 以外的來源檔會擋下升級。把檔名結尾改成 `.disabled`，apt 就不讀它，升級之後再換成供應商給 13 的來源（示範主機沒有第三方來源，沒有實跑）。
 - **換套件來源**：腳本把 13 的來源寫進 `/etc/apt/sources.list.d/debian.sources`，原本的 `sources.list` 與 `debian.sources` 移到 `/etc/apt/sources.list.bookworm` 與 `/etc/apt/sources.list.deb822.bookworm`，apt 不讀移走的檔案。`$comps` 是從原本的來源讀出的元件（component，套件庫依授權分的區，例如 `main`、`contrib`）；寫死成 `main` 的話，從 `contrib` 裝的套件升級之後沒有來源，不再收到更新（從 apt 的行為推論，沒有實跑）。網址寫成 Debian 的官方位址，主機原本用鏡像站時要改掉這兩行 `URIs`；Debian 官方的雲端映像檔把網址寫在 `/etc/apt/mirrors/` 底下的檔案，照移走的 `debian.sources` 填回去。
-- **下載跟安裝分開**：`--download-only` 把 13 的套件先抓到本機，服務在這段時間照常運作，下載中斷時主機上還沒有裝 13 的套件。腳本印的 `install` 秒數是換 13 的套件的時間，不含重開機。服務受影響的時間還要加上更早的一段：更新到 12 的最新小版本時，被更新的服務也可能重啟，要縮短它，就在維護時段之前先更新。`install` 裡的 `post-upgrade.sh` 要從 PyPI 下載 Python 套件，仍然需要網路。
-- **停在半途之後重跑**：換過來源之後、系統的基本套件還沒升級就失敗的話，`/etc/os-release` 仍是 bookworm，而來源已經指向 13。這時從頭重跑，「先更新到 12 的最新小版本」那一步會直接裝 13 的套件，也會用升級到一半的狀態蓋掉升級前的盤點，所以腳本偵測到來源指向 13 就停下。重跑的方式依失敗訊息方括號裡的步驟而定：
-  - `[download]`：還沒有裝 13 的套件。刪掉新寫的 `/etc/apt/sources.list.d/debian.sources`，再把移走的檔案搬回原處就能重跑：`sources.list.bookworm` 搬回 `/etc/apt/sources.list`，`sources.list.deb822.bookworm` 搬回 `/etc/apt/sources.list.d/debian.sources`，只有其中一個時搬那一個。
-  - 更後面的步驟：主機停在兩個版本之間。副本刪掉重來；正式主機看 `<工作目錄>/upgrade.log` 修好那一項，再從停下的那一步起手動執行 `apt-get full-upgrade`、`bash post-upgrade.sh`、`apt-get autoremove`，重開機之後跑 `verify-host.sh`（沒有實跑）。修不好時還原快照。
+- **下載跟安裝分開**：`--download-only` 把 13 的套件先抓到本機，服務在這段時間照常運作，下載中斷時主機上還沒有裝 13 的套件。腳本印的 `install` 秒數是換 13 的套件的時間，不含重開機。服務受影響的時間還要加上更早的一段：更新到 12 的最新小版本時，被更新的服務也可能重啟，要縮短它，就在維護時段之前先更新。加上 `PAUSE_BEFORE_INSTALL=1` 時，腳本下載完會停下來等人按 Enter，停服務與做快照排在這裡，下載就不算進停機時間；預設不停，適合沒有人看著的預演。`install` 裡的 `post-upgrade.sh` 要從 PyPI 下載 Python 套件，仍然需要網路。
+- **停在半途之後重跑**：腳本每做一步，就把步驟名稱寫進 `<工作目錄>/step.txt`，所以印出 `FAIL` 或連線中斷之後，都是把同一條指令（含同一個工作目錄與環境變數）再執行一次。連線中斷時，先用 `pgrep -af upgrade-host.sh` 確認上一次執行已經結束；還在執行時不重跑，用 `tmux attach` 接回去。重跑的結果有兩種：
+  - 上一次停在 `[preflight]`、`[download]` 或 `[pause]`：還沒有裝 13 的套件，腳本把 12 的來源搬回原處，從頭做起。停在 `[pause]` 時已經停掉的服務，重跑之前先用 `systemctl start` 啟動，否則新的盤點會少掉那個服務的 port。
+  - 上一次停在更後面的步驟：主機停在兩個版本之間，腳本印 `upgrade FAIL [preflight]` 與上一次停下的步驟，不往下做，因為從頭重跑會用升級到一半的狀態蓋掉升級前的盤點。副本刪掉重來；正式主機看 `<工作目錄>/upgrade.log` 修好那一項，先跑 `dpkg --configure -a` 補完裝到一半的套件，再手動執行那一步與它之後的步驟，依序是 `apt-get upgrade --without-new-pkgs`、`apt-get full-upgrade`、`bash post-upgrade.sh`、`apt-get autoremove`，重開機之後跑 `verify-host.sh`（這幾行沒有實跑）。修不好時還原快照。
+
+  原本的來源就寫成 `stable` 時，腳本也會停下，因為 `stable` 現在指的是 13，更新到 12 的最新小版本那一步會直接裝 13 的套件；把 `/etc/apt/sources.list` 或 `debian.sources` 裡的 `stable` 改寫成 `bookworm` 再執行。來源是 `trixie` 而腳本印 `[沒有紀錄]` 時，先確認工作目錄填的是上一次那一個。
 - **分兩段升級**：`upgrade --without-new-pkgs` 只升級不必新增或移除其他套件的那些，`full-upgrade` 再處理其餘的。升級說明分兩段的理由是，直接做完整升級有時會移除大量想保留的套件。
 - **`DEBIAN_FRONTEND=noninteractive`**：套件的安裝程式預設會在終端機提問，設成 `noninteractive` 時不提問、採用預設答案。
 - **`--force-confdef` 與 `--force-confold`**：dpkg 遇到被改過、而新版本也有變動的設定檔時，預設會停下來問要保留哪一版，這個預設適合有人在終端機前操作的升級（從它停下來等回答的行為推論）。腳本執行時沒有人回答，所以指定：有預設處理的照預設，其餘保留目前的檔案，新版本另存成 `.dpkg-dist`。保留舊檔讓服務先照原本的設定啟動，代價是新版的設定沒有套用，所以腳本印出還沒合併的檔案數 `conf-to-merge`，檔名在 `<工作目錄>/conf-to-merge.txt`。前一次升級留下的同類檔案也會算進來，升級之前先清掉。
@@ -331,7 +352,7 @@ echo "upgrade OK: download=$((T1-T0))s install=$((T2-T1))s conf-to-merge=$(wc -l
 
 遠端執行時，連線中斷可能讓升級停在半途。升級說明建議在 `tmux` 或 `screen` 裡執行，並先準備好序列主控台。這次是從本機執行，沒有實跑這兩項。
 
-## 在副本上預演升級：印出的 FAIL 與各自的成因
+## 在副本上預演升級：venv 的套件讀不到、/etc/sysctl.conf 不再生效、nginx 設定停在舊版，與各自的處理
 
 預演在副本上依序執行升級、重開機與驗證，指令是：
 
@@ -343,7 +364,7 @@ reboot
 bash verify-host.sh /root/up/before /root/up expect-upgrade.txt
 ```
 
-`upg-rehearse` 換成 `hostname` 印出的名稱。`/root/up` 是工作目錄，升級腳本在換套件來源之前把升級前的盤點寫在它底下的 `before`，驗證腳本把升級後的盤點寫在 `after`，所以每次升級用一個新的工作目錄。驗證的第三個引數是預期差異檔；第一次預演還沒有這份檔案，填 `/dev/null`，差異就全部印出來。
+`upg-rehearse` 換成 `hostname` 印出的名稱。`/root/up` 是工作目錄，升級腳本在換套件來源之前把升級前的盤點寫在它底下的 `before`，驗證腳本把升級後的盤點寫在 `after`，所以每一台主機的升級用一個新的工作目錄，同一次升級停在半途之後重跑時才沿用原本的。驗證的第三個引數是預期差異檔；第一次預演還沒有這份檔案，填 `/dev/null`，差異就全部印出來。
 
 驗證排在重開機之後，因為盤點讀的是核心現在的值與正在執行的服務。升級完還沒重開機時，核心參數仍是上次開機載入的值，還沒重啟的服務也仍用舊的程式，重開機之後才出現的失敗在這時驗不到（從機制推論，沒有實跑）。
 
@@ -443,17 +464,23 @@ verify OK
 
 副本印出 `verify OK` 之後，才輪到正式主機，步驟是：
 
-1. 替開機磁碟做快照，或確認有一份驗證過的整機備份。升級失敗時沒有降回 12 的步驟，回復只能靠它，而快照之後的寫入會遺失，所以快照排在維護時段開始、服務停止寫入之後。這次沒有實跑快照。
-2. 把副本上的 `/root/hostops` 整個目錄放到正式主機，裡面含預演整理出的 `post-upgrade.sh` 與 `expect-upgrade.txt`。少了它們，正式主機會重現第一次預演的失敗。
-3. 執行跟副本相同的升級、重開機與驗證，主機名稱換成正式主機的 `hostname`，工作目錄用新的。
+1. 把副本上的 `/root/hostops` 整個目錄放到正式主機，裡面含預演整理出的 `post-upgrade.sh` 與 `expect-upgrade.txt`。少了它們，正式主機會重現第一次預演的失敗。
+2. 遠端執行時先開 `tmux`，免得連線中斷時腳本停在半途。服務照常運作時執行升級腳本，多加一個 `PAUSE_BEFORE_INSTALL=1`，主機名稱換成正式主機的 `hostname`，工作目錄用新的。盤點要在服務運作時做：先停服務的話，升級前的盤點少了那個服務的 port，重開機之後正常的服務反而被印成差異。
 
-這次在扮演正式主機的 `upg-old` 上執行第三步，重開機之後同樣印出 `compare OK: 22 expected` 與 `verify OK`。升級成功之後再執行一次，腳本停在 `目前是 trixie，這支腳本只處理 bookworm 到 trixie`，不會重做。
+   ```bash
+   PAUSE_BEFORE_INSTALL=1 EXPECT_FOREIGN=acme-agent bash upgrade-host.sh <正式主機的 hostname> /root/up
+   ```
+
+3. 腳本印出 `upgrade NOTE` 停下之後，另開一個終端機，用 `systemctl stop` 停掉會寫入資料的服務（不用 `disable`，否則重開機之後不會啟動），替開機磁碟做快照，或確認有一份驗證過的整機備份，再回到腳本的終端機按 Enter 開始安裝。升級失敗時沒有降回 12 的步驟，回復只能靠快照，而快照之後的寫入會遺失，所以快照排在停止寫入之後。由 Debian 套件提供的服務停掉之後，升級途中會被套件的安裝程式重新啟動（這次停掉的 nginx 在升級完、重開機之前就已經在執行），所以資料庫這類服務要另外在防火牆擋掉對外的 port，到驗證完才放行。還原快照得到的是停在 `[pause]` 的主機，套件仍是 12 的，服務會隨開機啟動；要再升級時照〈停在半途之後重跑〉那一項用同一個工作目錄重跑。
+4. 印出 `upgrade OK` 之後，跟副本一樣重開機、驗證。
+
+這次在扮演正式主機的機器上照這個順序跑過，在停下的位置停掉 `notes.service`，重開機之後服務自己啟動，印出 `compare OK: 22 expected` 與 `verify OK`；快照沒有實跑。升級成功之後再執行一次，腳本停在 `目前是 trixie，這支腳本只處理 bookworm 到 trixie（上一次停在 [done]）`，不會重做。
 
 ## 換機器：在舊主機打包、在新主機重建
 
 換機器的腳本分成兩支：`export-host.sh` 在舊主機上打包，`build-host.sh` 在空的新主機上重建。這一節的舊主機是還在 Debian 12 的 `upg-old`：核心參數已經搬到 `90-local.conf`，還沒有做前一節的升級。
 
-要帶走的檔案寫在 `carry.list`，從舊主機的盤點整理：`etc-unowned.txt` 裡自己放的檔案逐一列入，`etc-modified.txt` 裡改過的設定檔整份帶走，或像 `nginx.conf` 一樣把修改寫進 `post-upgrade.sh`；盤點不涵蓋的目錄（`/srv`、`/opt`、`/usr/local`、家目錄、個人 crontab）自己列。這次的清單是：
+要帶走的檔案寫在 `carry.list`，從舊主機的盤點整理：`etc-unowned.txt` 裡自己放的檔案逐一列入，`etc-modified.txt` 裡改過的設定檔整份帶走，或像 `nginx.conf` 一樣把修改寫進 `post-upgrade.sh`；盤點不涵蓋的目錄（〈盤點腳本〉那一節列的 `/var/lib`、`/var/www` 等）與個人 crontab 自己列，其中資料庫的目錄不直接複製，用那個資料庫的匯出指令。這次的清單是：
 
 ```text
 etc/nginx/sites-available/notes
@@ -513,9 +540,9 @@ exec 3>&1 >"$LOG" 2>&1; fail() { echo "build FAIL [$STEP]: $*" >&3; exit 1; }
 STEP=packages; apt-get update; xargs -a "$HERE/packages.list" apt-get install -y
 STEP=user;     id notes || useradd --system --home /srv/notes --shell /usr/sbin/nologin notes
 STEP=data;     DB=/srv/notes/data/notes.db
-if [ -f "$DB" ] && [ "$(sqlite3 "$DB" 'select count(*) from notes')" -gt "$(cat "$IN/notes.count")" ]; then
-  fail "這台的資料比打包的多，可能已經上線，不覆蓋"
-fi
+want=$(cat "$IN/notes.count"); have=0
+if [ -f "$DB" ]; then have=$(sqlite3 "$DB" 'select count(*) from notes') || fail "讀不到這台的 $DB，不覆蓋"; fi
+[ "$have" -le "$want" ] || fail "這台有 $have 筆、打包的是 $want 筆，可能已經上線，不覆蓋"
 STEP=files;    tar -C / --same-owner -xzf "$IN/files.tar.gz"
 STEP=data;     install -d -o notes -g notes /srv/notes /srv/notes/data
                systemctl stop notes.service 2>/dev/null || true
@@ -525,7 +552,7 @@ STEP=config;   rm -f /etc/nginx/sites-enabled/default; bash "$HERE/post-upgrade.
 STEP=services; sysctl --system; systemctl daemon-reload; systemctl enable --now notes.service cron nginx
                systemctl reload nginx
 STEP=count;    got=$(sqlite3 "$DB" 'select count(*) from notes')
-[ "$got" = "$(cat "$IN/notes.count")" ] || fail "notes 筆數 $got，舊主機是 $(cat "$IN/notes.count")"
+[ "$got" = "$want" ] || fail "notes 筆數 $got，打包時是 $want"
 echo "build OK: notes=$got uid=$(id -u notes)" >&3
 ```
 
@@ -534,7 +561,7 @@ echo "build OK: notes=$got uid=$(id -u notes)" >&3
 - **不帶 venv**：`carry.list` 只列程式與 `requirements.txt`，venv 由 `post-upgrade.sh` 在新主機重建。直接複製 venv，而新主機上的 Python 版本不同時，會得到跟原地升級同一個 `ModuleNotFoundError`（從原地升級的結果推論，沒有實跑）。
 - **資料用 SQLite 的 `.backup` 取得備份檔**：直接複製寫入中的檔案，可能拿到損壞的資料庫。改用其他資料庫時，換成那個資料庫的匯出指令。由 Litestream 持續備份的 SQLite，搬遷步驟在 [SQLite 換機搬遷演練：Litestream restore、UID 對齊與停用舊主機的複製](/backend/01-database/vendors/sqlite/hands-on/host-migration-drill/)。
 - **輸出目錄的傳送**：兩支腳本用同一個輸出目錄。這次放在兩台虛擬機都讀得到的共用目錄，兩台獨立的主機要另外用 `rsync -a <輸出目錄>/ <新主機>:<輸出目錄>/` 傳過去（沒有實跑），兩邊的斜線都要留；用 `scp -r` 傳進已經存在的目錄時，新的打包會落在它底下的子目錄，新主機讀到的仍是上一次的打包。設定檔裡有密碼時，輸出目錄也有，傳送與存放都要照密碼的等級處理，換機完成之後刪掉。
-- **`build-host.sh` 在上線之前可以重複執行**：切換之前先跑一次，確認重建走得完，切換當天用最後一次打包的資料再跑一次。每次執行都用打包的資料蓋掉新主機的資料庫，所以上線之後要補裝套件時，直接在新主機上裝，不再跑這支腳本。腳本發現新主機的筆數比打包的多時會停下，但筆數沒有增加的修改它擋不住。
+- **`build-host.sh` 在上線之前可以重複執行**：切換之前先跑一次，確認重建走得完，切換當天用最後一次打包的資料再跑一次。每次執行都用打包的資料蓋掉新主機的資料庫，所以上線之後要補裝套件時，直接在新主機上裝，不再跑這支腳本。腳本發現新主機的筆數比打包的多時會停下，但筆數沒有增加的修改它擋不住。舊主機在預演之後刪過資料時，切換當天也會停在這裡；確認入口還沒有改到新主機之後，在新主機停掉 `notes.service`、刪掉 `/srv/notes/data/notes.db` 再重跑。
 - **新舊主機的排程會同時執行**：`build-host.sh` 會啟用服務與 `carry.list` 帶來的 cron 工作，所以從第一次重建開始，新舊主機的排程會同時執行。這次的 cron 工作只檢查資料庫，沒有影響；會寄信、呼叫外部服務或寫入共用備份位置的工作，要從 `carry.list` 拿掉，切換當天在舊主機停掉之後才放到新主機。
 
 ### 服務帳號的 UID 在新主機被佔用
@@ -545,7 +572,7 @@ echo "build OK: notes=$got uid=$(id -u notes)" >&3
 useradd: UID 990 is not unique
 ```
 
-所以 `build-host.sh` 不指定 UID，由新主機分配。檔案的擁有者不會因此錯掉，因為 tar 同時記了使用者名稱與數字，解開時預設依名稱對應，`notes` 的檔案會歸到新主機上 `notes` 的 UID。這個做法的前提是帳號在解開之前就建好，所以腳本先建立帳號，再解開檔案。改用 `--numeric-owner` 時檔案會照數字歸給 990，也就是新主機的 `polkitd`（依 tar 的選項說明推論，沒有實跑）。容器掛載主機目錄時，容器裡的程式認的是數字，這種主機要另外對齊 UID。
+所以 `build-host.sh` 不指定 UID，由新主機分配。檔案的擁有者不會因此錯掉，因為 tar 同時記了使用者名稱與數字，解開時預設依名稱對應，`notes` 的檔案會歸到新主機上 `notes` 的 UID。這個做法的前提是帳號在解開之前就建好，所以腳本先建立帳號，再解開檔案。改用 `--numeric-owner` 時檔案會照數字歸給 990，也就是新主機的 `polkitd`（依 tar 的選項說明推論，沒有實跑）。容器掛載主機目錄時，容器裡的程式認的是數字，這種主機要另外對齊 UID，做法與不一致時的錯誤訊息在 [SQLite 換機搬遷演練：Litestream restore、UID 對齊與停用舊主機的複製](/backend/01-database/vendors/sqlite/hands-on/host-migration-drill/)〈還原出來的檔案擁有者與應用程式容器的 UID〉。
 
 ### 換機器的預演、切換與切回舊主機
 
@@ -602,7 +629,7 @@ bash verify-host.sh <新的輸出目錄>/inventory /root/v expect-replace.txt
 
 `--final` 讓打包腳本先盤點，再停掉並停用 `notes.service`，才取得最後一份資料。這次只有 `notes.service` 會寫入資料，所以打包之後不會再有寫入留在舊主機上；還有別的程式或 cron 工作會寫入時，要在同一行一起停掉。盤點排在停止服務之前的原因是，先停再盤點時，基準裡少了 `notes.service` 與 8081，新主機上正常的服務反而被印成差異。腳本在停掉服務之後才失敗時，先用 `systemctl enable --now notes.service` 恢復服務，再換一個輸出目錄重跑。
 
-預演時從 `carry.list` 拿掉的排程與只能在一台上啟用的連線，也在這時換手：先在舊主機停用，新主機重建完再放上去啟用。預演之後在舊主機多寫了一筆，切換後的結果是：
+預演時從 `carry.list` 拿掉的排程與只能在一台上啟用的連線，也在這時換手：先在舊主機停用，新主機重建完再放上去啟用（示範主機沒有這類工作，沒有實跑）。預演之後在舊主機多寫了一筆，切換後的結果是：
 
 ```text
 export OK: files=8 notes=4
@@ -621,7 +648,7 @@ verify OK
 
 新主機的 SSH 主機金鑰是新產生的，連過舊主機的用戶端會看到金鑰改變的警告，要更新用戶端的 `known_hosts`。
 
-切回舊主機的順序是停用新主機的服務、在舊主機重新啟用服務，再把入口改回去：
+切回舊主機的順序是在新主機停用服務與切換當天搬過去的排程、連線，在舊主機重新啟用它們，再把入口改回去。只換回服務的話，舊主機的備份與寄信工作維持停用，新主機仍繼續執行。這次的服務只有一個，沒有搬過排程：
 
 ```bash
 # 新主機
@@ -640,19 +667,21 @@ systemctl enable --now notes.service
 
 - 公開 IP 寫在別人的允許清單裡，又不能改掛到另一台主機。
 - 資料沒有辦法在停機之前先同步過去，一次搬完的時間又超過可以停機的時間。
-- 無法長期多開一台主機。預演仍需要一台短期的副本。
+- 新舊主機並存的期間，多開一台主機的費用付不起。預演仍需要一台短期的副本，跑完就能刪。
 
 代價是升級失敗時沒有降回 12 的步驟可用：Debian 13 的升級說明只寫了開不了機時的救援方式，所以回復靠升級前的快照，快照之後的寫入會遺失。因此原地升級的前提是業者提供快照，或有一份驗證過的整機備份；兩者都沒有時，升級失敗之後只剩下當場修好與重裝。
 
-**換機器**把服務重建在空的主機上，舊主機在切換之前一直正常運作，切換之後、新主機有寫入之前失敗，把服務換回舊主機、把入口改回去就能恢復。它適合開得了第二台主機、資料搬得動的情形。主機用了很久、沒有人確定上面有哪些手動修改時，比對印得出 `/etc` 底下漏帶的檔案與漏裝的套件，換完之後的主機只剩寫在清單裡的內容；盤點不涵蓋的部分（〈盤點腳本〉那一節列的目錄、只記檔名的檔案與兩台同名的設定檔）要在換機器之前另外看過。代價是兩台主機並存期間的費用，以及要維護 `packages.list` 與 `carry.list`。Debian 只支援逐版升級，明確不支援跳過大版本；舊主機落後兩個大版本時，原地升級要做兩次，換機器只要做一次。
+另一個前提是做得出一台代表正式主機的副本，因為預演的結果只在副本涵蓋的範圍內有效。實體主機沒有快照時，要把整機備份還原到虛擬機上預演，那台虛擬機驗不到網卡與開機；資料量大時，要先算副本的費用與複製時間；主要工作是對外寄信或寫入共用備份的主機，這些工作在副本上是停用的，要另外驗。換機器的預演不需要副本，需要的是一台新主機與一份打包的資料。
 
-CPU 架構也要換的時候（例如 x86 換成 ARM），原地升級做不到，只能換機器；同一種架構裡只調整核心數與記憶體時，停機改機型就能做到，各家業者不能調整的機型在 [機型與映像檔](/devops/infra/cloud-providers/vm-options/shape-and-image/)〈核心數與記憶體〉。[OS 與基礎軟體更換](/devops/infra/upgrade/os-base-software-upgrade/)〈遷移策略：原地升級 vs 平行建置〉對多數環境以平行建置（也就是換機器）為預設，理由是舊主機完好、切換前能充分測試；上面列的 IP 與搬移時間兩種情形，是單台主機可能換不了機器的條件。那一篇另外有應用層的遷移清單與時程。
+**換機器**把服務重建在空的主機上，舊主機在切換之前一直正常運作，切換之後、新主機有寫入之前失敗，把服務、排程與入口換回舊主機就能恢復。它適合開得了第二台主機、資料搬得動的情形。主機用了很久、沒有人確定上面有哪些手動修改時，比對印得出 `/etc` 底下漏帶的檔案與漏裝的套件，換完之後的主機只剩寫在清單裡的內容；盤點不涵蓋的部分（〈盤點腳本〉那一節列的目錄、只記檔名的檔案與兩台同名的設定檔）要在換機器之前另外看過。代價是兩台主機並存期間的費用，以及要維護 `packages.list` 與 `carry.list`。Debian 只支援逐版升級，明確不支援跳過大版本；舊主機落後兩個大版本時，原地升級要做兩次，換機器只要做一次。
 
-兩種腳本能重複使用的程度也不同。`upgrade-host.sh` 對一台主機只用一次，下一個大版本要改代號、重讀那一版的升級說明，並重新整理預期差異檔。`build-host.sh` 可以在平時拿臨時主機定期跑，跑完就刪（這次只在換機器時跑過）；它同時驗證正式主機整台遺失時能不能重建，前提是打包的輸出平時就存在正式主機以外的位置。
+CPU 架構也要換的時候（例如 x86 換成 ARM），原地升級做不到，只能換機器，而 `/opt` 與 `/usr/local` 裡編譯過的程式要換成新架構的版本，不能從舊主機打包帶走；同一種架構裡只調整核心數與記憶體時，停機改機型就能做到，各家業者不能調整的機型在 [機型與映像檔](/devops/infra/cloud-providers/vm-options/shape-and-image/)〈核心數與記憶體〉。[OS 與基礎軟體更換](/devops/infra/upgrade/os-base-software-upgrade/)〈遷移策略：原地升級 vs 平行建置〉對多數環境以平行建置（也就是換機器）為預設，理由是舊主機完好、切換前能充分測試；上面列的 IP 與搬移時間兩種情形，是單台主機可能換不了機器的條件。那一篇另外有應用層的遷移清單與時程。
+
+兩種腳本能重複使用的程度也不同。`upgrade-host.sh` 對一台主機只用一次，下一個大版本要改代號、重讀那一版的升級說明，並重新整理預期差異檔。`build-host.sh` 可以在平時拿臨時主機定期跑，跑完就刪（這次只在換機器時跑過）；它同時驗證正式主機整台遺失時能不能重建，前提是打包的輸出平時就存在正式主機以外的位置；還原驗證要驗到哪一層，在 [Disaster recovery 策略](/devops/operations/06-high-availability/disaster-recovery/)〈Restore 驗證的三個層次〉。`build-host.sh` 做的事跟 Ansible 這類組態管理工具相同，都是照寫下的清單把主機帶到指定的狀態；這裡只有一台主機，所以用 shell 腳本，主機有好幾台時的清單分層與產生方式在 [多台主機的維護清單：值的分層與合併的位置、用 Ansible 的 inventory 與範本產生每台的清單、由 Terraform 的輸出產生 inventory、跨主機執行的 exit code，以及單台清單的適用範圍](/devops/operations/09-host-lifecycle/multi-host-manifest/)。
 
 ## 每週比對盤點：找出套件、/etc、排程與帳號上沒有寫進腳本的手動修改
 
-兩次大版本升級之間，主機上的手動修改會讓 `carry.list` 與 `packages.list` 逐漸落後。拿一份確認過的盤點當基準，定期比對，盤點涵蓋的那幾類修改就會在下一次執行時印出來。這次在主機上手動加了一個 cron 檔，改動之前印出：
+兩次大版本升級之間，主機上的手動修改會讓 `carry.list` 與 `packages.list` 逐漸落後。主機的實際狀態跟寫下來的清單不一致，業界叫設定漂移（configuration drift），組態管理工具怎麼處理它見 [Configuration Management（組態管理）](/devops/infra/knowledge-cards/configuration-management/)。拿一份確認過的盤點當基準，定期比對，盤點涵蓋的那幾類修改就會在下一次執行時印出來。這次在主機上手動加了一個 cron 檔，改動之前印出：
 
 ```text
 compare OK: 0 expected
@@ -703,13 +732,13 @@ cron 執行 `/etc/cron.d` 的工作時，`PATH` 只有 `/usr/bin:/bin`，找不�
 OrbStack 的虛擬機共用 OrbStack 的核心，跟開機有關的項目都沒有驗到。其中幾項會讓遠端主機升級後連不回來。下面依 Debian 13 的 [Issues to be aware of for trixie](https://www.debian.org/releases/trixie/release-notes/issues.en.html) 列出；重開機的結果要在有自己核心的副本上才驗得到，而每一項在重開機之前都有查得到的部分：
 
 - **`/boot` 的空間**：`/boot` 是獨立分割區時，至少要 768 MB，並有大約 300 MB 可用。升級之前用 `df -h /boot` 查。
-- **網路介面名稱可能改變**：介面改名之後，設定檔裡寫的舊名稱對不到，主機開機後沒有網路。說明列出的已知情形是用 `i40e` 驅動的網卡，以及韌體提供 `_SUN` 這個 ACPI 表的主機。套件換完、重開機之前，`udevadm test-builtin net_setup_link /sys/class/net/<介面名稱>` 印得出新的規則會取什麼名稱。
+- **網路介面名稱可能改變**：介面改名之後，設定檔裡寫的舊名稱對不到，主機開機後沒有網路。說明列出的已知情形是用 `i40e` 驅動的網卡，以及韌體提供 `_SUN` 這個 ACPI 表的主機。套件換完、重開機之前，`udevadm test-builtin net_setup_link /sys/class/net/<介面名稱>` 印得出 systemd 的新規則會取什麼名稱。`i40e` 的改名來自新核心，這個指令算不出來，用 `ethtool -i <介面名稱>` 看到 `driver: i40e` 時就當成會改名。要保留原本的名稱，在升級之前建 `/etc/systemd/network/10-<介面名稱>.link`，`[Match]` 段寫 `PermanentMACAddress=<網卡的 MAC>`，`[Link]` 段寫 `Name=<原本的名稱>`（依升級說明與 systemd.link 的說明，沒有實跑）。所以在副本上查到會改名、或網卡用的是 `i40e` 時，正式主機要在升級之前建好這個檔，MAC 填正式主機的。
 - **arm64 的 UEFI 雲端虛擬機**：用 cloud.debian.org 的映像檔建的主機，在部分環境升級後可能開不了機。完整升級之後、重開機之前，先 `touch /etc/grub.d/enable_cloud`，再安裝 `grub-cloud-arm64`。
 - **加密的檔案系統**：重開機之前要確認已經安裝 `systemd-cryptsetup`，用 `dpkg -l systemd-cryptsetup` 查。
 
 另外，13 預設把 `/tmp` 掛成 tmpfs，最多用到一半的記憶體，重開機之後生效，把大檔案寫進 `/tmp` 的程式會受影響。這次升級後的虛擬機上 `/tmp` 是 tmpfs，沒有測大檔案。
 
-所以正式的遠端主機升級之前，副本要用同一家業者、同一種機型的快照開出來，並實際重開機一次。升級前先確認能從序列主控台登入，主機開機後沒有網路時，要從那裡修；各家業者的啟用方式與要先設的登入密碼，在 [長期上線主機的維護項目](/devops/operations/09-host-lifecycle/long-running-host-maintenance/)〈會老化的軟體：各條更新管道與更新後的重開機〉。
+所以正式的遠端主機升級之前，副本要用同一家業者、同一種機型的快照開出來，並實際重開機一次，再從業者的主控台關機、開機一次：arm64 那一項的失敗，[回報](https://bugs.debian.org/1132330) 寫的是發生在關機之後的開機。升級前先確認能從序列主控台登入，主機開機後沒有網路時，要從那裡修；各家業者的啟用方式與要先設的登入密碼，在 [長期上線主機的維護項目](/devops/operations/09-host-lifecycle/long-running-host-maintenance/)〈會老化的軟體：各條更新管道與更新後的重開機〉。
 
 ## 清理：刪除實驗用的虛擬機
 

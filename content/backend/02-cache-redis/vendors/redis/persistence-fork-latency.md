@@ -72,11 +72,11 @@ redis-cli CONFIG SET aof-use-rdb-preamble yes
 echo never > /sys/kernel/mm/transparent_hugepage/enabled
 
 # 2. 允許 overcommit memory——fork 時 Linux 預設可能因 overcommit 檢查拒絕 fork、導致 BGSAVE 失敗
-# /etc/sysctl.conf:
+# /etc/sysctl.d/90-redis.conf（寫完執行 sysctl --system）:
 #   vm.overcommit_memory = 1
 ```
 
-這兩個是 Redis 官方明確建議的系統設定，沒設好會直接讓 fork 失敗或放大延遲尖峰。
+這兩個是 Redis 官方明確建議的系統設定，沒設好會直接讓 fork 失敗或放大延遲尖峰。`vm.overcommit_memory` 寫在 `/etc/sysctl.d/`，因為 Debian 13 開機時不再讀 `/etc/sysctl.conf`，寫在那裡的值升級之後退回預設，實測見 [Debian 大版本升級與換機器寫成腳本：主機盤點、在副本上預演升級、在新主機上重建服務，以及用預期差異檔驗證](/devops/operations/09-host-lifecycle/hands-on/upgrade-rehearsal-and-host-replacement/)。
 
 ## Production 故障演練
 

@@ -150,7 +150,7 @@ ls /home/*/.ssh/ /root/.ssh/ 2>/dev/null
 ls /home/*/.config/rclone /home/*/.aws /home/*/.docker 2>/dev/null
 ```
 
-`/etc` 的 mtime 掃描是啟發式——套件更新也會動 `/etc`，輸出要人工過濾，但它能把「前人改過設定」的範圍從整棵樹縮到幾十個檔案。家目錄的 dotfile 另外看一件事：`ls -la ~ | grep '\->'` 檢查有沒有 symlink 指向某個 repo——有的話代表前人用 [stow 之類的工具](/linux/dotfile/01-dotfile-management/management-strategies/) 管理過設定，找到那個 repo 等於找到大半份文件。secret 的判讀與收斂策略（哪些能進 repo、哪些只能佔位）見 [同步策略與 secret 管理](/linux/dotfile/08-sync-bootstrap/sync-strategy-secret/)。
+`/etc` 的 mtime 掃描是啟發式——套件更新也會動 `/etc`，輸出要人工過濾，但它能把「前人改過設定」的範圍從整棵樹縮到幾十個檔案。Debian 系的主機可以拿套件記下的 md5 比對，直接列出內容被改過的設定檔，以及 `/etc` 底下不屬於任何套件的檔案，只讀系統的腳本在 [Debian 大版本升級與換機器寫成腳本：主機盤點、在副本上預演升級、在新主機上重建服務，以及用預期差異檔驗證](/devops/operations/09-host-lifecycle/hands-on/upgrade-rehearsal-and-host-replacement/)〈盤點腳本〉（在 Ubuntu 上，它輸出的 `packages-not-debian.txt` 會列出幾乎全部套件，不能用）。家目錄的 dotfile 另外看一件事：`ls -la ~ | grep '\->'` 檢查有沒有 symlink 指向某個 repo——有的話代表前人用 [stow 之類的工具](/linux/dotfile/01-dotfile-management/management-strategies/) 管理過設定，找到那個 repo 等於找到大半份文件。secret 的判讀與收斂策略（哪些能進 repo、哪些只能佔位）見 [同步策略與 secret 管理](/linux/dotfile/08-sync-bootstrap/sync-strategy-secret/)。
 
 ## 有沒有在監控自己
 

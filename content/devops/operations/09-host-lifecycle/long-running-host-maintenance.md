@@ -154,7 +154,7 @@ Debian 系用 `unattended-upgrades`，排程由兩個 timer 分工：`apt-daily.
 - **要不要讓排程自動套用**：自動套用時，一個漏洞從修補發佈到這台主機套用，最多隔一個排程的間隔；不自動套用時，這段時間等於兩次人工更新之間的間隔，那段時間裡公開的漏洞在這台主機上都還在。
 - **只裝安全更新，還是連一般更新一起裝**：安全更新多半是把修補移植回目前的版本，變更的範圍小，改變服務行為的機會比一般更新小，適合在沒有人看著的時候自動套用。只裝安全更新時，一般更新會長期落後，之後整批升級時一次跨過的版本差距大，那一次要安排在有人在場的維護時段做。
 
-套件庫的設定決定自動更新拿得到什麼：有些發行版的套件庫鎖在固定的版本，自動更新只會在那個版本裡更新，拿不到之後發佈的修補。Amazon Linux 2023 預設把套件庫鎖在建立那個 AMI 時的版本，要用 `dnf upgrade --releasever=<版本>` 才換到新版本的套件庫（AWS 文件〈Deterministic upgrades through versioned repositories on AL2023〉，沒有實測）。發行版本身過了支援期限（EOL）之後，套件庫不再發佈安全更新，排程照常執行而什麼都裝不到；EOL 的判斷與升級的做法見 [OS 與基礎軟體更換](/devops/infra/upgrade/os-base-software-upgrade/)〈EOL 風險評估〉。確認自動更新實際裝了套件，讀它的執行紀錄（〈定期讀的 log〉表格的自動更新那一列）。
+套件庫的設定決定自動更新拿得到什麼：有些發行版的套件庫鎖在固定的版本，自動更新只會在那個版本裡更新，拿不到之後發佈的修補。Amazon Linux 2023 預設把套件庫鎖在建立那個 AMI 時的版本，要用 `dnf upgrade --releasever=<版本>` 才換到新版本的套件庫（AWS 文件〈Deterministic upgrades through versioned repositories on AL2023〉，沒有實測）。發行版本身過了支援期限（EOL）之後，套件庫不再發佈安全更新，排程照常執行而什麼都裝不到；EOL 的判斷與升級的做法見 [OS 與基礎軟體更換](/devops/infra/upgrade/os-base-software-upgrade/)〈EOL 風險評估〉；單台 Debian 主機把升級或換機器寫成腳本、先在副本或新主機上跑一次的做法見 [Debian 大版本升級與換機器寫成腳本：主機盤點、在副本上預演升級、在新主機上重建服務，以及用預期差異檔驗證](/devops/operations/09-host-lifecycle/hands-on/upgrade-rehearsal-and-host-replacement/)。確認自動更新實際裝了套件，讀它的執行紀錄（〈定期讀的 log〉表格的自動更新那一列）。
 
 裝上去的更新要等使用它的程序重新啟動才生效：已經在執行的程序把舊版的函式庫留在記憶體裡，核心更新要重開機才換成新核心。`needs-restarting`（Oracle Linux 10.2 由 `yum-utils` 套件提供）回報兩件事：`-r` 回報需不需要重開機，`-s` 列出用到了已更新函式庫、重啟就能生效的服務。只有函式庫更新時，重啟 `-s` 列出的服務就夠，不必重開機。核心更新要重開機時，可以交給 dnf-automatic 自己（`automatic.conf` 的 `reboot` 鍵：`never`、`when-changed`、`when-needed`），或另寫一個在維護時段執行的 systemd timer，依 `needs-restarting -r` 的結果決定要不要重開。
 
