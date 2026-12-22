@@ -99,6 +99,43 @@ jobs:
         run: npx playwright install chromium
       - name: Install system deps
         run: npx playwright install-deps chromium
+      - name: Count CJK fonts
+        run: fc-list :lang=ja | wc -l; fc-list :lang=zh-tw | wc -l
+      - name: Test
+        run: npx playwright test -c ci-lab/playwright.config.mjs
+
+  cache-hit-no-deps:
+    needs: cache-miss
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Cache npm downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: lab-npm-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.n }}
+          fail-on-cache-miss: true
+      - name: Cache browser
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: lab-pw-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.n }}
+          fail-on-cache-miss: true
+      - name: Install npm packages
+        run: npm ci
+      - name: Install browser
+        run: npx playwright install chromium
+      - name: Count CJK fonts
+        run: fc-list :lang=ja | wc -l; fc-list :lang=zh-tw | wc -l
       - name: Test
         run: npx playwright test -c ci-lab/playwright.config.mjs
 
@@ -157,5 +194,7 @@ jobs:
       - uses: actions/checkout@v6
       - name: Link node_modules
         run: ln -s /opt/deps/node_modules node_modules
+      - name: Count CJK fonts
+        run: fc-list :lang=ja | wc -l; fc-list :lang=zh-tw | wc -l
       - name: Test
         run: npx playwright test -c ci-lab/playwright.config.mjs
