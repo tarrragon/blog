@@ -55,6 +55,7 @@ func Save(dir string, records []Record, h Header) error {
 	}
 	dim := len(records[0].Embedding)
 
+	dir = filepath.Clean(dir) // "x/" would put tmp and old inside x
 	tmp := fmt.Sprintf("%s.tmp-%d", dir, os.Getpid())
 	if err := os.MkdirAll(tmp, 0o755); err != nil {
 		return err

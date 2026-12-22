@@ -3,7 +3,7 @@ name: blogsearch-lifecycle
 description: "blogsearch 向量 index 的生命週期管理：偵測 index 過時或不存在、增量更新與全量重建、Ollama 常駐與 sandbox 連線。觸發詞：blogsearch、rebuild index、ingest、增量更新、語意搜尋、index 過時、content 變動、content 搬移、pull 後更新、推送後更新。Use when content changes make the index stale or semantic search is needed."
 license: MIT
 metadata:
-  version: 2.1.0
+  version: 2.2.0
   category: tooling-lifecycle
 ---
 
@@ -24,7 +24,7 @@ metadata:
 
 - 這個 session 推送了 `content/` 的改動之後。
 - `git pull` 或 fast-forward 拿到 `content/` 的變動之後。
-- 使用者要語意搜尋時，在查詢之前。
+- 使用者要語意搜尋時，在查詢之前。全量重建正在跑的時候不先更新，直接查舊的 index，並告訴使用者結果來自舊的 index。
 - 使用者說更新搜尋或更新 index 時。
 
 照 `make ingest` 的輸出決定下一步：
@@ -33,11 +33,11 @@ metadata:
 | --- | --- |
 | `done (incremental): …` | 更新完成 |
 | `needs full rebuild: …` | 告訴使用者原因與估計的分鐘數，使用者同意之後照〈全量重建〉跑；使用者在這次的指示裡已經明說要重建時直接跑 |
-| `ollama not reachable …` 或 `ollama has no model …` | 照〈失敗處理〉處理；這次修不好時，在最後一則總結寫出這一行輸出與要跑的指令 |
+| 其他錯誤（例如 `ollama not reachable …`） | 照〈失敗處理〉處理；這次修不好時，在最後一則總結寫出這一行輸出與要跑的指令 |
 
 ## 指令
 
-指令包在 `scripts/blogsearch/Makefile`，在 repo 根目錄用 `make -C` 跑。這幾個 target 會先重編 `bin/blogsearch`，所以用的是目前的程式；`GOCACHE` 指到暫存目錄，是因為 sandbox 擋住寫 `~/Library/Caches/go-build`。
+指令包在 `scripts/blogsearch/Makefile`，在 repo 根目錄用 `make -C` 跑。`ingest`、`stale`、`rebuild` 會先重編 `bin/blogsearch`，所以用的是目前的程式；`verify` 與直接跑 `bin/blogsearch` 用的是上一次編好的，程式改過或 `bin/blogsearch` 不存在時先跑 `build`。`GOCACHE` 指到暫存目錄，是因為 sandbox 擋住寫 `~/Library/Caches/go-build`。
 
 ```bash
 GOCACHE=$TMPDIR/gocache make -C scripts/blogsearch ingest   # 增量更新
@@ -47,7 +47,7 @@ make -C scripts/blogsearch verify                           # status 加一個�
 bin/blogsearch query -index .blogsearch "<查詢文字>"          # 語意搜尋
 ```
 
-recipe 失敗時 make 自己的 exit 一律是 2，所以經 make 跑的時候看輸出的文字，不看 exit。
+程式以非零的 exit 結束時，make 在最後一行印出那個數字（`make: *** [stale] Error 3` 是程式以 exit 3 結束），make 自己的 exit 則一律是 2。所以經 make 跑的時候看輸出的文字，不看 make 的 exit。
 
 增量更新逐檔列出重算的檔與移出的檔，最後一行以 `done (incremental): N files [kept K, changed C, added A, removed R], M chunks in Ts` 開頭，K＋C＋A 等於 N。
 
@@ -55,15 +55,15 @@ recipe 失敗時 make 自己的 exit 一律是 2，所以經 make 跑的時候�
 
 ## 全量重建
 
-1. 估時間：`find content -name '*.md' | wc -l` 取檔數，除以 120 是分鐘數。依據是 2026-12-10 在本機的實測：4450 檔、59817 個 chunk 花了 2248 秒。把這個數字告訴使用者，由使用者決定時機。
-2. 重編：跑〈指令〉的 `build`。
-3. 在 repo 根目錄用 harness 的背景工作跑，輸出直接導進檔案、不經管線：
+1. 估時間：`find content -name '*.md' | wc -l` 取檔數，除以 120 是分鐘數。依據是 2026-12-10 在本機的實測：4450 檔、59817 個 chunk 花了 2248 秒。把這個數字告訴使用者；使用者在這次的指示裡沒有明說要重建時，等使用者同意再做下一步。
+2. 在 repo 根目錄用 harness 的背景工作跑，輸出直接導進檔案、不經管線（`<暫存目錄>` 是這次工作的暫存目錄）：
 
    ```bash
-   bin/blogsearch ingest -full > <暫存目錄>/ingest.log 2>&1
+   GOCACHE=$TMPDIR/gocache make -C scripts/blogsearch rebuild > <暫存目錄>/ingest.log 2>&1
    ```
 
-4. 看進度：log 每累積 256 個以上的 chunk 才印一行，行數不是處理完的檔數；檔案依路徑排序處理，看最後一行的路徑排在 `content/` 的哪裡。
+3. 看進度：log 每累積 256 個以上的 chunk 才印一行，行數不是處理完的檔數；檔案依路徑排序處理，看最後一行的路徑排在 `content/` 的哪裡。
+4. 確認結果：log 的最後一行以 `done (full)` 開頭就是完成，照〈驗證〉檢查；不是的話照〈失敗處理〉。
 
 重建途中舊的 index 照常可以查詢：新 index 全部算完才換上。途中被中斷時舊 index 不受影響，但已經算的部分不會留下，重跑同一條指令要從頭算。
 
@@ -75,10 +75,15 @@ recipe 失敗時 make 自己的 exit 一律是 2，所以經 make 跑的時候�
 
 ## 驗證
 
-- `status` 顯示 chunk 數 > 0、dim 768、`files` 等於 `content/` 的 `.md` 檔數。
+全量重建之後檢查：
+
+- `make verify` 印的 `chunks` 大於 0、dim 是 768、`files` 等於 `content/` 的 `.md` 檔數。
 - 查詢一篇已知文章的主題，前幾名包含那篇文章。每筆結果印出 `heading`，chunk 文字以「文章標題 › 段標」開頭；第一個 `##` 之前的 chunk 沒有段標，`heading` 是空的，文字只以文章標題開頭。
-- 改過切塊的程式時，跑 `go test ./...`（在 `scripts/blogsearch`），並遞增 `chunk.Version`，否則沒變的檔會沿用舊的切法。
-- 改過切塊或增量邏輯的程式時，另外驗證增量與全量一致：在暫存目錄放一份小型 content 複本，先全量建、再改一篇、刪一篇、加一篇跑增量，另外對同一份內容全量重建，比對兩邊的 `files`、每個 `(source, chunk_idx)` 的文字與向量（cosine 應為 1.0）。
+
+改過 `scripts/blogsearch` 的程式之後：
+
+- 跑 `(cd scripts/blogsearch && GOCACHE=$TMPDIR/gocache go test ./...)`，其中包含增量與全量結果一致的測試，不需要 Ollama。
+- 切塊的結果會改變時，換掉 `chunk.Version` 的值，否則沒變的檔會沿用舊的切法；換掉之後既有的 index 要全量重建。
 
 ## 失敗處理
 
@@ -93,11 +98,10 @@ recipe 失敗時 make 自己的 exit 一律是 2，所以經 make 跑的時候�
 | `walk error: lstat …: no such file or directory` | `-content` 的路徑錯 | 檢查參數與執行的目錄 |
 | `no records to save` | `-content` 的目錄裡沒有帶內文的 `.md` | 檢查參數 |
 | 結果品質差 | 切塊或 embedding 模型不適合 | 先跑幾個已知查詢確認；換模型之後要全量重建 |
-| 等 ingest 結束的迴圈在 Linux 上停不下來 | procps 的 `pgrep -f` 會匹配迴圈自己的 shell | 改盯 PID：`while kill -0 <PID>; do sleep 20; done`；或寫成 `pgrep -f '[b]in/blogsearch ingest'` |
 
 ## 跟其他流程的關係
 
 - **內容查重**：`blogsearch query` 可以多找一批候選；用什麼工具判定有沒有重疊，照 `docs/rules/content-folders.md`〈寫之前要做的查核〉。
-- **檢索測試**：blogsearch 那一組的 index 從測試用的 `content/` 快照另外建（`scripts/retrieval-bench/DESIGN.md`），檢查它有沒有過時時，`status` 的 `-content` 指到那份快照。
+- **檢索測試**：blogsearch 那一組的 index 從測試用的 `content/` 快照另外建（`scripts/retrieval-bench/DESIGN.md`），檢查它有沒有過時時，`status` 的 `-index` 指到那份 index、`-content` 指到那份快照。
 
 版本紀錄在同目錄的 `CHANGELOG.md`。

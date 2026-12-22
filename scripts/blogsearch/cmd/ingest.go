@@ -64,7 +64,7 @@ func Ingest(args []string) int {
 	if !*full {
 		files, old, reason := loadReusable(*outDir)
 		if reason != "" {
-			fmt.Fprintf(os.Stderr, "needs full rebuild: %s\nrerun with -full (make rebuild)\n", reason)
+			fmt.Fprintf(os.Stderr, "needs full rebuild: %s\nthe index was left as is; a full rebuild (make rebuild) re-embeds every file and takes far longer\n", reason)
 			return 3
 		}
 		mode = "incremental"

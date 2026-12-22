@@ -14,7 +14,7 @@ var (
 	frontmatterRe = regexp.MustCompile(`(?s)^---\n.*?\n---\n`)
 	blankLineRe   = regexp.MustCompile(`\n\s*\n`)
 	h2Re          = regexp.MustCompile(`^## +(.+?)\s*$`)
-	fenceRe       = regexp.MustCompile("^\\s*(`{3,}|~{3,})(.*)$")
+	fenceRe       = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})(.*)$")
 )
 
 type Chunk struct {
@@ -68,8 +68,9 @@ func Sections(text, title, description string, softTokenCap int) []Chunk {
 // as {line start, line end, heading start, heading end}.
 //
 // A fence closes only on a line with the same character, at least as many of
-// them, and nothing after it, so a ```` block can show a ``` block. Any
-// indentation is accepted, because fences inside list items are indented.
+// them, and nothing after it, so a ```` block can show a ``` block. Fences
+// indented by 4 or more spaces (inside list items) are ignored: their content
+// is indented too, so it cannot match h2Re.
 func h2Locations(body string) [][]int {
 	var out [][]int
 	fence := "" // the marker that opened the current fence; "" outside one
