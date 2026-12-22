@@ -7,7 +7,7 @@ autolink: false
 tags: ["dotfile", "linux", "shell", "knowledge-cards"]
 ---
 
-`PATH` 是一個環境變數，值是用冒號隔開的一串目錄：shell 執行一個不含 `/` 的指令名稱時，照這串目錄的順序找同名的可執行檔，執行第一個找到的那一支。各種執行方式給的初值不同：登入 shell 的值由 [Shell Startup Files（shell 啟動檔）](/linux/dotfile/knowledge-cards/shell-startup-files/) 設定，sudo 用 `/etc/sudoers` 的 `secure_path`，[cron](/devops/infra/knowledge-cards/cron/) 交給工作的只有 `/usr/bin:/bin`。
+`PATH` 是一個環境變數，值是用冒號隔開的一串目錄：shell 執行一個不含 `/` 的指令名稱時，照這串目錄的順序找同名的可執行檔，執行第一個找到的那一支。各種執行方式給的初值不同：登入 shell 的值由 [Shell Startup Files（shell 啟動檔）](/linux/dotfile/knowledge-cards/shell-startup-files/) 設定，sudo 用 `/etc/sudoers` 的 `secure_path`，[cron](/devops/infra/knowledge-cards/cron/) 交給使用者 crontab 的工作的只有 `/usr/bin:/bin`。
 
 ## 跟其他概念的關係
 

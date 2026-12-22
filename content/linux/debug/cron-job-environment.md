@@ -2,18 +2,18 @@
 title: "cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號"
 date: 2026-12-10
 weight: 8
-description: "用 cron 排程跑腳本，手動執行正常、放進 cron 才出現 command not found、執行到另一個版本的程式、找不到相對路徑的檔案、腳本要用的變數沒有值、bash 的語法沒有照預期執行、會問問題的程式失敗、date 的格式被截斷，或放進 /etc/cron.d、/etc/cron.daily 的工作沒有執行，要找出 cron 交給工作的環境跟手動執行差在哪裡時回來讀"
+description: "用 cron 排程跑腳本，手動執行正常、放進 cron 才出現 command not found、執行到另一個版本的程式、找不到相對路徑的檔案、腳本要用的變數沒有值、bash 的語法沒有照預期執行、會問問題的程式失敗、date 的格式被截斷，或放進 /etc/cron.d、/etc/cron.daily 的工作一次都沒有執行，要找出 cron 交給工作的環境跟手動執行差在哪裡，或系統層的排程檔為什麼被略過時回來讀"
 tags: ["linux", "cron", "shell", "debugging"]
 ---
 
 **事件說明**：2026-12-09 與 2026-12-10 在 macOS 的 OrbStack 上，各新建一台 Debian 12（bookworm，arm64）虛擬機實測 cron 交給工作的環境，下文兩台都稱實測機。兩台的 cron 都是 Debian 套件 cron 3.0pl1-162，crontab 的擁有者都是使用者 `demo`，`/usr/local/bin` 裡都放了一支只印出一行 `hello-local ran` 的 `hello-local`；兩台的差別只在讀結果的方式。12-09 那一台上另外裝了 exim4，從 cron 寄出的信讀工作的輸出與環境變數，並比對同一個使用者以 sudo（1.9.13p3）與登入 shell 執行時的 `PATH`；12-10 那一台上讓每個工作把輸出寫進家目錄的檔案，量工作目錄、終端機，以及在腳本開頭設 `PATH` 與只在 crontab 那一行寫絕對路徑的結果。
 
-這篇整理同一支腳本手動執行正常、放進 cron 之後結果不同的原因：cron 交給工作的環境由哪幾種來源組成，每一項跟登入 shell 與 sudo 的差別，以及讀出與重現這個環境的方法。內容依序是：
+這篇整理同一支腳本手動執行正常、放進 cron 之後結果不同的原因：cron 交給工作的環境由哪幾種來源組成，每一項跟登入 shell 與 sudo 的差別，讀出與重現這個環境的方法，以及系統層的排程檔被略過、工作一次都沒有執行的條件。內容依序是：
 
 - cron 交給工作的環境變數：cron 自己設定 `SHELL`、`HOME`、`LOGNAME` 與 `PATH`，Debian 的 cron 另外經由 PAM 讀進 `/etc/environment` 這類檔案的變數，crontab 裡也可以設定變數；`/etc/environment` 裡的 `PATH` 與登入時讀的啟動檔設定的變數，工作都拿不到。
 - 工作目錄、`/bin/sh` 與終端機：cron 執行工作之前切到家目錄、用 `/bin/sh`（Debian 上是 dash）執行 crontab 那一行、工作沒有終端機，各自讓哪一種手動執行時正常的寫法在 cron 底下失敗。
 - cron 給的 `PATH`：只有 `/usr/bin:/bin`，比同一個使用者以 sudo 或登入 shell 執行時短，裝在 `/usr/local/bin` 的程式因此在 cron 底下 `not found`。
-- 系統層的排程位置：`/etc/crontab`、`/etc/cron.d` 與 `/etc/cron.daily` 這類目錄各自的格式、檔案要符合的條件（屬於 root、檔名不能含 `.`），不符合時工作一次都不執行，以及各自拿到哪一個 `PATH`。
+- 系統層的排程位置：`/etc/crontab`、`/etc/cron.d` 與 `/etc/cron.daily` 這類目錄各自的格式、檔案要符合的條件（擁有者、寫入權限、檔名，以及腳本的執行權限）與拿到的 `PATH`，以及檔案不符合條件、工作一次都沒有執行時，從 journal 與 `run-parts --test` 查出原因的方法。
 - 讀出與重現 cron 給的環境：在 crontab 放一行把 `env` 的輸出寫進檔案、讀 cron 寄出的信的 `X-Cron-Env`，以及在手動執行時用 `env -i` 重現。
 - 工作要用 `/usr/local/bin` 的程式時的 `PATH` 改法：在 crontab 最上面設 `PATH`、在腳本開頭設 `PATH`、寫絕對路徑，各自管到哪些呼叫，以及依什麼條件選。
 - crontab 指令行裡的 `%`：cron 把它換成換行，`date +%F` 這類格式字串因此被截斷；手動執行重現不出這個截斷。
@@ -67,19 +67,32 @@ cron 執行工作時，除了環境變數，工作目錄、執行 crontab 那一
 
 手動以 sudo 或登入 shell 驗證時，`PATH` 已經含 `/usr/local/bin`，看不到這個差別。`/usr/bin` 裡也有同名的程式時（pyenv 或 `/usr/local` 裝的 `python3`，系統也有一支 `/usr/bin/python3`），cron 底下不會出現 `not found`，執行的是系統那一支，看到的是版本不同或 `ModuleNotFoundError` 這類錯誤（從 `PATH` 的找法推論，這次沒有實跑）。
 
-`/usr/bin:/bin` 是用 `crontab -e` 編的使用者 crontab 的工作拿到的值，root 用 `crontab -e` 編的那一份也一樣，連 `/usr/sbin` 都不在裡面（Debian cron 原始碼 `entry.c`：crontab 沒有設定 `PATH` 時，不論擁有者是誰都補上這個值；這次沒有用 root 的 crontab 實跑）。系統層的 `/etc/crontab`、`/etc/cron.d` 與 `/etc/cron.daily` 這類目錄的工作各自拿到哪一個 `PATH`，跟它們的格式與執行條件一起寫在〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、執行條件與 PATH〉。
+`/usr/bin:/bin` 是用 `crontab -e` 編的使用者 crontab 的工作拿到的值，root 用 `crontab -e` 編的那一份也一樣，連 `/usr/sbin` 都不在裡面（Debian cron 原始碼 `entry.c`：crontab 沒有設定 `PATH` 時，不論擁有者是誰都補上這個值；這次沒有用 root 的 crontab 實跑）。系統層的 `/etc/crontab`、`/etc/cron.d` 與 `/etc/cron.daily` 這類目錄的工作各自拿到哪一個 `PATH`，跟它們的格式與檔案要符合的條件一起寫在〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、檔案要符合的條件與 PATH〉。
 
 cron 的預設值 `/usr/bin:/bin` 涵蓋套件裝在 `/usr/bin` 與 `/bin` 的一般指令，不含 `/usr/sbin` 的管理指令與 `/usr/local/bin`；這個預設值服務的情境，crontab(5)、cron(8) 與 `/usr/share/doc/cron/README.Debian` 都沒有說明。工作要用到 `/usr/bin` 與 `/bin` 以外的程式時的改法，在〈工作要用 /usr/local/bin 的程式時的 PATH 改法：crontab 最上面、腳本開頭與絕對路徑〉。
 
-## 系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、執行條件與 PATH
+## 系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、檔案要符合的條件與 PATH
 
-系統層的排程位置是使用者用 `crontab -e` 編的 crontab 以外，Debian 的 cron 另外讀的三處：`/etc/crontab`、`/etc/cron.d` 裡的檔，以及 `/etc/cron.hourly`、`/etc/cron.daily`、`/etc/cron.weekly`、`/etc/cron.monthly` 這四個目錄裡的腳本。這三處由 root 管理，格式、檔案要符合的條件與工作拿到的 `PATH` 各不相同；檔案不符合條件時，cron 或 run-parts 直接略過它，工作一次都不執行（以下取自 cron(8) 的 DEBIAN SPECIFIC 一節與 Debian 的 `/etc/crontab`，這次沒有實跑）：
+系統層的排程位置是使用者用 `crontab -e` 編的 crontab 以外、由 root 管理的 `/etc/crontab`、`/etc/cron.d` 裡的檔，以及 `/etc/cron.hourly`、`/etc/cron.daily`、`/etc/cron.weekly`、`/etc/cron.monthly` 這四個目錄裡的腳本。`/etc/crontab` 與 `/etc/cron.d` 的檔寫的是 crontab 格式的排程，由 cron 直接讀；那四個目錄裡放的是腳本，由 run-parts（依檔名順序逐一執行一個目錄裡的檔案的程式，Debian 上由 debianutils 套件提供）執行，cron 到了時間依 `/etc/crontab` 裡的四行呼叫它。檔案不符合條件時，cron 或 run-parts 略過它，裡面的工作一次都不執行。各位置的格式、條件與工作拿到的 `PATH` 如下（取自 cron(8)、run-parts(8)、Debian 的 `/etc/crontab`，以及 Debian 12 的 cron 與 run-parts 原始碼，這次沒有實跑）：
 
-- **`/etc/crontab`**：每一行在時間欄位之後多一欄執行的使用者。檔案要屬於 root、群組與其他人不可寫。Debian 的這份檔最上面設了含 `/usr/local/bin` 的 `PATH`，寫在它裡面的工作拿到那一串。
-- **`/etc/cron.d` 裡的檔**：格式跟 `/etc/crontab` 相同，每一行也多一欄使用者。檔案要屬於 root、群組與其他人不可寫，不必有執行權限；檔名只能由大小寫英文字母、數字、底線與連字號組成，`backup.cron` 這種含 `.` 的檔名，cron 不讀。每個檔各自獨立，不繼承 `/etc/crontab` 設的變數，檔裡沒有設定 `PATH` 時，工作拿到的是 `/usr/bin:/bin`（這一點從 Debian cron 原始碼 `entry.c` 推論）。
-- **`/etc/cron.daily` 這類目錄裡的腳本**：由 `/etc/crontab` 裡跑 `cron.hourly`、`cron.daily`、`cron.weekly`、`cron.monthly` 的那四行以 run-parts 執行，拿到 `/etc/crontab` 設的 `PATH`。run-parts 只執行有執行權限、屬於 root、群組與其他人不可寫、檔名只由英數字、底線與連字號組成的檔，`backup.sh` 這種含 `.` 的檔名不會被執行；cron(8) 寫明這條規則的用途是不執行套件管理留下的 `.dpkg-old`、`.dpkg-dist` 這類檔。裝了 anacron 的主機上，daily、weekly、monthly 那三行停用，改由 anacron 依 `/etc/anacrontab` 執行，`PATH` 改取自 `/etc/anacrontab`（Debian 的預設值同樣含 `/usr/local/bin`），改 `/etc/crontab` 的 `PATH` 影響不到它們；hourly 照舊由 cron 執行。
+- **`/etc/crontab`**：每一個工作行比使用者的 crontab 多一欄，寫在時間欄位之後、指令之前，填執行這個工作的使用者，例如 `0 3 * * * root /usr/local/bin/backup`。檔案的擁有者要是 root，群組與其他人不能有寫入權限：這份檔指定得了以 root 執行的指令，別的帳號寫得進去，就等於能以 root 執行指令（理由從機制推論）。任何一行的格式不對，或最後一行的結尾沒有換行時，cron 略過整個檔，同一個檔的其他工作也不執行；從使用者的 crontab 複製一行過來而漏掉使用者欄位就是格式不對，cron 把指令的第一個字當成使用者名稱而找不到這個帳號。Debian 的這份檔最上面設了含 `/usr/local/bin` 的 `PATH`，寫在它裡面的工作拿到這個 `PATH`。
+- **`/etc/cron.d` 裡的檔**：格式、擁有者與寫入權限的條件，以及略過整個檔的情形，跟 `/etc/crontab` 相同；不必有執行權限。檔名只能由大小寫英文字母、數字、底線與連字號組成，檔名含 `.` 的檔（例如 `backup.cron`）cron 不讀。每個檔各自獨立，不繼承 `/etc/crontab` 設的變數，檔裡沒有設定 `PATH` 時，工作拿到的是 `/usr/bin:/bin`（`entry.c`）；工作要用其他目錄的程式時，`PATH` 設在這個檔自己的最上面。
+- **`/etc/cron.daily` 這類目錄裡的腳本**：run-parts 只執行有執行權限、檔名只由大小寫英文字母、數字、底線與連字號組成的檔，檔名含 `.` 的腳本（例如 `backup.sh`）不執行；cron(8) 寫明檔名規則的用途是不執行套件管理留下的 `.dpkg-old`、`.dpkg-dist` 這類檔。cron(8) 另外寫這些檔的擁有者要是 root、群組與其他人沒有寫入權限，而 Debian 12 的 run-parts 不檢查這兩項（`run-parts.c`），不符合的腳本照樣以 root 執行；別的帳號寫得進其中一支腳本時，那個帳號就能以 root 執行指令，所以擁有者與寫入權限要由管理員自己確認。腳本拿到 `/etc/crontab` 設的 `PATH`；那四行先 `cd /` 再呼叫 run-parts，所以腳本的工作目錄是 `/`，不是家目錄。
 
-三處都是檔案不符合條件時直接略過，所以放進去的工作一次都沒有執行時，journal 沒有它的 `CMD` 紀錄、沒有輸出也就沒有信，管理員從 journal、log 與信箱看到的跟 cron 整個停掉時相同。`run-parts --test /etc/cron.daily` 列出 run-parts 會執行的檔，沒有列出的就是被略過的那幾個（run-parts(8)）；`/etc/cron.d` 的檔與 `/etc/crontab` 的工作，放進去之後等它的時間到，用 `journalctl -t CRON` 確認出現 `CMD` 紀錄。這三處的工作沒有設 `MAILTO` 時，信寄給那一行使用者欄位寫的帳號，在 [cron 工作的失敗通知與排程停掉的偵測](/linux/debug/cron-failure-mail-and-heartbeat/)（cron 失敗通知那一篇）的〈cron 寄信的條件與收件者：工作的輸出、結束狀態與 MAILTO〉。
+裝了 anacron 的主機上，`cron.daily`、`cron.weekly`、`cron.monthly` 的腳本改由 anacron 執行。anacron 依距離上次執行過了幾天決定要不要執行一個工作，用在不是整天開機的主機上：關機時錯過的工作，開機後補跑。主機上有 `/usr/sbin/anacron` 這個執行檔時就屬於這種情形：`/etc/crontab` 裡那三行到了時間仍由 cron 執行，但每一行開頭的 `test -x /usr/sbin/anacron` 成立，這一行就此結束，不呼叫 run-parts；`cron.hourly` 那一行沒有這個檢查，照舊由 cron 呼叫 run-parts。anacron 同樣呼叫 run-parts、從 `/` 執行，所以腳本要符合的條件與工作目錄不變；`PATH` 取自 `/etc/anacrontab`（Debian 的預設值同樣含 `/usr/local/bin`），改 `/etc/crontab` 的 `PATH` 影響不到這些腳本（anacron 2.3-36 的 `/etc/anacrontab` 與 `runjob.c`，這次沒有實跑）。
+
+系統層的工作一次都沒有執行時，原因從 journal（[journald（systemd-journald）](/linux/dotfile/knowledge-cards/journald/) 收集的系統紀錄）與 run-parts 查得到多少，依檔案哪一項條件不合而不同。cron 每執行一個工作，在 journal 記一行 `CMD (<指令>)`，記在 `CRON` 這個 syslog 識別字底下；cron 讀檔時遇到的錯誤，記在小寫的 `cron` 底下。所以兩個識別字要一起讀（識別字取自 `cron.c` 與 `do_command.c`）：
+
+```bash
+# -t 依 syslog 識別字篩選；一般使用者不在 adm 或 systemd-journal 群組時讀不到，要加 sudo
+sudo journalctl -t cron -t CRON
+```
+
+- **`/etc/crontab` 或 `/etc/cron.d` 的檔擁有者、寫入權限、格式或結尾的換行不合**：沒有這個檔的 `CMD`，另外有一行錯誤。擁有者不合時是 `WRONG FILE OWNER`，群組或其他人可以寫入時是 `INSECURE MODE (group/other writable)`，格式不對時是 `Syntax error, this crontab file will be ignored`，結尾沒有換行時是 `Missing newline before EOF, this crontab file will be ignored`（`database.c` 與 `user.c`）。
+- **`/etc/cron.d` 的檔名不合**：沒有這個檔的 `CMD`，也沒有錯誤行。其他工作的 `CMD` 照常出現時，cron 還在執行，被略過的只有這個檔；cron 整個停掉時，任何工作都沒有新的 `CMD`。
+- **`/etc/cron.daily` 這類目錄的腳本檔名不合或沒有執行權限**：run-parts 不印任何訊息，journal 也分不出來，因為 `CMD` 記的是 `/etc/crontab` 裡呼叫 run-parts 的那一整行，不含腳本的名稱，腳本有沒有被略過都是同一行。`sudo run-parts --test /etc/cron.daily` 列出 run-parts 會執行的檔而不執行它們，沒有列出的就是會被略過的（run-parts(8)）。run-parts 依執行它的帳號判斷執行權限，所以要以 root 執行；以一般使用者執行時，只有 root 能執行的腳本也不會列出。列出的腳本只代表檔名與執行權限合格，排程是否到過時間，要看呼叫 run-parts 的那一行 `CMD` 或 anacron 的紀錄。
+
+`/etc/crontab` 與 `/etc/cron.d` 的工作沒有設 `MAILTO` 時，信寄給那一行使用者欄位寫的帳號，在 [cron 工作的失敗通知與排程停掉的偵測](/linux/debug/cron-failure-mail-and-heartbeat/)（cron 失敗通知那一篇）的〈cron 寄信的條件與收件者：工作的輸出、結束狀態與 MAILTO〉。`/etc/cron.daily` 這類目錄的腳本印出的輸出寄給 root，因為 `/etc/crontab` 裡呼叫 run-parts 的那四行，使用者欄位都是 `root`；裝了 anacron 時，前三種腳本的 `MAILTO` 要設在 `/etc/anacrontab`。
 
 ## 讀出與重現 cron 給的環境：env 寫進檔案、信的 X-Cron-Env 與 env -i
 

@@ -89,7 +89,7 @@ systemctl list-timers --all
 # cron：每個使用者各有一份 + 系統層多個目錄
 sudo ls /var/spool/cron/ && sudo crontab -l -u <user>   # 逐一查每個使用者
 cat /etc/crontab
-ls /etc/cron.d/ /etc/cron.daily/ /etc/cron.weekly/ /etc/cron.monthly/ 2>/dev/null
+ls /etc/cron.d/ /etc/cron.hourly/ /etc/cron.daily/ /etc/cron.weekly/ /etc/cron.monthly/ 2>/dev/null
 
 # at 佇列（少用但存在）
 atq 2>/dev/null

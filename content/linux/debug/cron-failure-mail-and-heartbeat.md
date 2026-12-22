@@ -56,7 +56,9 @@ MAILTO=someone@example.com
 
 收通知的人不登入這台主機時，`MAILTO` 要設成他收得到的信箱，主機也要能把信送出去（〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉）。
 
-crontab 裡的環境變數設定作用在寫在它後面的每一行，直到同一個變數再設定一次為止：這次在同一份 crontab 依序寫了 `MAILTO=""`、`MAILTO=someone@example.com`、`MAILTO=demo`，各自下面那一行的信分別是沒有寄、寄往外部地址、寄到 `demo`。所以要套用到整份 crontab 的設定寫在最上面。本篇的工作都寫在使用者的 crontab。`/etc/crontab`、`/etc/cron.d` 與 `/etc/cron.daily` 這類系統層的位置，每一行多一欄執行的使用者，檔名與權限不合時 cron 或 run-parts 直接略過那個檔；各自的格式、檔案要符合的條件與拿到的 `PATH`，在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）的〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、執行條件與 PATH〉。
+crontab 裡的環境變數設定作用在寫在它後面的每一行，直到同一個變數再設定一次為止：這次在同一份 crontab 依序寫了 `MAILTO=""`、`MAILTO=someone@example.com`、`MAILTO=demo`，各自下面那一行的信分別是沒有寄、寄往外部地址、寄到 `demo`。所以要套用到整份 crontab 的設定寫在最上面。
+
+本篇的工作都寫在使用者的 crontab；寫在 `/etc/crontab`、`/etc/cron.d` 與 `/etc/cron.daily` 這類系統層位置的工作，格式、檔案要符合的條件與拿到的 `PATH` 都跟使用者的 crontab 不同，檔案不符合條件時工作一次都不執行，在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）的〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、檔案要符合的條件與 PATH〉。
 
 ## 主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機
 
@@ -120,7 +122,7 @@ echo "demo-job OK: $(date -u +%FT%TZ)"
 
 用在自己的工作上時，要換的是時間欄位（這次的 `* * * * *` 是實驗用的每分鐘執行一次，換成這個工作自己的排程，時間欄位的寫法在 [cron](/devops/infra/knowledge-cards/cron/) 卡）、腳本的路徑、log 的路徑（`>>` 與 `echo` 兩處寫同一個，否則信裡指的 log 不是實際寫入的那一份；下面 `install -d` 建的是它所在的目錄）、`echo` 訊息裡的工作名稱、`HB` 的網址（心跳服務替這個工作產生的 ping 網址；同一份 crontab 有幾個工作時，每個工作各用一個變數名稱，例如 `HB_BACKUP=`、`HB_CLEAN=`，幾行共用同一個 `HB` 時，其中一個工作成功就替其他工作送出訊號），另外在 `HB=` 那一行之上加一行 `MAILTO=<收通知的信箱>`：上面這份 crontab 沒有設 `MAILTO`，信投遞到 `demo` 的本機信箱（〈cron 寄信的條件與收件者：工作的輸出、結束狀態與 MAILTO〉）。執行時間可能超過排程間隔的工作，cron 照樣啟動下一次，兩次同時寫同一份 log，log 最後兩行未必屬於同一次執行；這種工作另外要防止重疊執行（這類寫法本篇沒有實跑）。
 
-裝好 crontab 之後，等這一行第一次執行，確認心跳服務收到訊號：心跳服務在收到第一個訊號之前不通知（healthchecks 的檢查在收到第一個 ping 之前停在 New 狀態，原始碼 `hc/api/models.py` 的 `get_status`），所以這一行從來沒有執行過時（crontab 沒裝上、`/etc/cron.d` 的檔案被跳過），心跳服務也不會通知。設了外部信箱的 `MAILTO` 時，另外照〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉末段的 `cron-mail-test` 那一行驗一次外部信箱收得到：腳本一直成功時，沒有任何一封信會讓人發現信送不出主機。
+裝好 crontab 之後，等這一行第一次執行，確認心跳服務收到訊號：心跳服務在收到第一個訊號之前不通知（healthchecks 的檢查在收到第一個 ping 之前停在 New 狀態，原始碼 `hc/api/models.py` 的 `get_status`），所以這一行從來沒有執行過時（crontab 沒裝上，或 `/etc/cron.d` 的檔不符合條件而被 cron 略過，條件在 cron 環境那一篇的〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、檔案要符合的條件與 PATH〉），心跳服務也不會通知。設了外部信箱的 `MAILTO` 時，另外照〈主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機〉末段的 `cron-mail-test` 那一行驗一次外部信箱收得到：腳本一直成功時，沒有任何一封信會讓人發現信送不出主機。
 
 這次三種情形的結果（log 的時間是 UTC，`2026-12-08T16:14:01Z` 是台北時間 12 月 9 日 00:14）：
 
