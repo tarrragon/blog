@@ -18,22 +18,23 @@ CI/CD 的責任是提供一致的判讀入口。當 workflow 顯示失敗時，�
 
 ## 學習路線
 
-| 章節                                                                   | 主題                       | 核心責任                                        |
-| ---------------------------------------------------------------------- | -------------------------- | ----------------------------------------------- |
-| [CI 失敗到修復發布流程](/devops/ci/github-actions-failure-flow/)       | Failure routing            | 從失敗 workflow 判斷下一步路由                  |
-| [CI gate 與 workflow 邊界](/devops/ci/ci-gate-workflow-boundary/)      | Workflow boundary          | 說明 required checks、needs 與 artifact handoff |
-| [前端部署 CI/CD](/devops/ci/frontend-deploy/)                          | Frontend deployment        | 靜態站、SPA、CDN 與 preview environment         |
-| [後端部署 CI/CD](/devops/ci/backend-deploy/)                           | Backend deployment         | API / worker 的 migration、rollout 與 rollback  |
-| [App 部署 CI/CD](/devops/ci/app-deploy/)                               | App deployment             | mobile / desktop app 的簽章、審核與版本發布     |
-| [Docker / Image 部署 CI/CD](/devops/ci/docker-deploy/)                 | Image deployment           | image build、scan、tag、registry 與 runtime     |
-| [Serverless 部署 CI/CD](/devops/ci/serverless-deploy/)                 | Serverless deployment      | function 版本、權限、事件觸發與 alias rollback  |
-| [Data Pipeline 部署 CI/CD](/devops/ci/data-pipeline-deploy/)           | Data pipeline deployment   | schema 相容、backfill、checkpoint 與 rerun      |
-| [IaC / Platform 部署 CI/CD](/devops/ci/iac-platform-deploy/)           | IaC deployment             | plan/apply、drift、state 與環境治理             |
-| [Desktop Client 部署 CI/CD](/devops/ci/desktop-client-deploy/)         | Desktop client deployment  | 桌面安裝包簽章、公證、更新通道與回退            |
-| [Package / Library Release CI/CD](/devops/ci/package-library-release/) | Package release deployment | SDK / NPM / PyPI 的版本、契約與發版供應鏈治理   |
-| [本 blog 專案部署](/devops/ci/blog-project-deploy/)                    | Project case               | Hugo、Pagefind、GitHub Pages 與本專案 workflow  |
-| [Artifact 與可重播性](/devops/ci/artifact-reproducibility/)            | Artifact reproducibility   | 讓 CI 產物能被測試與發布共用                    |
-| [Flaky test 治理](/devops/ci/flaky-test-governance/)                   | Flaky governance           | 把不穩定測試從雜訊變成可處理任務                |
+| 章節                                                                                                                                                                    | 主題                       | 核心責任                                        |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ----------------------------------------------- |
+| [CI 失敗到修復發布流程](/devops/ci/github-actions-failure-flow/)                                                                                                        | Failure routing            | 從失敗 workflow 判斷下一步路由                  |
+| [CI gate 與 workflow 邊界](/devops/ci/ci-gate-workflow-boundary/)                                                                                                       | Workflow boundary          | 說明 required checks、needs 與 artifact handoff |
+| [前端部署 CI/CD](/devops/ci/frontend-deploy/)                                                                                                                           | Frontend deployment        | 靜態站、SPA、CDN 與 preview environment         |
+| [後端部署 CI/CD](/devops/ci/backend-deploy/)                                                                                                                            | Backend deployment         | API / worker 的 migration、rollout 與 rollback  |
+| [App 部署 CI/CD](/devops/ci/app-deploy/)                                                                                                                                | App deployment             | mobile / desktop app 的簽章、審核與版本發布     |
+| [Docker / Image 部署 CI/CD](/devops/ci/docker-deploy/)                                                                                                                  | Image deployment           | image build、scan、tag、registry 與 runtime     |
+| [Serverless 部署 CI/CD](/devops/ci/serverless-deploy/)                                                                                                                  | Serverless deployment      | function 版本、權限、事件觸發與 alias rollback  |
+| [Data Pipeline 部署 CI/CD](/devops/ci/data-pipeline-deploy/)                                                                                                            | Data pipeline deployment   | schema 相容、backfill、checkpoint 與 rerun      |
+| [IaC / Platform 部署 CI/CD](/devops/ci/iac-platform-deploy/)                                                                                                            | IaC deployment             | plan/apply、drift、state 與環境治理             |
+| [Desktop Client 部署 CI/CD](/devops/ci/desktop-client-deploy/)                                                                                                          | Desktop client deployment  | 桌面安裝包簽章、公證、更新通道與回退            |
+| [Package / Library Release CI/CD](/devops/ci/package-library-release/)                                                                                                  | Package release deployment | SDK / NPM / PyPI 的版本、契約與發版供應鏈治理   |
+| [本 blog 專案部署](/devops/ci/blog-project-deploy/)                                                                                                                     | Project case               | Hugo、Pagefind、GitHub Pages 與本專案 workflow  |
+| [Artifact 與可重播性](/devops/ci/artifact-reproducibility/)                                                                                                             | Artifact reproducibility   | 讓 CI 產物能被測試與發布共用                    |
+| [Flaky test 治理](/devops/ci/flaky-test-governance/)                                                                                                                    | Flaky governance           | 把不穩定測試從雜訊變成可處理任務                |
+| [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/) | Overlapping runs           | 決定重疊的執行取消、排隊或各自跑完              |
 
 學習路線先從失敗處理與 gate 邊界開始，因為 CI/CD 的價值會在紅燈時最清楚。當讀者能判讀失敗位置與下一步路由，再依部署場域進入前端、後端、App、Docker 或本 blog 專案案例。
 
