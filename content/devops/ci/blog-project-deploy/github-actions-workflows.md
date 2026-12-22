@@ -131,6 +131,8 @@ concurrency:
 
 `group` 是執行共用的鎖的名稱，名稱相同的執行互相等待。`cancel-in-progress: false` 是預設值，新的推送不中斷進行中的部署，適合中途取消會留下半完成狀態的工作（從機制推論）。等待中的執行只保留最新的一次，連續推送三次時，中間那次會顯示 cancelled，它的內容由最新那次一起部署。不設 `concurrency` 時，GitHub Actions 預設讓每次推送各自執行；GitHub Pages 已有部署在進行時拒收另一次部署，`deploy` job 因此以 `due to in progress deployment` 失敗。
 
+執行會排隊之後，卡住的一次會讓後面的部署全部等待，所以兩個 job 都設了 `timeout-minutes`，超過就由 GitHub 取消。GitHub 的預設是 360 分鐘，適合執行時間不固定、也沒有其他執行在等它的工作（從機制推論）；這裡的 `build` 設 60 分鐘，留給建站失敗後的修復與重建，`deploy` 設 15 分鐘，比 `deploy-pages` 自己的 10 分鐘逾時長一些。
+
 Deploy 失敗時，下一步先分層判讀。執行顯示 cancelled 而且後面有較新的執行時，那是上面的排隊規則，不必處理。若 `build` job 失敗，回到 Hugo 或 Pagefind；若 `Upload artifact` 成功但 `deploy` job 失敗，檢查 Pages environment、permission、artifact 與 GitHub Pages 設定。
 
 這條 workflow 目前的注意事項是：deploy workflow 自己沒有直接 `needs` `md-check` 或 `Playwright tests`，因為它們是獨立 workflow。這是本專案目前的實際邊界；gate 設計原理見 [CI gate 與 workflow 邊界](/devops/ci/ci-gate-workflow-boundary/)。

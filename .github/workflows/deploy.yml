@@ -22,6 +22,9 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    # 執行會排隊，卡住的一次會擋住後面的部署，所以設上限（GitHub 預設 360 分鐘）。
+    # 平常建站約 12 分鐘；60 分鐘留給建站失敗後的 Claude 修復與重建。
+    timeout-minutes: 60
     steps:
       # 1. 把 repo checkout 下來（包含子模組）
       - name: Checkout
@@ -86,6 +89,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # deploy-pages 自己等 10 分鐘就逾時
     environment:
       name: github-pages
 
