@@ -33,7 +33,7 @@ CI 的成本多半出現在日常運行。導入時的成本集中在自架 runn
 
 ## 等待成本：排隊、執行與準備時間
 
-等待成本由排隊時間、準備時間與執行時間組成。排隊時間是 job 等到有空的 runner 之前的時間；準備時間是 runner 拿到 job 之後、開始跑測試之前的時間（啟動機器、下載映像檔、安裝相依套件、還原快取）；執行時間是建置與測試本身。三段的降低手段各不相同。等待算成損失，前提是等的人在這段時間做不了別的事；PR 由 AI coding agent 開時，等待不花工程師的時間，成本是合併與人工審查晚開始。
+等待成本由排隊時間、準備時間與執行時間組成。排隊時間是 job 等到有空的 runner 之前的時間；準備時間是 runner 拿到 job 之後、開始跑測試之前的時間（啟動機器、下載映像檔、安裝相依套件、還原快取），測試之後把快取存起來的時間也算在內；執行時間是建置與測試本身。三段的降低手段各不相同。等待算成損失，前提是等的人在這段時間做不了別的事；PR 由 AI coding agent 開時，等待不花工程師的時間，成本是合併與人工審查晚開始。
 
 ### 排隊：同時進行的 job 數與 runner 數
 
@@ -51,7 +51,7 @@ CI 服務依 job 數開按分鐘計費、用完即銷毀的 runner 時，同時�
 
 準備時間跟測試的多寡無關，每個 job 都要花一次：測試越短，準備時間佔 job 的比例越高；job 數因為拆分測試而增加時，準備時間跟著倍增，所以它同時是等待成本與財務成本。一條 pipeline 的實際比例，從 job 紀錄裡各步驟的時間讀得出來（哪些步驟算準備，見〈從 pipeline 的量測值判斷成本落在哪個面向〉）。常駐 runner 在 job 之間留著映像檔與快取，準備時間短；用完即銷毀的 runner 每個 job 從一台乾淨的機器開始，要重新下載映像檔、安裝相依套件、還原快取，每次都花完整的準備時間。
 
-託管 runner 上降低準備時間的手段是把每次重做的部分移到 job 之前：預建好含相依套件的映像檔、快取套件管理器的下載內容。這兩個手段帶進的成本是它們要跟著相依套件更新：預建映像檔要有一條相依套件改變時就重建的流程，相依套件改了而映像檔沒有重建時，測試跑在舊版本上；快取有容量上限（GitHub 預設每個 repo 10 GB，見 [Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) 的〈Usage limits and eviction policy〉），超過時舊的項目被移除。在 GitHub 託管 runner 上實測，一個測試只跑 2 秒的 Playwright job，整個 job 的中位數沒有快取時 43.5 秒、快取命中時 33.5 秒、改用自建映像檔時 26.5 秒。26.5 秒不含等待：建置映像檔的 job 跟測試放在同一條 workflow 時，即使映像檔已經存在、不必重建，從建置 job 開始到測試完成仍要 41 秒。那次實測裡最大的一段是用 apt 安裝系統套件（中位數 16 到 17.5 秒），套件管理器的快取作用不到它；預建映像檔把它移到 job 之前，而 runner 上已經有需要的函式庫、測試也不依賴缺少的字型時，直接拿掉這一步也通過了測試，中位數降到 19 秒。各步驟的秒數與快取、映像檔的設定步驟，寫在 [量出 CI job 準備時間各段的佔比，並設定快取與預建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
+託管 runner 上降低準備時間的手段是把每次重做的部分移到 job 之前：預建好含相依套件的映像檔、快取套件管理器的下載內容。這兩個手段帶進的成本是它們要跟著相依套件更新：預建映像檔要有一條相依套件改變時就重建的流程，相依套件改了而映像檔沒有重建時，測試跑在舊版本上；快取有容量上限（GitHub 預設每個 repo 10 GB，見 [Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching) 的〈Usage limits and eviction policy〉），超過時舊的項目被移除。在 GitHub 託管 runner 上實測，一個測試只跑 2 秒的 Playwright job，整個 job 的中位數沒有快取時 43.5 秒、快取命中時 33.5 秒、改用自建映像檔時 26.5 秒。整個 job 的差距含每次執行之間的波動，只算各手段作用到的步驟時，快取省下 4.5 秒，自建映像檔省下 13.5 秒。26.5 秒也不含等待：建置映像檔的 job 跟測試放在同一條 workflow 時，即使映像檔已經存在、不必重建，從建置 job 開始到測試完成仍要 41 秒。那次實測裡最大的一段是用 apt 安裝系統套件（中位數 16 到 17.5 秒），套件管理器的快取作用不到它；預建映像檔把它移到 job 之前，而 runner 上已經有需要的函式庫、測試也不依賴缺少的字型時，在快取命中的 job 裡直接拿掉這一步也通過了測試，中位數從 33.5 秒降到 19 秒。各步驟的秒數與快取、映像檔的設定步驟，寫在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
 
 自架 runner 可以做得更徹底：預先準備一層裝好所有相依套件的唯讀檔案系統，runner 主機替每個 PR 的 job 在上面疊一層可寫的空層（overlayfs 或檔案系統快照這類分層技術）。底層一直保持在機器上，開新的環境只需要建一層空的可寫層，相依套件沒有變動的 PR，準備時間接近零，PR 之間的檔案也互相隔離；檔案系統的隔離不隔開行程與網路，每個 job 仍然要放在容器或虛擬機裡。工作目錄可以放在 tmpfs：tmpfs 是放在記憶體裡的檔案系統，讀寫比硬碟快，卸載就消失，每個 job 結束時卸載，下一個 job 拿到空的工作目錄。tmpfs 佔的是主機的記憶體，預設上限是實體記憶體的一半，設得超過記憶體能承受的量時，Linux 的文件寫明機器會死結（[Tmpfs](https://www.kernel.org/doc/html/latest/filesystems/tmpfs.html)）；建置目錄可能比記憶體大的工作，可寫層與工作目錄改放在本機的 SSD 上，每個 job 結束時刪掉。下文把這個做法稱為**預熱環境**。它跟先開好、待命的 runner 機器（warm pool）不同：warm pool 替每個 job 準備一整台機器，從預建映像檔開機時同樣省掉安裝相依套件；預熱環境讓很多個 job 共用同一台主機上的唯讀底層，每個 job 只多建一層空的可寫層，省下的是整機的數量與開機時間，代價是要自己維護分層檔案系統。
 
@@ -111,7 +111,7 @@ flaky test 造成的重跑是另一種成因，治理方式在 [Flaky test 治�
 
 ## 從 pipeline 的量測值判斷成本落在哪個面向
 
-一個 job 的排隊、準備與執行時間，加上每個 PR 依成因分開的重跑次數，是判斷一條 CI pipeline 的成本落在哪個面向的依據。GitHub Actions 的 job 紀錄列出每個步驟的時間：`Set up job`、`Initialize containers`、checkout、安裝相依套件與還原快取的步驟屬於準備時間，建置與測試的步驟屬於執行時間；機器啟動不在步驟清單裡。REST API 回傳的 job 資料有建立時間 `created_at` 與開始執行時間 `started_at`，兩者的差近似 job 等到 runner 接手之前的時間（文件沒有定義這兩個欄位，這是從欄位名推得的讀法）。在常駐 runner 上，這段差值主要是排隊；在依 job 數開機器的配置上（ARC 的 scale set、自動擴縮的自架 runner），runner 在 job 建立之後才開始啟動，這段差值因此也包含啟動機器與下載 runner 映像檔的時間，這部分屬於準備時間，增加 runner 的數量縮短不了它；job 有 environment 審核或 concurrency 限制時，這段差值還包含等審核與等前一個 run 的時間。
+一個 job 的排隊、準備與執行時間，加上每個 PR 依成因分開的重跑次數，是判斷一條 CI pipeline 的成本落在哪個面向的依據。GitHub Actions 的 job 紀錄列出每個步驟的時間：`Set up job`、`Initialize containers`、checkout、安裝相依套件、還原快取與存快取（名稱以 `Post` 開頭）的步驟屬於準備時間，建置與測試的步驟屬於執行時間；機器啟動不在步驟清單裡。REST API 回傳的 job 資料有建立時間 `created_at` 與開始執行時間 `started_at`，兩者的差近似 job 等到 runner 接手之前的時間（文件沒有定義這兩個欄位，這是從欄位名推得的讀法）。在常駐 runner 上，這段差值主要是排隊；在依 job 數開機器的配置上（ARC 的 scale set、自動擴縮的自架 runner），runner 在 job 建立之後才開始啟動，這段差值因此也包含啟動機器與下載 runner 映像檔的時間，這部分屬於準備時間，增加 runner 的數量縮短不了它；job 有 environment 審核或 concurrency 限制時，這段差值還包含等審核與等前一個 run 的時間。
 
 GitHub 的介面與 API 不直接提供依成因分開的重跑次數。同一個 PR 的 workflow run 依 head commit 列出；每次 head 換了，用 `git range-diff` 比對前後兩個 head：PR 自己的改動沒變、只換了基底的，是分支落後 main 的重跑；改動裡多了解衝突的修改的，是文字衝突的重跑；作者新增 commit 是修改，不算本篇的重跑。合併之後才失敗的，看 main 上 push 觸發的 run 失敗之後緊接的修正 PR。
 

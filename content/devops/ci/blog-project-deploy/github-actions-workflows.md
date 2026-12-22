@@ -80,7 +80,7 @@ on:
 8. `npx playwright test`
 9. 失敗時上傳 `playwright-report/`
 
-快取瀏覽器省下與沒有省下的時間，以及 `install-deps` 在 `ubuntu-26.04` 上沒有安裝任何套件而步驟仍然成功的紀錄，寫在 [量出 CI job 準備時間各段的佔比，並設定快取與預建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
+快取瀏覽器省下與沒有省下的時間，以及 `install-deps` 在 `ubuntu-26.04` 上沒有安裝任何套件而步驟仍然成功的紀錄，寫在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
 
 `make site` 是這條 workflow 的關鍵前置條件。它會產生 Hugo 靜態檔與三份 Pagefind index：`pagefind`、`pagefind-title`、`pagefind-content`。如果只跑 `hugo --minify` 就跑 Playwright，搜尋測試會因為缺少 index 而失敗。
 

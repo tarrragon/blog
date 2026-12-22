@@ -1,5 +1,5 @@
 ---
-title: "量出 CI job 準備時間各段的佔比，並設定快取與預建映像檔：GitHub Actions 上 Playwright 測試的實測"
+title: "量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測"
 date: 2026-12-22
 draft: true
 description: "CI 的 job 測試很短、準備很久，要找出時間花在下載相依套件、安裝系統套件還是還原快取，並替 GitHub Actions 設定快取或自建映像檔時，查用 API 讀步驟時間的指令、各種設定在同一個測試上量到的秒數，以及快取命中之後時間仍然省不多的成因"
@@ -7,22 +7,23 @@ weight: 1
 tags: ["CI", "CD", "GitHub Actions", "cache", "container", "playwright", "cost", "hands-on"]
 ---
 
-> **事件說明**：2026-12-22，在一個公開的 GitHub repo 開一條專用的實驗分支，用 GitHub 託管的 `ubuntu-24.04` runner 跑同一個 Playwright 測試，比較不同的準備方式。版本是 Node.js 24、Playwright 1.60.0、`actions/checkout@v6`、`actions/setup-node@v5`、`actions/cache@v4`。實驗分兩輪執行，每一種做法每輪 5 個 job；第二輪多一種「快取命中，拿掉安裝系統套件的步驟」。
+> **事件說明**：2026-12-22，在一個公開的 GitHub repo 開一條專用的實驗分支，用 GitHub 託管的 `ubuntu-24.04` runner 跑同一個 Playwright 測試，比較不同的準備方式。測試只用 Chromium，版本是 Node.js 24、Playwright 1.60.0、`actions/checkout@v6`、`actions/setup-node@v5`、`actions/cache@v4`。實驗分兩輪執行，每一種做法每輪 5 個 job；第二輪多一種「快取命中，拿掉安裝系統套件的步驟」。
 
-這篇量出一個 CI job 的準備時間花在哪裡，再替同一個 job 設定快取與預建映像檔，比較設定前後的秒數：
+這篇量出一個 CI job 的準備時間花在哪裡，再替同一個 job 設定快取與自建映像檔，比較設定前後的秒數：
 
 - 用 GitHub 的 API 讀出每個步驟的時間，算出準備時間佔 job 的比例，以及同一個 repo 裡比例很高與很低的兩條 workflow。
 - 沒有快取時，下載套件、下載瀏覽器與安裝系統套件各花多久。
-- `actions/cache` 的設定步驟、快取命中之後省下與沒有省下的部分，以及命中率多高才划算。
-- 安裝系統套件那一步裝了什麼、跳過它的後果，以及套件鏡像站（mirror）變慢時的影響。
+- `actions/cache` 的設定步驟、哪些分支讀得到快取、快取命中之後省下與沒有省下的部分，以及命中率多高才划算。
+- 安裝系統套件那一步裝了什麼、跳過它的後果、套件鏡像站（mirror）變慢時的影響，以及作業系統版本不受支援時，這一步沒有安裝任何套件而仍然顯示成功。
 - 自建映像檔、推送到 GitHub Container Registry（GHCR）、在 job 裡使用它的步驟，以及下載映像檔與等待建置 job 要花的時間。
-- 各種做法的秒數對照、適用的條件，以及它們降低與帶進的成本。
+- 各種做法的秒數對照、適用的條件、對帳單的影響，以及它們降低與帶進的成本。
+- 這次沒有驗到的範圍，以及實驗留下的映像檔、快取與分支怎麼清理。
 
-預建映像檔指在 job 開始之前就建好、含相依套件的映像檔；本篇自己寫 Dockerfile 建它，下文稱自建映像檔。各手段的取捨、runner 的選擇、計費方式的比較、縮短測試本身的執行時間，以及自架 runner 上的預熱環境，寫在 [CI pipeline 的成本面向：排隊、準備與執行時間、計費方式與合併造成的重跑各自的降低手段，以及 runner 配置的判斷](/devops/cost-dimensions/ci-pipeline-cost-dimensions/)。
+預建映像檔指在 job 開始之前就建好、含相依套件的映像檔；自己寫 Dockerfile 建的那一種，下文稱自建映像檔。各手段的取捨、runner 的選擇、計費方式的比較、縮短測試本身的執行時間，以及自架 runner 上的預熱環境，寫在 [CI pipeline 的成本面向：排隊、準備與執行時間、計費方式與合併造成的重跑各自的降低手段，以及 runner 配置的判斷](/devops/cost-dimensions/ci-pipeline-cost-dimensions/)。
 
 ## 從步驟時間算出準備時間的佔比
 
-準備時間是一個 job 裡花在取得程式碼、安裝工具與相依套件、還原與存放快取的時間，建置與測試的時間屬於執行時間。GitHub 的 API 替每個步驟記錄開始與結束的時間，精確到秒，不必改 workflow 就讀得到：
+準備時間是一個 job 裡花在取得程式碼、下載映像檔並啟動容器、安裝工具與相依套件、還原與存放快取的時間；建置與測試的時間屬於執行時間。GitHub 的 API 替每個步驟記錄開始與結束的時間，精確到秒，不必改 workflow 就讀得到。用 `gh auth login` 登入之後執行：
 
 ```bash
 gh api "repos/<owner>/<repo>/actions/runs/<run-id>/jobs?per_page=100" \
@@ -32,11 +33,17 @@ gh api "repos/<owner>/<repo>/actions/runs/<run-id>/jobs?per_page=100" \
            | "  \(.name): \((.completed_at|fromdate) - (.started_at|fromdate))s")'
 ```
 
-`<owner>/<repo>` 填 repo 的路徑，`<run-id>` 用 `gh run list -R <owner>/<repo> -w <workflow 檔名>` 查。輸出裡沒有縮排的那一行是整個 job 的秒數，縮排的各行是它的步驟；還沒跑完的 job 與步驟不列出。公開 repo 也能用 `curl` 不登入讀同一個網址，但未登入的請求每小時有次數上限，反覆查詢執行狀態很快就會用完，之後回傳的內容沒有 job 資料。
+`<owner>/<repo>` 填 repo 的路徑，`<run-id>` 用 `gh run list -R <owner>/<repo> -w <workflow 檔名>` 查。輸出裡沒有縮排的那一行是整個 job 的秒數，縮排的各行是它的步驟；還沒跑完的 job 與步驟不列出。公開 repo 不登入也讀得到：用 `curl` 讀 `https://api.github.com/repos/<owner>/<repo>/actions/runs/<run-id>/jobs?per_page=100`，再把同一段過濾式交給 `jq -r`；未登入的請求每小時有次數上限，反覆查詢執行狀態很快就會用完，之後回傳的內容沒有 job 資料。
 
-`Set up job`、`Initialize containers`、checkout、安裝與還原快取的步驟算進準備時間。名稱以 `Post` 開頭的步驟在測試之後才執行，例如把快取存起來，它也是準備方式帶進的時間，同樣算進準備時間。佔比是這些步驟的秒數加總，除以整個 job 的秒數。
+下列步驟算進準備時間：
 
-有些工具在建置或測試的步驟裡才下載相依套件，例如 `go test` 會先下載缺少的 module 再編譯。這時步驟時間顯示準備很短、執行很長，而下載的那一段可以快取。把下載拆成獨立的步驟（Go 是 `go mod download`）再量，兩段的時間才分得開。
+- `Set up job`、`Initialize containers`（下載映像檔並啟動容器，用到容器的 job 才有）與 checkout。
+- 安裝的步驟：安裝語言的工具鏈、相依套件、瀏覽器與系統套件。
+- 還原快取的步驟，以及名稱以 `Post` 開頭的步驟。`Post` 步驟在測試之後才執行，例如把快取存起來，它也是準備方式帶進的時間。
+
+佔比是這些步驟的秒數加總，除以整個 job 的秒數。一次執行加總一次，取最近幾次執行的中位數，單次的波動才不會被當成常態。
+
+有些工具在建置或測試的步驟裡才下載相依套件，例如 `go test` 會先下載缺少的 module 再編譯。這時步驟時間顯示準備很短、執行很長，而下載的那一段可以快取。把下載拆成獨立的步驟（Go 是 `go mod download`）再量，兩段的時間才分得開；這次沒有量這一種 job。
 
 同一個 repo 裡，兩條 workflow 最近 5 次成功的執行，中位數如下：
 
@@ -45,7 +52,7 @@ gh api "repos/<owner>/<repo>/actions/runs/<run-id>/jobs?per_page=100" \
 | 文件格式檢查（編譯一個 Go 工具再掃描）   | 13 秒    | 26 秒    | 約一半         |
 | 瀏覽器回歸測試（先建置整個網站再跑測試） | 23 秒    | 743 秒   | 不到 4%        |
 
-瀏覽器回歸測試已經設了快取，也都命中；時間集中在建置網站的步驟（508 到 815 秒）。準備時間就算降到零，這個 job 也只縮短不到 4%，要縮短它得改建置的步驟。
+瀏覽器回歸測試的 workflow 已經設了快取，這 5 次也都命中；時間集中在建置網站的步驟（508 到 815 秒）。準備時間就算降到零，這個 job 也只縮短不到 4%，要縮短它得改建置的步驟。
 
 準備時間的佔比是降低準備時間最多能省下的比例，實際能省多少，要看最大的那幾個步驟在做什麼。文件格式檢查的佔比高，而它的準備時間主要是 checkout 的 3 到 6 秒與安裝 Go 的 7 到 9 秒：checkout 不能用快取省掉，安裝 Go 的 `actions/setup-go` 預設已經開著快取，所以佔比雖高，再設一份快取也省不下多少。下面用來比較的 job 屬於另一種情形：佔比高，而且最大的幾段都是每次重新下載與安裝。
 
@@ -74,12 +81,12 @@ jobs:
 ```
 
 - **`runs-on: ubuntu-24.04`**：指定 runner 的作業系統版本。常見的寫法 `ubuntu-latest` 跟著 GitHub 更換版本，適合想自動用到新版的 workflow；這裡寫死版本，兩輪的結果才能互相比較。
-- **`node-version: "24"`**：填專案使用的 Node.js 版本。
-- **`package-manager-cache: false`**：關掉 `setup-node` 的自動快取。它預設是 `true`，在 `package.json` 有 `packageManager` 欄位時自動快取套件管理器的下載內容（[setup-node 的說明](https://github.com/actions/setup-node/blob/v5/README.md)）；從機制推論，這個預設服務的是不想自己寫快取步驟的專案，README 沒有說明用意。基準要量的是沒有快取的時間，所以關掉。
+- **`node-version: "24"`**：填專案使用的 Node.js 版本。Playwright 1.57 到 1.59 搭配 Node.js 24.16.0 時，`playwright install` 會在下載完成之後停住，紀錄見 [CI step silent hang：時間真空才是訊號、happy log 反而是 anti-signal](/work-log/ci-silent-hang-diagnosis/)；這次用的 1.60.0 沒有遇到。
+- **`package-manager-cache: false`**：關掉 `setup-node` 的自動快取。它預設是 `true`，在 `package.json` 有 `packageManager` 欄位時自動快取套件管理器的下載內容（[setup-node 的說明](https://github.com/actions/setup-node/blob/v5/README.md)）；從機制推論，這個預設適合不想自己寫快取步驟的專案，README 沒有說明用意。基準要量的是沒有快取的時間，所以關掉。
 - **瀏覽器與系統套件分成兩步**：`npx playwright install --with-deps chromium` 一次做完兩件事，分開寫才看得到各自的時間。
-- **`chromium`**：填 `playwright.config` 的 `projects` 用到的全部瀏覽器，例如 `chromium firefox`。實驗的設定檔只用 Chromium；設定檔列了沒有安裝的瀏覽器時，那些測試會因為找不到執行檔而失敗。後面的 Dockerfile 也有同一個值，要一起改。
+- **`chromium`**：填 `playwright.config` 的 `projects` 用到的全部瀏覽器，例如 `chromium firefox`。設定檔列了沒有安裝的瀏覽器時，那些測試會因為找不到執行檔而失敗。後面的 Dockerfile 也有同一個值，要一起改；含 Firefox 時，自建映像檔的 job 還要多一項設定，寫在〈自建映像檔：把安裝移到 job 之前〉。
 
-10 次執行的中位數與範圍：
+10 個 job 的中位數與範圍：
 
 | 步驟          | 中位數  | 範圍         |
 | ------------- | ------- | ------------ |
@@ -91,11 +98,11 @@ jobs:
 | 測試          | 2 秒    | 1 到 4 秒    |
 | 整個 job      | 43.5 秒 | 31 到 212 秒 |
 
-各步驟的中位數加起來比整個 job 的中位數少，因為表裡沒有列出 `Set up job`（1 秒）與步驟之間的空檔，而且各步驟的中位數來自不同的執行，相加不等於整個 job 的中位數。
+各步驟的中位數加起來比整個 job 的中位數少，因為表裡沒有列出 `Set up job`（1 秒）與步驟之間的空檔，而且各步驟的中位數來自不同的 job，相加不等於整個 job 的中位數。
 
 最大的一段是安裝系統套件，其次是下載瀏覽器。`npm ci` 只花 2 秒，因為這個專案的相依套件很少（lockfile 裡約 50 個），相依套件多的專案這一段會長得多。這些秒數依專案的相依套件、runner 的機型與當時的網路而變，要用〈從步驟時間算出準備時間的佔比〉的 `gh api` 指令量自己的 job。
 
-## 設定快取：key、還原、存檔與命中率
+## 設定快取：key、分支的讀取範圍、省下的時間與命中率
 
 `actions/cache` 依 `key` 找之前存過的目錄，找到就還原，找不到就在 job 成功結束時把目錄存起來。在安裝步驟之前加上：
 
@@ -114,14 +121,15 @@ jobs:
 
 - **`path`**：要保存的目錄，填套件管理器或工具存放下載檔的位置。在 Linux 上，`~/.npm` 是 npm 的，`~/.cache/ms-playwright` 是 Playwright 存放瀏覽器的。
 - **`key`**：把 lockfile 的雜湊放進 key。lockfile 改變時 key 跟著變，舊的快取不會被拿來用，瀏覽器的版本也就跟 lockfile 裡的 Playwright 版本一致。這種 key 的代價是升級任何一個套件都會讓瀏覽器的快取失效，即使 Playwright 沒有改版。
-- **`hashFiles('package-lock.json')`**：路徑從 repo 的根目錄算起。lockfile 在子目錄，或專案用 yarn、pnpm 時要換成對應的路徑；找不到檔案時 `hashFiles` 回傳空字串，key 就固定不變，lockfile 改了也繼續還原舊的快取。
-- **`runner.os`**：在每一個 Ubuntu 版本上的值都是 `Linux`，也不分 x64 與 arm64。Playwright 的 Firefox 與 WebKit 依 Ubuntu 版本下載不同的檔案，所以同一個 repo 混用幾種 runner 時，key 要另外加上 `${{ runner.arch }}` 與作業系統的版本，否則可能還原到不合用的瀏覽器。只在一種 runner 上跑時沒有差別。
+- **`hashFiles('package-lock.json')`**：路徑從 repo 的根目錄算起。lockfile 在子目錄，或專案用 yarn、pnpm 時要換成對應的路徑。找不到檔案時 `hashFiles` 回傳空字串，key 就固定不變，而 job 照樣成功：Playwright 改版之後，每個 job 都還原一份用不到的舊瀏覽器，再下載一次新的（從機制推論，沒有實跑）。從外面看得到的跡象是還原顯示命中，下載瀏覽器的步驟卻沒有降到 1 秒左右。
+- **`runner.os`**：在每一個 Ubuntu 版本上的值都是 `Linux`，也不分 x64 與 arm64。Playwright 的 Firefox 與 WebKit 依 Ubuntu 版本下載不同的檔案，所以同一個 repo 混用幾種 runner 時，key 要另外加上 `${{ runner.arch }}` 與作業系統的版本，否則可能還原到在這台 runner 上啟動不了的瀏覽器（從 Playwright 的原始碼推論，沒有實跑）。只在一種 runner 上跑時沒有差別。
+- **`restore-keys`**：這裡沒有寫的選填欄位，填 key 的前綴，key 沒有命中時改還原前綴相同的舊快取。不寫時，lockfile 一改就從頭下載。寫了之後，npm 那一份可以沿用大部分沒變的套件，只補下載新的；瀏覽器那一份在 Playwright 改版時會還原到用不到的舊版，新的快取把新舊兩版一起存進去，越存越大。這次沒有量加上它的結果。
 
-安裝步驟照樣保留：快取命中時，`playwright install` 發現瀏覽器已經在目錄裡，約 1 秒就結束；沒有命中時，它負責下載。npm 那一份也可以不寫 `actions/cache` 的步驟，改在 `setup-node` 加 `cache: "npm"`，由它保存同一個目錄；這次分開寫，是為了讓還原與存檔各自成為看得到時間的步驟。
+安裝步驟照樣保留：快取命中時，`playwright install` 發現瀏覽器已經在目錄裡，約 1 秒就結束；沒有命中時，由它下載。npm 那一份也可以不寫 `actions/cache` 的步驟，改在 `setup-node` 加 `cache: "npm"`，由它保存同一個目錄；這次分開寫，是為了讓還原與存檔各自成為看得到時間的步驟。
 
-快取的讀取範圍跟分支有關：一條分支讀得到自己與預設分支的快取，讀不到別條分支的；pull request 觸發的執行另外讀得到目標分支的快取，而它自己存的快取只有同一個 pull request 重跑時讀得到（[Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)）。所以預設分支上要有會存快取的 workflow，新分支的第一次執行才有快取可以還原。
+快取的讀取範圍跟分支有關：一條分支讀得到自己與預設分支的快取，讀不到別條分支的；pull request 觸發的執行另外讀得到目標分支的快取，而它自己存的快取只有同一個 pull request 重跑時讀得到（[Dependency caching](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching)）。所以會存快取的 workflow 也要在預設分支上執行，新分支與新的 pull request 第一次執行時才有快取可以還原；只在 `pull_request` 觸發的 workflow，要在 `on` 加上對預設分支的 `push`。
 
-實驗用的 key 另外帶了執行編號與 job 的編號，避免讀到既有的快取；上面的寫法是平常使用的版本。結果如下：
+實驗用的 key 另外帶了執行編號與 job 的編號，避免讀到既有的快取；上面的寫法是平常使用的版本。10 個 job 的中位數如下：
 
 | 步驟                                    | 沒有快取 | 第一次建立快取 | 快取命中 |
 | --------------------------------------- | -------- | -------------- | -------- |
@@ -132,28 +140,32 @@ jobs:
 | 存快取                                  | 沒有     | 約 5 秒        | 沒有     |
 | 整個 job                                | 43.5 秒  | 45.5 秒        | 33.5 秒  |
 
-快取實際省下的時間要從它作用到的步驟算：還原、安裝 npm 套件與下載瀏覽器這三列，每個 job 各自加總再取中位數，沒有快取時是 11.5 秒，快取命中時是 7 秒，省下 4.5 秒。整個 job 的中位數差了 10 秒，多出的部分來自 checkout、安裝系統套件這些跟快取無關的步驟，屬於每次執行之間的波動：分開看兩輪，第一輪沒有快取與快取命中的中位數是 45 與 32 秒，第二輪都是 35 秒。
+快取實際省下的時間要從它作用到的步驟算：還原、安裝 npm 套件與下載瀏覽器這三列，每個 job 各自加總再取中位數，沒有快取時是 11.5 秒，快取命中時是 7 秒，省下 4.5 秒。整個 job 的中位數差了 10 秒，比 4.5 秒多出來的部分在快取作用不到的步驟上：安裝系統套件與 checkout 的中位數各少 1.5 秒，setup-node 少 1 秒，屬於每次執行之間的波動。分開看兩輪也看得到這個波動：第一輪沒有快取與快取命中的中位數是 45 秒與 32 秒，第二輪兩種都是 35 秒。
 
-省下的時間不多，是因為還原同樣要下載再解壓縮。Playwright 瀏覽器的檔案存成快取有 259 MB，光還原這一份就要 3.5 秒左右，換掉的是下載瀏覽器的 9 秒。npm 的快取只有約 5 MB，安裝少了約 0.5 秒，還原卻要約 1 秒，合起來沒有省下。Playwright 的文件也寫明不建議快取瀏覽器，理由是還原的時間跟下載差不多，而且系統套件無法快取（[Continuous Integration](https://playwright.dev/docs/ci#caching-browsers)）。這次量到的還原比下載快幾秒，但最大的一段，也就是安裝系統套件，沒有變。
+省下的時間不多，是因為還原同樣要下載再解壓縮。Playwright 瀏覽器的檔案存成快取有 259 MB，光還原這一份就要 3.5 秒左右，換掉的是下載瀏覽器的 9 秒。npm 的快取只有約 5 MB，安裝少了約 0.5 秒，還原卻要約 1 秒，合起來沒有省下，所以相依套件像這次這麼少時，只設瀏覽器那一份就夠。Playwright 的文件也寫明不建議快取瀏覽器，理由是還原的時間跟下載差不多，而且系統套件無法快取（[Continuous Integration](https://playwright.dev/docs/ci#caching-browsers)）。這次量到的還原比下載快幾秒，但最大的一段，也就是安裝系統套件，沒有變。
 
-快取沒有命中時，job 不但照樣下載，還多花約 5 秒存檔，所以划不划算取決於命中率：平均每個 job 省下的時間，是命中率乘上命中時省下的秒數，減去沒有命中的比率乘上存檔的秒數。代入這次的 4.5 秒與 5 秒，命中率要超過一半（5 ÷ 9.5，約 53%），快取才開始省時間。命中率從同一條 workflow 最近的執行數得出來：還原快取那一步的紀錄印出 `Cache restored from key` 是命中，印出 `Cache not found for input keys` 是沒有命中。lockfile 每天改好幾次、分支又多的 repo，命中率會比 lockfile 很少改的 repo 低。
+快取沒有命中時，job 照樣下載，還多花約 5 秒存檔，所以划不划算取決於命中率。平均每個 job 省下的時間，是命中率乘上命中時省下的秒數，減去沒有命中的比率乘上存檔的秒數。這個值等於零時的命中率，是存檔的秒數除以「存檔的秒數加上命中時省下的秒數」；用這次的中位數估算是 5 ÷（5 + 4.5），約 53%，命中率比它高，快取才省時間。
 
-## 安裝系統套件：裝了什麼、跳過的後果與鏡像站的影響
+快取設好並跑過一段時間之後，命中率從步驟的紀錄數得出來：`gh run view <run-id> -R <owner>/<repo> --log` 的輸出裡，還原快取的步驟印出 `Cache restored from key` 是命中，印出 `Cache not found for input keys` 是沒有命中。還沒設快取時，可以拿最近幾十次執行估算：lockfile 剛改過的執行都不會命中，其餘的執行只要讀得到預設分支的快取就會命中。lockfile 每天改好幾次的 repo，命中率因此比很少改的 repo 低。
+
+## 安裝系統套件：裝了什麼、跳過的後果、鏡像站的影響與不受支援的作業系統
 
 `playwright install-deps` 用 apt 把瀏覽器需要的函式庫與字型裝進系統目錄。這些檔案散在 `/usr` 底下，又登記在套件管理器的資料庫裡，所以沒有一個目錄可以直接交給 `actions/cache`。
 
-從 job 的紀錄看得到，這一步更新 apt 的套件清單（下載 14.8 MB）、下載 22.7 MB 的套件，再逐一安裝。在 `ubuntu-24.04` 的 runner 上，它新裝 9 個套件、升級 13 個。新裝的全部是字型與字型工具；升級的（dbus、cups、pango 等函式庫）runner 上原本就有舊一點的版本。
+從 job 的紀錄看得到，這一步更新 apt 的套件清單（下載 14.8 MB）、下載 22.7 MB 的套件，再逐一安裝。在 `ubuntu-24.04` 的 runner 上替 Chromium 安裝時，它新裝 9 個套件、升級 13 個。新裝的全部是字型與字型工具；升級的（dbus、cups、pango 等函式庫）runner 上原本就有舊一點的版本。
 
-兩輪裡有一次這一步花了 187 秒。那一次 apt 鏡像站的下載速度只有約 200 kB/s，同樣 37.5 MB 花了將近三分鐘，其他次只要一兩秒。job 每次都從外部鏡像站下載時，它的時間會跟著鏡像站的狀況變動，而重跑同一個 job 可能就恢復正常。
+跑過這一步的 30 個 job 裡，有一個花了 187 秒，是第二輪沒有快取的其中一個。那個 job 從 apt 鏡像站下載的速度只有約 200 kB/s，同樣 37.5 MB 花了將近三分鐘，其他 job 只要一兩秒。job 每次都從外部鏡像站下載時，它的時間會跟著鏡像站的狀況變動，而重跑同一個 job 可能就恢復正常。
 
-瀏覽器需要的函式庫既然已經在 runner 上，第二輪加了一組快取命中、而且拿掉 `install-deps` 的 job，另外用 `fc-list :lang=ja | wc -l` 與 `fc-list :lang=zh-tw | wc -l` 計算支援日文與繁體中文的字型：
+Chromium 需要的函式庫既然已經在 runner 上，第二輪加了一組快取命中、而且拿掉 `install-deps` 的 job，另外在第二輪的 job 裡用 `fc-list :lang=ja | wc -l` 與 `fc-list :lang=zh-tw | wc -l` 計算支援日文與繁體中文的字型：
 
-| 做法                        | 整個 job（中位數） | 測試結果    | 日文字型 | 繁體中文字型 |
-| --------------------------- | ------------------ | ----------- | -------- | ------------ |
-| 快取命中，保留 install-deps | 33.5 秒            | 10 次都通過 | 10       | 7            |
-| 快取命中，拿掉 install-deps | 19 秒              | 5 次都通過  | 0        | 0            |
+| 做法                        | 整個 job（中位數） | 測試結果         | 日文字型（第二輪） | 繁體中文字型（第二輪） |
+| --------------------------- | ------------------ | ---------------- | ------------------ | ---------------------- |
+| 快取命中，保留 install-deps | 33.5 秒            | 10 個 job 都通過 | 10                 | 7                      |
+| 快取命中，拿掉 install-deps | 19 秒              | 5 個 job 都通過  | 0                  | 0                      |
 
-拿掉這一步省下的時間比快取還多，代價是 runner 上沒有中文與日文字型。測試只檢查按鈕與數字時沒有影響；測試會比對截圖、量文字寬度或產生 PDF 時，中文字可能顯示成缺字的方框，或用替代字型而寬度不同，結果就跟使用者看到的不同（這次只計算字型的數量，沒有比較截圖）。函式庫齊全也只在這個版本的 runner 映像檔與 Playwright 上確認過，任一邊更新之後，瀏覽器可能因為缺少函式庫而啟動失敗；這時測試的步驟會失敗並印出缺少的函式庫，補回 `install-deps` 就恢復。
+拿掉這一步省下的時間比快取還多，代價是 runner 上沒有中文與日文字型。測試只檢查按鈕與數字時沒有影響；測試會比對截圖、量文字寬度或產生 PDF 時，瀏覽器可能把中文字顯示成缺字的方框，或換成寬度不同的替代字型，結果就跟使用者看到的不同（這次只計算字型的數量，沒有比較截圖）。
+
+函式庫齊全只在 Chromium、這個版本的 runner 映像檔與 Playwright 上確認過。換成 Firefox 或 WebKit，或任一邊更新之後，瀏覽器可能因為缺少函式庫而啟動失敗；這時測試的步驟會失敗並印出缺少的函式庫，補回 `install-deps` 就恢復。
 
 作業系統的版本也會改變這一步的行為。同一個 repo 平常的回歸測試用 `ubuntu-latest`，當時指到 `ubuntu-26.04`，這一步在 1 秒內結束，紀錄裡是：
 
@@ -162,11 +174,11 @@ BEWARE: your OS is not officially supported by Playwright; installing dependenci
 Cannot install dependencies for ubuntu26.04-x64 with Playwright 1.60.0!
 ```
 
-這一步沒有安裝任何套件，而步驟仍然顯示成功，後面的測試靠 runner 上既有的函式庫照常通過。所以一個安裝步驟突然變快時，要讀它的紀錄，確認它裝了套件；比較兩條 workflow 的時間之前，也要確認 `Set up job` 步驟裡印的 runner 映像檔是同一個版本。
+這一步沒有安裝任何套件，而步驟仍然顯示成功，後面的測試靠 runner 上既有的函式庫照常通過。所以安裝步驟突然變快時，一種成因是它沒有安裝任何套件，紀錄裡的 `Cannot install dependencies` 就屬於這一種。這也影響時間的比較：兩條 workflow 的 `Set up job` 步驟印出的 runner 映像檔不是同一個版本時，安裝步驟的秒數差距可能來自其中一條沒有安裝任何套件，跟準備方式無關。
 
 ## 自建映像檔：把安裝移到 job 之前
 
-自建映像檔把安裝 npm 套件、瀏覽器與系統套件都移到建置映像檔時做，測試的 job 只要下載映像檔。Dockerfile 放在 `ci/Dockerfile`：
+自建映像檔的做法，是在建置映像檔時就裝好 npm 套件、瀏覽器與系統套件，測試的 job 只要下載映像檔。Dockerfile 放在 `ci/Dockerfile`：
 
 ```dockerfile
 FROM node:24-bookworm-slim
@@ -186,9 +198,11 @@ RUN npx playwright install --with-deps chromium \
   && rm -rf /var/lib/apt/lists/*
 ```
 
+下面各項裡，寫到另一種寫法的結果時，除了標明實跑過的，都是依文件或機制推論，沒有實跑：
+
 - **`FROM node:24-bookworm-slim`**：基底映像檔。`24` 填專案使用的 Node.js 版本；`bookworm` 是 Debian 12，跟前面量測的 Ubuntu 24.04 不是同一個作業系統；`slim` 只含執行 Node.js 需要的套件，映像檔比較小。換成別的基底時，要確認 Playwright 支援那個作業系統，否則 `--with-deps` 會跟 `install-deps` 在 `ubuntu-26.04` 上一樣，沒有安裝系統套件而步驟仍然成功。
 - **`LABEL org.opencontainers.image.source`**：把映像檔連到 `<owner>/<repo>`。由這個 repo 的 workflow 第一次推送時，GitHub 會自動連結；從自己的電腦推送的映像檔要靠這個標籤才會連結（[Working with the Container registry](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry)）。同名的映像檔以前推送過、又沒有連到這個 repo 時，workflow 的 `GITHUB_TOKEN` 沒有權限推送，要先在那個映像檔的 Packages 設定頁連結。
-- **`PLAYWRIGHT_BROWSERS_PATH`**：瀏覽器的存放位置。預設在執行者的家目錄底下；從機制推論，這適合安裝與執行都是同一個使用者的機器。GitHub Actions 在容器裡執行步驟時會把 `HOME` 換成另一個目錄，Playwright 在新的 `HOME` 底下找不到建置時安裝的瀏覽器，所以固定在 `/ms-playwright`。
+- **`PLAYWRIGHT_BROWSERS_PATH`**：瀏覽器的存放位置。預設在執行者的家目錄底下，適合安裝與執行都是同一個使用者的機器。GitHub Actions 在容器裡執行步驟時會把 `HOME` 換成另一個目錄，Playwright 在新的 `HOME` 底下找不到建置時安裝的瀏覽器，所以固定在 `/ms-playwright`。
 - **`git`**：`slim` 的映像檔沒有附。checkout 找不到 git 時改用 REST API 下載檔案，拿到的目錄不是 git repo，後面要用 git 指令的步驟就會失敗（[actions/checkout 的說明](https://github.com/actions/checkout/blob/v6/README.md)），所以先裝好。
 - **`/opt/deps`**：放 `node_modules` 的目錄。它不放在工作目錄，因為 job 開始時工作目錄會被換成 checkout 出來的內容；測試的 job 用 `ln -s` 在工作目錄建一個指向它的符號連結，`npx playwright` 才找得到套件。
 - **`npm ci`**：會執行專案自己的 `postinstall` 與 `prepare`，而這時映像檔裡只有 `package.json` 與 lockfile。這兩個 script 用到原始碼時建置會失敗，要多 `COPY` 它們需要的檔案，或在用不到這些 script 時加 `--ignore-scripts`。
@@ -242,74 +256,79 @@ jobs:
       - run: npx playwright test
 ```
 
+- **`container`**：讓這個 job 的步驟都在 `image` 指定的映像檔裡執行。Node.js、npm 套件、瀏覽器與系統套件都已經在映像檔裡，所以測試的 job 沒有 `setup-node` 與安裝的步驟，runner 改在 `Initialize containers` 那一步下載映像檔。
+- **`outputs` 與 `needs`**：把 tag 從建置的 job 傳給測試的 job。建置的 job 把 tag 寫進 `$GITHUB_OUTPUT`，再列在 `outputs`；測試的 job 用 `needs` 等它結束，從 `needs.build-image.outputs.tag` 讀到同一個值。
 - **`ci-playwright`**：自己取的映像檔名稱，可以改。它寫在 `IMAGE` 與 `container.image` 兩處，因為 `container.image` 讀不到 workflow 的 `env`；兩處要一致，否則測試的 job 會去下載不存在的映像檔。
 - **`github.repository_owner`**：映像檔的名稱只接受小寫字母，這次的帳號名稱全是小寫。帳號或組織的名稱含大寫字母時，`docker build` 會回報名稱必須是小寫而失敗，要把兩處都換成寫死的小寫名稱。
-- **`permissions`**：`GITHUB_TOKEN` 的權限。不寫時取自 repo 或組織的設定（Settings 的 Actions 頁），從機制推論，這適合讓管理者在一處統一規定的組織。寫了之後，沒列出的項目都沒有權限，所以推送的 job 要列出 `packages: write`，下載的 job 要列出 `packages: read`。寫在最上層的那一段套用到同一個檔案的每個 job，貼進既有的 workflow 時，其他 job 用到的權限要補回去。
-- **fork 送來的 pull request**：`GITHUB_TOKEN` 通常只有讀取權限。這種 pull request 改了 lockfile 或 Dockerfile 時，新的 tag 推送不上去，測試的 job 也跟著不執行。接受外部貢獻的 repo 要替這種情形保留一條不用自建映像檔的測試路徑（這次沒有實跑）。
-- **`credentials`**：下載映像檔用的帳號與權杖。映像檔在 `ghcr.io` 而省略這一段時，GitHub 託管的 runner 會自己用這個 job 的 `GITHUB_TOKEN` 登入（讀 runner 的原始碼得知，沒有實跑）；映像檔放在其他需要登入的 registry 時，省略會讓 `Initialize containers` 那一步失敗。
-- **`--ipc=host`**：讓容器使用主機的共享記憶體。Docker 預設替每個容器分開一小塊，從機制推論，適合需要互相隔離的服務；Playwright 的文件建議用 Chromium 時加上這個選項，否則瀏覽器可能因為記憶體不足而崩潰（[Docker](https://playwright.dev/docs/docker)）。
+- **`permissions`**：`GITHUB_TOKEN` 的權限。不寫時取自 repo 或組織的設定（Settings 的 Actions 頁），適合讓管理者在一處統一規定的組織。寫了之後，沒列出的項目都沒有權限，所以推送的 job 要列出 `packages: write`，下載的 job 要列出 `packages: read`。寫在最上層的那一段套用到同一個檔案的每個 job，貼進既有的 workflow 時，其他 job 用到的權限要補回去。
+- **fork 送來的 pull request**：`GITHUB_TOKEN` 通常只有讀取權限。這種 pull request 改了 lockfile 或 Dockerfile 時，新的 tag 推送不上去，測試的 job 也跟著不執行。repo 接受外部貢獻時，要替這種情形保留一條不用自建映像檔的測試路徑。
+- **`credentials`**：下載映像檔用的帳號與權杖。映像檔在 `ghcr.io` 而省略這一段時，GitHub 託管的 runner 會自己用這個 job 的 `GITHUB_TOKEN` 登入（讀 runner 的原始碼得知）；映像檔放在其他需要登入的映像檔倉庫（registry）時，省略會讓 `Initialize containers` 那一步失敗。
+- **`--ipc=host`**：讓容器使用主機的共享記憶體。Docker 預設替每個容器分開一小塊，適合需要互相隔離的服務；Playwright 的文件建議用 Chromium 時加上這個選項，否則瀏覽器可能因為記憶體不足而崩潰（[Docker](https://playwright.dev/docs/docker)）。
+- **測試包含 Firefox 時**：容器裡的步驟以 root 執行，而 GitHub Actions 換上的 `HOME` 目錄屬於另一個使用者，Firefox 會因此拒絕啟動。Playwright 會印出 `Firefox is unable to launch if the $HOME folder isn't owned by the current user`，並建議在測試的步驟加上環境變數 `HOME: /root`（讀 Playwright 1.60.0 的原始碼得知）。
 
-第一輪建置花 37 秒、推送 42 秒，整個建置 job 是 90 秒；第二輪 tag 已經存在，同一個 job 花 13 秒，兩個數字各只量到一次。計時的兩輪把檢查、建置與推送分成三個步驟，上面的寫法把它們併成一個。合併後的寫法實跑過一次，那次映像檔已經存在，建置 job 花 7 秒、測試通過；`docker build` 與 `docker push` 兩行沿用分開時跑過的指令，在合併後的寫法裡沒有執行過。
+量秒數用的 workflow 把檢查、建置與推送寫成三個步驟：第一輪建置花 37 秒、推送 42 秒，連同 checkout 等步驟，整個建置 job 是 90 秒；第二輪 tag 已經存在，建置 job 花 13 秒。上面的 YAML 把三個步驟併成一個，併完之後只在映像檔已經存在時跑過一次，建置 job 花 7 秒、測試通過，所以併在一起的 `docker build` 與 `docker push` 兩行還沒有執行過。這幾個秒數各只量到一次。
 
-映像檔壓縮後 531 MB。使用它的 10 個 job，`Initialize containers`（下載、解壓縮並啟動容器）的中位數是 19 秒，範圍 15 到 22 秒；整個 job 的中位數是 26.5 秒，範圍 23 到 31 秒。安裝的步驟全部消失，換成一次較大的下載，而且這個下載不經過 apt 鏡像站。
+映像檔壓縮後 531 MB。使用它的 10 個 job，`Initialize containers` 的中位數是 19 秒，範圍 15 到 22 秒；整個 job 的中位數是 26.5 秒，範圍 23 到 31 秒。用跟快取相同的算法，自建映像檔省下的時間從它取代的步驟算：setup-node、安裝 npm 套件、下載瀏覽器與安裝系統套件每個 job 各自加總，沒有快取時的中位數是 32.5 秒，換成 `Initialize containers` 的 19 秒，省下 13.5 秒。
 
-測試的 job 要等 `build-image` 結束才開始，所以人等待的時間要從建置 job 開始算起：映像檔已經存在的第二輪，從建置 job 開始到 5 個測試 job 各自結束，中位數是 41 秒，範圍 38 到 46 秒，比快取命中的 33.5 秒久，跟沒有快取的 43.5 秒差不多。第一輪要先建置映像檔，同樣的算法是 122 秒。
+測試的 job 要等 `build-image` 結束才開始，所以人等待的時間要從建置 job 開始算起。映像檔已經存在的第二輪，從建置 job 開始到 5 個測試 job 各自結束，中位數是 41 秒，範圍 38 到 46 秒，比快取命中的 33.5 秒久，跟沒有快取的 43.5 秒差不多。第一輪要先建置映像檔，從建置 job 開始到 5 個測試 job 各自結束的中位數是 122 秒。
 
-要拿到 26.5 秒，建置得移到另一條只在 lockfile 或 Dockerfile 改變時觸發的 workflow，測試的 workflow 就不必等它。這種寫法沒有實跑，它要另外處理測試比映像檔先開始的情形：新的 tag 還沒推送時，測試的 job 會因為找不到映像檔而在 `Initialize containers` 失敗（從機制推論）。
+把建置移到另一條 workflow，測試的 job 就不必等它，代價是 tag 不再自動對應 lockfile。測試的 workflow 裡沒有建置的 job 可以傳 tag 過來，而 `container.image` 不能用 `hashFiles`（[Contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts) 的可用範圍表），所以 tag 要寫死在測試的 workflow 裡，重建映像檔之後再改。lockfile 改了而 tag 沒有跟著改時，測試會跑在舊的相依套件上，而且照常顯示結果。這種寫法沒有實跑，等待的時間也沒有量，預期接近測試 job 的 26.5 秒。
 
 ## 各做法的秒數、適用條件與計費
 
 「開始到測試完成」從第一個 job 開始算到測試 job 結束；只有一個 job 的做法，它就是整個 job 的時間：
 
-| 做法                        | 測試 job 中位數 | 範圍         | 次數 | 開始到測試完成                                      |
-| --------------------------- | --------------- | ------------ | ---- | --------------------------------------------------- |
-| 沒有快取                    | 43.5 秒         | 31 到 212 秒 | 10   | 43.5 秒                                             |
-| 第一次建立快取              | 45.5 秒         | 36 到 72 秒  | 10   | 45.5 秒                                             |
-| 快取命中                    | 33.5 秒         | 27 到 55 秒  | 10   | 33.5 秒                                             |
-| 自建映像檔                  | 26.5 秒         | 23 到 31 秒  | 10   | 映像檔已存在 41 秒（5 次），要先建置 122 秒（5 次） |
-| 快取命中，拿掉 install-deps | 19 秒           | 16 到 23 秒  | 5    | 19 秒                                               |
+| 做法                        | 測試 job 中位數 | 範圍         | job 數 | 開始到測試完成（中位數）                                             |
+| --------------------------- | --------------- | ------------ | ------ | -------------------------------------------------------------------- |
+| 沒有快取                    | 43.5 秒         | 31 到 212 秒 | 10     | 43.5 秒                                                              |
+| 第一次建立快取              | 45.5 秒         | 36 到 72 秒  | 10     | 45.5 秒                                                              |
+| 快取命中                    | 33.5 秒         | 27 到 55 秒  | 10     | 33.5 秒                                                              |
+| 自建映像檔                  | 26.5 秒         | 23 到 31 秒  | 10     | 映像檔已存在 41 秒，要先建置 122 秒（建置各 1 次，測試 job 各 5 個） |
+| 快取命中，拿掉 install-deps | 19 秒           | 16 到 23 秒  | 5      | 19 秒                                                                |
 
-這組數字量自測試只跑 2 秒的 job。自建映像檔讓測試的 job 比沒有快取時少 17 秒，在這裡接近四成；測試要跑十分鐘的 job 同樣少 17 秒，比例就不到 3%。各做法適用的條件是：
+這組數字量自測試只跑 2 秒的 job。自建映像檔讓測試的 job 省下 13.5 秒，在這裡約三成；測試要跑十分鐘的 job 同樣省下 13.5 秒，比例只有 2% 左右。各做法適用的條件是：
 
-- **最大的一段是下載可以放進單一目錄的檔案時**，快取有效，前提是還原比下載快，而且命中率高到足以抵過沒有命中時的存檔時間。快取越大，還原越久，省下的就越少。
+- **最大的一段是下載檔案，而且那些檔案都放在一個目錄裡時**（例如瀏覽器的執行檔），快取有效，前提是還原比下載快，而且命中率高到足以抵過沒有命中時的存檔時間。快取越大，還原越久，省下的就越少。
 - **最大的一段是安裝系統套件時**，快取作用不到。runner 上已經有需要的函式庫、測試也不依賴 runner 上缺少的套件（例如這次的字型）時，拿掉安裝的步驟最快，也不必多維護一個映像檔。
-- **測試依賴那些系統套件，而且建置能移到另一條 workflow 時**，自建映像檔才縮短等待。建置留在同一條 workflow 時，測試的 job 變短，人等的時間卻沒有比快取命中短。lockfile 常改時，每改一次就要多等一次建置。
-- **不希望測試受 apt 鏡像站影響時**，自建映像檔讓測試的 job 不再連到鏡像站，只有重建映像檔時才會連。跑過 `install-deps` 的 30 個 job 裡出現一次 187 秒的離群值，使用映像檔的 10 個沒有出現；次數太少，不足以比較兩者變慢的頻率，成立的依據是少了一個外部來源。
-- **測試的結果要在每次執行都一致時**，例如比對截圖，同一個 tag 的映像檔裡作業系統、字型與瀏覽器的版本都相同，這項好處跟省下多少秒無關。lockfile 改變而重建時，`node:24-bookworm-slim` 與 apt 套件可能已經更新，字型也可能跟著變；要跨重建固定基底，`FROM` 改用映像檔的 digest（內容的雜湊，見 [Image Digest](/devops/ci/knowledge-cards/image-digest/)），apt 套件仍然要另外指定版本。
-- **準備時間只佔 job 的一小部分時**，這些做法都省不了多少，要處理的是執行時間：換核心數較多的機器與拆分測試各自的條件，寫在 [CI pipeline 的成本面向：排隊、準備與執行時間、計費方式與合併造成的重跑各自的降低手段，以及 runner 配置的判斷](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈換大機器：核心數、單價與執行時間〉。
+- **測試依賴 runner 上沒有的系統套件（例如中文字型）時**，自建映像檔讓測試的 job 變短，而建置的 job 留在同一條 workflow 時，人等的時間仍然比快取命中長，lockfile 每改一次還要多等一次建置。要連等待一起縮短，可以把建置移到另一條 workflow 並自己維護 tag，或改用 Playwright 官方的映像檔 `mcr.microsoft.com/playwright`：它已經裝好瀏覽器與系統套件，不必等建置，tag 要跟專案的 Playwright 版本一致。這兩種都沒有實跑。
+- **不希望測試受 apt 鏡像站影響時**，自建映像檔讓測試的 job 不再連到鏡像站，只有重建映像檔時才會連。30 個跑過 `install-deps` 的 job 裡有一個花了 187 秒，10 個使用映像檔的 job 沒有這麼慢的；數量太少，不足以比較兩者變慢的頻率，成立的依據是少了一個外部來源。
+- **測試的結果要在每次執行都一致時**，例如比對截圖，tag 推送之後沒有被覆寫的話，同一個 tag 的映像檔裡作業系統、字型與瀏覽器的版本都相同，這項好處跟省下多少秒無關。它只在兩次重建之間成立：一個 pull request 升級了跟畫面無關的套件，lockfile 改變使映像檔重建，重建時 `node:24-bookworm-slim` 與 apt 的字型套件可能已經是新版，截圖就在沒有改畫面的 pull request 上比對失敗。要跨重建固定，`FROM` 改用基底映像檔的 digest（內容的雜湊，見 [Image Digest](/devops/ci/knowledge-cards/image-digest/)），apt 套件另外指定版本。
+- **準備時間只佔 job 的一小部分時**，這些做法都省不了多少，要處理的是執行時間。[CI pipeline 的成本面向：排隊、準備與執行時間、計費方式與合併造成的重跑各自的降低手段，以及 runner 配置的判斷](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈換大機器：核心數、單價與執行時間〉寫了換核心數較多的機器在什麼條件下划算，〈排隊：同時進行的 job 數與 runner 數〉寫了拆分測試省下的等待與多付的準備時間。
 
-佔比介於中間時，拿最大那一段的秒數乘上每月的 job 數，得到最多能省下的等待，再跟維護快取或映像檔的工時比較；同一篇的〈選 runner 配置時要查的變數〉寫了怎麼比。
+維護快取或映像檔划算的條件，是每個 job 省下的秒數乘上每月的 job 數，大於每月維護它的工時。省下的等待只在等的人這段時間做不了別的事時才算損失。同一篇的〈選 runner 配置時要查的變數〉以自架 runner 上的預熱環境為例，示範了這個比較怎麼做。
 
 帳單依進位後的分鐘數計算：GitHub 託管的 runner 把每個 job 的時間各自進位到整分鐘（[Actions runner pricing](https://docs.github.com/en/billing/reference/actions-runner-pricing)），所以省下的秒數要讓進位後的分鐘數變少，帳單才會下降。上表測試 job 的中位數都不到一分鐘，在私有 repo 裡都算 1 分鐘，省下的只有等待。自建映像檔每次多一個建置的 job，多算 1 分鐘，重建的那一次是 90 秒，算 2 分鐘；一個月跑幾百次時，這項差額要乘上次數。公開 repo 使用標準 runner 不計費（[GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)）。
 
 ## 快取與自建映像檔降低與帶進的成本
 
-各面向的定義在 [技術的成本面向與降低手段：知識、重複與遺忘、可見性、等待、資源、財務、協作成本與故障面，以及 AI、腳本、圖形介面、程式結構與流程、計費方式在各時點的作用](/devops/cost-dimensions/cost-dimensions-framework/) 的〈成本的面向〉：
+各面向的定義在 [技術的成本面向與降低手段：知識、重複與遺忘、可見性、等待、資源、財務、協作成本與故障面，以及 AI、腳本、圖形介面、程式結構與流程、計費方式在各時點的作用](/devops/cost-dimensions/cost-dimensions-framework/) 的〈成本的面向〉。表裡的秒數跟沒有快取的做法比較；拿掉 `install-deps` 不帶進要維護的檔案，它的代價是缺少字型與更新之後可能啟動失敗，寫在〈安裝系統套件：裝了什麼、跳過的後果、鏡像站的影響與不受支援的作業系統〉：
 
-| 面向           | 快取                                                                                   | 自建映像檔                                                                                                                                                                         |
-| -------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 知識成本       | 帶進：要懂 key、分支的讀取範圍與命中率                                                 | 帶進：要懂 Dockerfile、GHCR 的權限與容器裡的 `HOME`                                                                                                                                |
-| 重複與遺忘成本 | 幾乎沒有：key 跟著 lockfile 變，不必人工更新                                           | 帶進：基底映像檔要有人更新，舊的 tag 要有人清理                                                                                                                                    |
-| 可見性成本     | 帶進：要看步驟紀錄才知道是否命中                                                       | 降低：安裝的指令集中寫在 Dockerfile 裡。帶進：實際裝了哪些套件與版本，要進映像檔裡查                                                                                               |
-| 等待成本       | 降低：命中時省下約 4.5 秒。帶進：沒有命中時多花約 5 秒存檔                             | 降低：測試的 job 少約 17 秒。帶進：等建置的 job，映像檔已存在時約 13 秒，要重建時約 90 秒                                                                                          |
-| 資源成本       | 帶進：每一份約 264 MB，佔用 repo 的快取上限（預設 10 GB）                              | 帶進：每一個 tag 約 531 MB                                                                                                                                                         |
-| 財務成本       | 進位後的分鐘數不變時，不影響帳單                                                       | 帶進：私有 repo 每次多算一個建置 job 的分鐘數。GHCR 的儲存與流量目前免費（[GitHub Packages billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages)） |
-| 協作成本       | 不明顯                                                                                 | 不明顯                                                                                                                                                                             |
-| 故障面與責任   | 快取遺失時退回下載，job 照樣完成；`install-deps` 仍然依賴 apt 鏡像站，跟沒有快取時相同 | 降低：測試的 job 不再依賴 apt 鏡像站，重建時仍然依賴。帶進：GHCR 連不上或權限設錯時，所有測試都不能跑                                                                              |
+| 面向           | 快取                                                                                      | 自建映像檔                                                                                                                                                                         |
+| -------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 知識成本       | 帶進：要懂 key、分支的讀取範圍與命中率                                                    | 帶進：要懂 Dockerfile、GHCR 的權限與容器裡的 `HOME`                                                                                                                                |
+| 重複與遺忘成本 | 幾乎沒有：key 跟著 lockfile 變，不必人工更新                                              | 帶進：基底映像檔要有人更新，舊的 tag 要有人清理                                                                                                                                    |
+| 可見性成本     | 帶進：要看步驟紀錄才知道是否命中                                                          | 帶進：實際裝了哪些套件與版本，要進映像檔裡查                                                                                                                                       |
+| 等待成本       | 降低：命中時省下約 4.5 秒。帶進：沒有命中時多花約 5 秒存檔                                | 降低：測試的 job 省下約 13.5 秒。帶進：等建置的 job，映像檔已存在時約 10 秒，要重建時約 90 秒                                                                                      |
+| 資源成本       | 帶進：每一份約 264 MB（瀏覽器 259 MB 加 npm 約 5 MB），佔用 repo 的快取上限（預設 10 GB） | 帶進：每一個 tag 約 531 MB                                                                                                                                                         |
+| 財務成本       | 進位後的分鐘數不變時，不影響帳單                                                          | 帶進：私有 repo 每次多算一個建置 job 的分鐘數。GHCR 的儲存與流量目前免費（[GitHub Packages billing](https://docs.github.com/en/billing/concepts/product-billing/github-packages)） |
+| 協作成本       | 不明顯                                                                                    | 不明顯                                                                                                                                                                             |
+| 故障面與責任   | 快取遺失時退回下載，job 照樣完成；`install-deps` 仍然依賴 apt 鏡像站，跟沒有快取時相同    | 降低：測試的 job 不再依賴 apt 鏡像站，重建時仍然依賴。帶進：GHCR 連不上或權限設錯時，用到這個映像檔的測試都不能跑                                                                  |
 
-## 沒有驗到的範圍：相依套件多的專案、官方映像檔、截圖與映像檔的更新
+## 沒有驗到的範圍：其他瀏覽器、相依套件多的專案、官方映像檔、截圖與映像檔的更新
 
+- **Firefox 與 WebKit**：實驗只用 Chromium。其他瀏覽器的下載時間、需要的系統套件，以及在自建映像檔裡的設定都沒有實跑。
 - **相依套件很多的專案**：這個專案的 `npm ci` 只花 2 秒，npm 快取的效果看不出來。快取 `~/.npm` 省下的是下載，`npm ci` 解壓縮與寫入 `node_modules` 的時間照樣要花；要知道自己的專案省下多少，設好快取之後跑兩次，拿第二次「還原加安裝」的秒數，跟沒有快取時安裝的秒數比較。
-- **Playwright 官方的映像檔**：`mcr.microsoft.com/playwright` 已經裝好瀏覽器與系統套件，不必自己建置，也就沒有建置 job 的等待；沒有量它的下載時間。它的 tag 要跟專案的 Playwright 版本一致，否則 Playwright 找不到對應版本的瀏覽器。
+- **Playwright 官方的映像檔**：沒有量 `mcr.microsoft.com/playwright` 的下載時間。
 - **截圖比對**：只計算了字型的數量，沒有比較有無字型時的截圖。
-- **映像檔的更新**：tag 只跟 lockfile 與 Dockerfile 有關，基底映像檔發布安全更新時 tag 不變，映像檔不會自己重建。要定期重建時，得另外加排程。
+- **映像檔的更新**：tag 只跟 lockfile 與 Dockerfile 有關，維護者發布基底映像檔的安全更新時 tag 不變，映像檔不會重建。只替這條 workflow 加排程也不會重建，因為 tag 已經存在就跳過建置；排程要略過這項檢查，或在 tag 裡加上日期。略過檢查而推送同一個 tag 時，舊的內容被覆寫，同一個 tag 的映像檔就不再每次相同。這些寫法沒有實跑。
 
 ## 清理實驗留下的映像檔、快取與分支
 
-實驗留下 GHCR 上的映像檔、repo 的快取與遠端分支。列出映像檔的登入權杖要有 `read:packages` 權限，刪除要有 `delete:packages`，`gh auth login` 預設不含這兩項，用 `gh auth refresh -s read:packages` 補上。先列出快取與映像檔，確認之後才刪：
+實驗留下 GHCR 上的映像檔、repo 的快取與遠端分支。下面用 `gh api` 列出映像檔，登入的權杖要有 `read:packages` 權限，`gh auth login` 預設不含這一項，先用 `gh auth refresh -s read:packages` 補上。列出快取與映像檔，確認之後才刪：
 
 ```bash
 gh cache list -R <owner>/<repo> --ref refs/heads/<實驗分支>
+gh cache list -R <owner>/<repo> --ref refs/pull/<PR 編號>/merge
 gh api "users/<owner>/packages/container/<映像檔名稱>/versions" --jq '.[] | "\(.id) \(.metadata.container.tags)"'
 ```
 
@@ -318,4 +337,6 @@ gh cache delete <快取的 id> -R <owner>/<repo>
 git push origin --delete <實驗分支>
 ```
 
-`<映像檔名稱>` 是 workflow 裡 `ci-playwright` 那個位置的名稱；repo 屬於組織時，`users` 換成 `orgs`。`<快取的 id>` 是 `gh cache list` 輸出的第一欄。映像檔在 GitHub 的 Packages 頁面刪除。快取放著不刪時，超過 7 天沒有被讀取就會由 GitHub 移除；映像檔沒有這種期限。
+兩條 `gh cache list` 的差別在 workflow 的觸發方式：由 `push` 觸發的執行，快取存在分支底下；由 `pull_request` 觸發的，存在那個 pull request 的 merge ref 底下，用分支名稱列不出來。`<快取的 id>` 是 `gh cache list` 輸出的第一欄。`<映像檔名稱>` 是 workflow 裡 `ci-playwright` 那個位置的名稱；repo 屬於組織時，`users` 換成 `orgs`。
+
+映像檔在網頁上刪除：repo 首頁右側的 Packages 點進那個映像檔，再進 Package settings，不需要另外的權杖權限。快取放著不刪時，超過 7 天沒有被讀取就會由 GitHub 移除；映像檔沒有這種期限。

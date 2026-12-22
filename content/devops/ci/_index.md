@@ -72,7 +72,7 @@ Go、Python 或其他語言教材只需要保留測試寫法與本機命令。�
 - 想讓測試與發布共用同一份產物：讀 [Artifact 與可重播性](/devops/ci/artifact-reproducibility/)。
 - 想治理不穩定測試：讀 [Flaky test 治理](/devops/ci/flaky-test-governance/)。
 - 想決定連續推送時重疊的執行要取消、排隊還是各自跑完：讀 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
-- 想知道 job 的時間花在哪些步驟、該不該設快取或自建映像檔：讀 [量出 CI job 準備時間各段的佔比，並設定快取與預建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
+- 想知道 job 的時間花在哪些步驟、該不該設快取或自建映像檔：讀 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
 - 想理解可靠性層的 CI 分層：讀 [6.1 CI pipeline](/backend/06-reliability/ci-pipeline/)。
 - 想理解發布 gate：讀 [6.8 Release Gate 與變更節奏](/backend/06-reliability/release-gate/)。
 - 想理解 infra 變更的 plan / apply 流程怎麼走 CI：讀 [Infra 走 PR 流程與自動化護欄](/devops/infra/07-infra-as-pr/)。
