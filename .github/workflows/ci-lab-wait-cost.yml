@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/${{ github.repository_owner }}/ci-playwright
+  IMAGE: ghcr.io/${{ github.repository_owner }}/ci-lab-playwright
 
 jobs:
   build-image:
@@ -38,7 +38,7 @@ jobs:
       contents: read
       packages: read
     container:
-      image: ghcr.io/${{ github.repository_owner }}/ci-playwright:${{ needs.build-image.outputs.tag }}
+      image: ghcr.io/${{ github.repository_owner }}/ci-lab-playwright:${{ needs.build-image.outputs.tag }}
       credentials:
         username: ${{ github.actor }}
         password: ${{ github.token }}
