@@ -350,3 +350,14 @@ Required capacity = peak_concurrent_users × per_user_RAM
 - [4.1 RAG](/llm/04-applications/rag-principles/) / [4.3 Tool use](/llm/04-applications/tool-use-principles/) / [4.4 Agent](/llm/04-applications/agent-architecture/)：應用層設計、本章是「應用如何跑」的補完
 - [0.5 硬體記憶體預算](/llm/00-foundations/hardware-memory-budget/)：本地單機 perspective、本章對應 multi-machine production
 - [1.7 排錯方法論](/llm/01-local-llm-services/troubleshooting/)：本地 trouble-shooting、本章是 production observability 的對照
+
+LLM 應用上線之後，AI 本身是一個成本項目，跟資料庫、CI 這些技術一樣可以逐面向檢查。[技術的成本面向與降低手段：知識、重複與遺忘、可見性、等待、資源、財務、協作成本與故障面，以及 AI、腳本、圖形介面、程式結構與流程、計費方式在各時點的作用](/devops/cost-dimensions/cost-dimensions-framework/) 把 AI 當成降低知識成本的手段來談，本章談的是推論服務自己的成本。本章的維度對應到那一篇的面向是：
+
+- **Concurrent users / Throughput**：對應資源成本與等待成本。自架時，model weights 佔的 GPU 記憶體是固定的部分，沒有 request 也佔著；KV cache 隨並發 user 數增加，是變動的部分。並發超過 GPU 記憶體裝得下的數量時，新 request 開始排隊，user 多等的時間是等待成本。
+- **Latency budget**：對應等待成本，等的人是送出 request 的 user。
+- **Cost model**：對應財務成本。$/token 按用量計費，$/server-hour 按時間計費，兩者的 breakeven 就是那一篇談的計費方式取捨。
+- **Storage / Vector DB**：對應資源成本裡隨 corpus 增加的部分；用 hosted 服務時，index 的儲存與查詢改由業者計費，對應財務成本。
+- **Observability**：對應可見性成本。metrics、traces 與 logs 縮短找出哪一段變慢的時間，它們自己的保留量另外佔資源成本。
+- **Reliability / SLA**：對應故障面與責任。失敗模式有幾種、各自降級到什麼是故障面；模型答錯時誰承擔後果是責任。
+
+自架時，學會維運 GPU 與 inference server 的時間是知識成本，升級模型版本、重建 index 這類隔一段時間才做一次的工作是重複與遺忘成本。本章沒有替它們各列一個維度，〈成本估算 worked example〉用「團隊有 SRE 能力維運」這個條件帶過；比較自架與 API 的月費時，這些工時要換算成金額，另外加到自架的費用裡，否則 breakeven 會偏向自架。
