@@ -76,13 +76,15 @@ RabbitMQ 適合明確 routing、[ack/nack](/backend/knowledge-cards/ack-nack/) �
 
 格式見 [Backlog 段格式規範](/posts/backlog-format-spec/)。
 
-| 項目                                                                                                                                      | 類型   | 前置條件                                          | 規模 |
-| ----------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------- | ---- |
-| 各 vendor 進階主題 deep article（見各 vendor `_index.md` 與後續候選表）                                                                   | vendor | 無                                                | 中   |
-| 觀念網路五方向的章節回寫（delivery / processing / recovery semantics、outbox boundary、poison handling）                                  | 主章   | 無                                                | 中   |
-| 3.3 outbox-pattern 的兩節錯置內容路由（Self-managed vs Managed TCO → broker 選型層；Broker 遷移階段流程 → vendors 的 migration playbook） | 主章   | 需先比對 vendors 既有 playbook 的涵蓋度、避免重複 | 中   |
+| 項目                                                                                                                                                                                          | 類型   | 前置條件                                          | 規模       |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------- | ---------- |
+| 各 vendor 進階主題 deep article（見各 vendor `_index.md` 與後續候選表）                                                                                                                       | vendor | 無                                                | 中         |
+| 觀念網路五方向的章節回寫（delivery / processing / recovery semantics、outbox boundary、poison handling）                                                                                      | 主章   | 無                                                | 中         |
+| 3.3 outbox-pattern 的兩節錯置內容路由（Self-managed vs Managed TCO → broker 選型層；Broker 遷移階段流程 → vendors 的 migration playbook）                                                     | 主章   | 需先比對 vendors 既有 playbook 的涵蓋度、避免重複 | 中         |
+| 3.9 補實跑：叢集與好幾台獨立 broker 的規則改法（目前只用 `promtool` 驗過）、quorum queue 的 30 分鐘未確認期限、Kafka 對照一節（目前是推論）                                                   | 主章   | 需要三節點的 RabbitMQ 叢集與一套 Kafka 的容器環境 | 中         |
+| 補卡：最舊一筆的等待時間（oldest message age，4.0.1、4.0.3、3.9 與各 vendor 頁用到而名稱不一）、未確認訊息的期限（ack timeout，prefetch、redelivery、ack-nack、in-flight-message 四張卡裸用） | 知識卡 | 名稱先跑術語探針                                  | 2 張（小） |
 
-知識卡層已收斂：第二批七張（processing semantics、recovery semantics、replay window、consumer pause、event schema compatibility、DLQ drain、poison-message quarantine）都已建卡，本模組目前沒有知識卡缺口。
+第二批七張知識卡（processing semantics、recovery semantics、replay window、consumer pause、event schema compatibility、DLQ drain、poison-message quarantine）都已建卡。
 
 ### 觀念網路補完方向
 

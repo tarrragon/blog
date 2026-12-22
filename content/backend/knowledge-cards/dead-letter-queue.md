@@ -21,4 +21,4 @@ Dead-letter queue 是可靠性與診斷工具。它讓系統把暫時性失敗�
 
 ## 判斷條件與後果
 
-Dead-letter queue 裡的訊息能否被處理，看它進隔離區時帶了什麼，以及之後由誰照什麼流程處理。訊息被移走時沒有保留錯誤類型、最後錯誤、重試次數、原始 [topic](/backend/knowledge-cards/topic/)、[correlation id](/backend/knowledge-cards/correlation-id/) 與建立時間的話，on-call 看得到一批失敗訊息，卻分不出是 schema 不同步、外部系統的永久錯誤還是訂單已被取消，也追不回它屬於哪一個業務流程。[runbook](/backend/knowledge-cards/runbook/) 沒有定義誰能重放、重放前檢查什麼、副作用範圍怎麼控制時，修好程式之後整批重放，已經取消的訂單可能再收到一次通知。這兩項都缺時，dead-letter queue 只是把阻塞從主要 queue 換到另一個 queue，訊息在裡面累積而沒有人處理。
+Dead-letter queue 裡的訊息能否被處理，看它進隔離區時帶了什麼，以及之後由誰照什麼流程處理。訊息被移走時沒有保留錯誤類型、最後錯誤、重試次數、原始 [topic](/backend/knowledge-cards/topic/)、[correlation id](/backend/knowledge-cards/correlation-id/) 與建立時間的話，on-call 看得到一批失敗訊息，卻分不出是 schema 不同步、外部系統的永久錯誤還是訂單已被取消，也追不回它屬於哪一個業務流程。[runbook](/backend/knowledge-cards/runbook/) 沒有定義誰能重放、重放前檢查什麼、副作用範圍怎麼控制時，修好程式之後整批重放，已經取消的訂單可能再收到一次通知。這兩項都缺時，dead-letter queue 只是把阻塞從主要 queue 換到另一個 queue，訊息在裡面累積而沒有人處理。累積要靠告警才看得到，新增與留置各設一條的寫法在 [3.9 佇列堆積與死信的最低可見性配置（以 RabbitMQ 為例）：要讀的數字、等待時間門檻的推算、死信的告警、告警的收件人、讀不到數字時的告警，以及 cron 腳本、管理介面與 Prometheus 的選擇條件](/backend/03-message-queue/queue-lag-and-dlq-visibility/)。

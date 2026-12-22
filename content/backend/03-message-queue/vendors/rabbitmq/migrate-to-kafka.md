@@ -158,13 +158,13 @@ for batch in iter_batches(consumer):
 
 1. **自建 DLQ topic**：consumer 端設重試上限、超過上限把訊息寫進專屬的 `orders.DLQ` topic、然後 commit offset 讓主流程前進。對應 [Dead-letter queue](/backend/knowledge-cards/dead-letter-queue/) 卡。
 2. **retry topic 分層**：仿 RabbitMQ 的延遲重試、可以設 `orders.retry.5s` / `orders.retry.1m` 多層 retry topic、由獨立 consumer 延遲後重投主 topic。
-3. **DLQ 要有人看**：自建 DLQ topic 不像 RabbitMQ management UI 有現成可視化、要主動監控 DLQ topic 的訊息數、否則毒訊息靜默堆積。
+3. **DLQ 要有人看**：自建 DLQ topic 不像 RabbitMQ management UI 有現成可視化、要主動監控、否則毒訊息靜默堆積。訊息處理完仍留在 topic 裡，訊息數不會歸零，所以新增看寫入 DLQ topic 的速率，有沒有人處理看處理死信的那個 consumer group 的 lag。
 
 ### Case 4：prefetch → max.poll.records，poll 間隔超時觸發 rebalance
 
 **徵兆**：consumer 處理一批訊息花的時間偏長、Kafka 突然判定這個 consumer 死了、觸發 rebalance、partition 被重新分配、同一批訊息被另一個 consumer 重複處理；RabbitMQ 端用 prefetch 控制併發從沒這問題。
 
-**根因**：RabbitMQ prefetch 只控制「broker 一次最多推幾條未 ack 給這個 consumer」、處理多久 broker 不管。Kafka 用 `max.poll.interval.ms` 監控「兩次 poll 之間最多隔多久」、如果一批 `max.poll.records` 拉太多、處理超過 `max.poll.interval.ms` 還沒回來 poll、broker 認定 consumer 卡死、踢出 group 觸發 rebalance。把 prefetch 的數值直接套成 `max.poll.records`、又沒考慮單批處理時間、就會超時。
+**根因**：RabbitMQ prefetch 只控制「broker 一次最多推幾條未 ack 給這個 consumer」，處理時間由另一個期限管：訊息投遞後預設 30 分鐘沒有 ack，broker 就取消那個 consumer 或關閉它的 channel、把訊息放回 queue（4.3 起只作用在 quorum queue），一般的處理時間碰不到它。Kafka 用 `max.poll.interval.ms`（預設 5 分鐘）監控「兩次 poll 之間最多隔多久」、如果一批 `max.poll.records` 拉太多、處理超過 `max.poll.interval.ms` 還沒回來 poll、broker 認定 consumer 卡死、踢出 group 觸發 rebalance。把 prefetch 的數值直接套成 `max.poll.records`、又沒考慮單批處理時間、就會超時。
 
 **修法**：
 

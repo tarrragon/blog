@@ -46,7 +46,7 @@ Retry 的責任是吸收暫時性故障，不把短暫抖動升級成事故。�
 | DLQ 隔離   | payload 或版本異常、長時故障 | 轉入 [dead-letter queue](/backend/knowledge-cards/dead-letter-queue/) |
 | Quarantine | 同型 poison message 連續爆發 | 停主通道回放，先分群診斷                                              |
 
-DLQ 的責任是隔離與診斷，不是永久儲存。重點是把異常訊息分群後對應修法，修完再定向回放。
+DLQ 的責任是隔離與診斷，不是永久儲存。重點是把異常訊息分群後對應修法，修完再定向回放。死信進來時由誰收到通知、處理死信的流程停了怎麼發現，在 [3.9 佇列堆積與死信的最低可見性配置（以 RabbitMQ 為例）：要讀的數字、等待時間門檻的推算、死信的告警、告警的收件人、讀不到數字時的告警，以及 cron 腳本、管理介面與 Prometheus 的選擇條件](/backend/03-message-queue/queue-lag-and-dlq-visibility/)。
 
 ## Idempotency 與 Ack Timing
 
