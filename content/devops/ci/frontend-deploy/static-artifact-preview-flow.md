@@ -40,10 +40,11 @@ Deploy 階段負責把 artifact 放到 hosting 或 CDN。前端部署失敗常�
 | 本機 dev 正常、CI build 失敗 | production build 條件與本機不同        | 回本機跑 CI 同一條 build command             |
 | 測試通過、上線後空白頁       | 測試沒有覆蓋 production artifact / URL | 對已部署 artifact 跑 smoke test              |
 | Preview URL 顯示舊畫面       | preview cache 或 commit 對應錯位       | 檢查 preview artifact 與 workflow run        |
+| 部署都成功、正式網站是舊內容 | 較舊的 commit 較晚部署完成             | 比對各次部署的完成時間                       |
 | 只有深層路由 404             | SPA fallback 或 static route 設定錯誤  | 檢查 hosting rewrite / base URL              |
 | rollback 後仍看到新版        | CDN / browser cache 尚未失效           | 檢查 cache invalidation 與 HTML cache policy |
 
-這張表的用途是縮短定位時間。前端部署問題常被誤判成「CDN 壞掉」或「瀏覽器快取」，但更常見的根因是 build artifact、route 與 cache policy 的契約沒有明確寫進 pipeline。
+這張表的用途是縮短定位時間。前端部署問題常被誤判成「CDN 壞掉」或「瀏覽器快取」，但更常見的根因是 build artifact、route 與 cache policy 的契約沒有明確寫進 pipeline。較舊的 commit 較晚部署完成的成因，以及讓部署一次一個執行的設定，在 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
 
 ## 最小 workflow 骨架
 

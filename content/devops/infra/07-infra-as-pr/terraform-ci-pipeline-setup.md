@@ -154,6 +154,18 @@ jobs:
         run: terraform apply -auto-approve -input=false
 ```
 
+### 兩個 PR 接連合併時的 apply：`concurrency` 讓它一次一個
+
+這份 workflow 沒有寫 `concurrency`，兩個 PR 接連合併時，兩次 apply 會同時進行，後到的那一次拿不到 state lock 而失敗。在 workflow 檔的最上層加上 `concurrency`，apply 就一次一個執行：
+
+```yaml
+concurrency:
+  group: terraform-prod
+  cancel-in-progress: false
+```
+
+`group` 是鎖的名稱，填代表這份 state 的固定字串，會改同一份 state 的 workflow 都用同一個名稱。`cancel-in-progress: false` 是預設值，不中斷進行中的 apply；中途中斷可能留下沒有釋放的 state lock。等待中的只留最新一次，它的程式碼已經包含前面合併的變更。`environment` 要人核准時，等待核准的那一次還沒有結束，會一直佔住這把鎖，後面合併的 apply 要等它核准或被拒絕（從機制推論，沒有實測）。各種設定的差別在 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
+
 ### environment protection rule
 
 `environment: production` 這一行啟用 GitHub 的環境保護功能。在 repo 的 Settings → Environments → production 設定：

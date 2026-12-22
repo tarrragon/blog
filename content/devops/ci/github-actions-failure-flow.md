@@ -68,7 +68,7 @@ CI 失敗但本機通過時，優先檢查環境差異。常見差異包括語�
 
 測試不穩定時，優先把 [Flaky Test](/devops/ci/knowledge-cards/flaky-test/) 狀態標出來並建立 owner。短期可以隔離或重跑，長期要找到不穩定來源，例如等待條件錯誤、外部網路依賴、時間假設、測試資料不穩或動畫 transition 尚未完成。測試不穩定會降低 gate 信任度，因此它本身就是需要治理的 CI 問題。
 
-Deploy 失敗但測試通過時，優先看 artifact 與權限。若 build output 存在且可下載，問題通常在部署通道、token permission 或 [environment protection](/devops/ci/knowledge-cards/environment-protection/)；若 artifact 缺失，就回到 build job。
+Deploy 失敗但測試通過時，優先看 artifact 與部署步驟的錯誤訊息。若 artifact 缺失，就回到 build job。若 build output 存在且可下載，而 GitHub Pages 回報 `due to in progress deployment`，成因是另一次部署還在進行，這一次被拒收；讓部署一次一個執行的設定在 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。沒有這類訊息時，問題通常在部署通道、token permission 或 [environment protection](/devops/ci/knowledge-cards/environment-protection/)。
 
 ## 反模式與替代做法
 
