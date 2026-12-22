@@ -55,7 +55,7 @@ func Status(args []string) int {
 	}
 
 	if schemeDiffers(idx) {
-		fmt.Printf("stale:      scheme differs from this binary (chunker %q, model %q): needs full rebuild (ingest -full)\n",
+		fmt.Printf("stale:      scheme differs from this binary (chunker %q, model %q): needs full rebuild (make -C scripts/blogsearch rebuild)\n",
 			chunk.Version, embed.Model)
 		return 3
 	}

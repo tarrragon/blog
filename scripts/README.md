@@ -4,36 +4,37 @@
 
 ## 子資料夾
 
-| 路徑 | 用途 | 對應 blog 文章 |
-| ---- | ---- | -------------- |
-| `rag-demo/` | RAG 最小實作：embedding + cosine retrieval + Ollama chat | [RAG demo](/content/llm/01-local-llm-services/hands-on/rag-demo.md) |
-| `mcp-demo/` | 最小 MCP server：stdio JSON-RPC、暴露 RAG index 當 tool | [MCP demo](/content/llm/01-local-llm-services/hands-on/mcp-demo.md) |
-| `permission-demo/` | LLM-mediated file edit、`--dry-run` / `--confirm` / `--auto` 三種 permission gate | [Permission boundary](/content/llm/01-local-llm-services/hands-on/permission-boundary.md) |
-| `comfyui-test/` | 用 ComfyUI REST API 跑 SDXL text-to-image | [ComfyUI setup](/content/llm/01-local-llm-services/hands-on/comfyui-setup.md) |
-| `mdtools/` | Blog markdown lint + cards validator（Go binary、跟 LLM demo 無關） | — |
-| `migrate-relative-links.py` | Blog 內部用、跟 LLM demo 無關 | — |
+| 路徑                        | 用途                                                                                            | 對應 blog 文章                                                                            |
+| --------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `rag-demo/`                 | RAG 最小實作：embedding + cosine retrieval + Ollama chat                                        | [RAG demo](/content/llm/01-local-llm-services/hands-on/rag-demo.md)                       |
+| `mcp-demo/`                 | 最小 MCP server：stdio JSON-RPC、暴露 RAG index 當 tool                                         | [MCP demo](/content/llm/01-local-llm-services/hands-on/mcp-demo.md)                       |
+| `permission-demo/`          | LLM-mediated file edit、`--dry-run` / `--confirm` / `--auto` 三種 permission gate               | [Permission boundary](/content/llm/01-local-llm-services/hands-on/permission-boundary.md) |
+| `comfyui-test/`             | 用 ComfyUI REST API 跑 SDXL text-to-image                                                       | [ComfyUI setup](/content/llm/01-local-llm-services/hands-on/comfyui-setup.md)             |
+| `mdtools/`                  | Blog markdown lint + cards validator（Go binary、跟 LLM demo 無關）                             | —                                                                                         |
+| `blogsearch/`               | Blog 內容的向量搜尋（Go binary、跟 LLM demo 無關）；index 的維護照 `blogsearch-lifecycle` skill | —                                                                                         |
+| `migrate-relative-links.py` | Blog 內部用、跟 LLM demo 無關                                                                   | —                                                                                         |
 
 ## 為什麼有些東西不在 repo
 
 下列檔案被 `.gitignore` 排除、要自己 build：
 
-| 檔案 | 為什麼不 commit |
-| ---- | --------------- |
-| `rag-demo/index.pkl`（3.7 MB） | 衍生資料、可重建（跑 `ingest.py` 重生）、跟 corpus + embedding model 綁定 |
-| `__pycache__/` | Python bytecode cache、跟 OS / Python 版本綁定 |
-| Ollama / ComfyUI 的 model weights | GB 級、license 限制不能進公開 repo |
+| 檔案                              | 為什麼不 commit                                                           |
+| --------------------------------- | ------------------------------------------------------------------------- |
+| `rag-demo/index.pkl`（3.7 MB）    | 衍生資料、可重建（跑 `ingest.py` 重生）、跟 corpus + embedding model 綁定 |
+| `__pycache__/`                    | Python bytecode cache、跟 OS / Python 版本綁定                            |
+| Ollama / ComfyUI 的 model weights | GB 級、license 限制不能進公開 repo                                        |
 
 詳細的設計取捨見 [4.6 衍生產物管理原理](/content/llm/04-applications/artifact-management.md)。
 
 ## Prerequisites（跑任何 demo 之前）
 
-| 工具 | 版本 | 安裝 |
-| ---- | ---- | ---- |
-| macOS | 14+ | 系統 |
-| Homebrew | 4.x | https://brew.sh |
-| Python | 3.11+ | 系統內建或 `brew install python` |
-| Ollama | 0.20+ | `brew install ollama` |
-| ComfyUI（只有 comfyui-test 需要） | main branch | git clone + Python venv、見章節 |
+| 工具                              | 版本        | 安裝                             |
+| --------------------------------- | ----------- | -------------------------------- |
+| macOS                             | 14+         | 系統                             |
+| Homebrew                          | 4.x         | [brew.sh](https://brew.sh)                  |
+| Python                            | 3.11+       | 系統內建或 `brew install python` |
+| Ollama                            | 0.20+       | `brew install ollama`            |
+| ComfyUI（只有 comfyui-test 需要） | main branch | git clone + Python venv、見章節  |
 
 **Python dependency**：純 stdlib（`urllib` / `json` / `pickle` / `subprocess`）、**不需要 `pip install` 任何東西**。
 
@@ -151,13 +152,13 @@ find scripts -name __pycache__ -type d -exec rm -rf {} +
 
 ## Troubleshooting
 
-| 症狀 | 對應章節 |
-| ---- | -------- |
-| Ollama 沒回應 / curl 失敗 | [Ollama setup § 常見前置設定問題](/content/llm/01-local-llm-services/hands-on/ollama-setup.md) |
-| `ollama: command not found` | 同上 |
+| 症狀                           | 對應章節                                                                                                     |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| Ollama 沒回應 / curl 失敗      | [Ollama setup § 常見前置設定問題](/content/llm/01-local-llm-services/hands-on/ollama-setup.md)               |
+| `ollama: command not found`    | 同上                                                                                                         |
 | 第一次 query 很慢 / cold start | [Resource management § Ollama lifecycle](/content/llm/01-local-llm-services/hands-on/resource-management.md) |
-| RAG retrieval 結果不合理 | [4.0 RAG 原理 § Retrieval 失敗的根本原因](/content/llm/04-applications/rag-principles.md) |
-| ComfyUI 上傳 prompt 後不執行 | [Troubleshooting 章節](/content/llm/01-local-llm-services/hands-on/troubleshooting.md) |
+| RAG retrieval 結果不合理       | [4.0 RAG 原理 § Retrieval 失敗的根本原因](/content/llm/04-applications/rag-principles.md)                    |
+| ComfyUI 上傳 prompt 後不執行   | [Troubleshooting 章節](/content/llm/01-local-llm-services/hands-on/troubleshooting.md)                       |
 
 ## 為什麼 demo 都用 stdlib
 

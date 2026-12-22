@@ -49,7 +49,7 @@ scripts/rag-demo/index.pkl
 scripts/rag-demo/__pycache__/
 scripts/mcp-demo/__pycache__/
 
-# blogsearch index (regenerable via `blogsearch ingest`)
+# blogsearch index (regenerable via `make -C scripts/blogsearch rebuild`)
 .blogsearch/
 .blogsearch.tmp-*/
 .blogsearch.old/
