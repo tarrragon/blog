@@ -133,7 +133,8 @@ jobs:
         if: steps.check.outputs.exists == 'false'
         run: docker push "$IMAGE:${{ steps.tag.outputs.tag }}"
       - name: Image size
-        run: docker manifest inspect "$IMAGE:${{ steps.tag.outputs.tag }}" | jq '[.layers[].size] | {layers: length, compressed_bytes: add}'
+        run: |
+          docker manifest inspect "$IMAGE:${{ steps.tag.outputs.tag }}" | jq '[.layers[].size] | {layers: length, compressed_bytes: add}'
 
   image:
     needs: build-image
