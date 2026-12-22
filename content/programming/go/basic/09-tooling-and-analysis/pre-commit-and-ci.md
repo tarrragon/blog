@@ -9,7 +9,7 @@ aliases: ["/go/09-tooling-and-analysis/pre-commit-and-ci/"]
 
 工具落地的核心責任是**讓檢查在對的時機自動執行**，把紀律從「勤勞的人手動跑」轉移到「每次 commit / push 都跑」的基礎設施。[Pre-commit hook](/programming/go/basic/glossary/#pre-commit-hook-定位) 守本機開發、CI 守共享 branch；兩者互補、一起把規則失敗成本壓到秒級可回饋，避免 bug 漏到 production。這個模式對 [idempotent](/programming/go/basic/glossary/#idempotent-文字改寫) 工具特別重要 — hook 每次 commit 都會跑，非冪等的工具會累積漂移、讓作者反覆看到「為什麼這個檔案又被改了」的困惑。
 
-工具一旦從 CLI 進入 hook / CI，就有幾個容易出狀況的邊界：**哪些 check 該放 hook**（快、本地可執行）、**哪些該放 CI**（慢、需要乾淨環境）、**hook 改了檔怎麼 re-stage**、**--no-verify 的邊界**怎麼約定、**CI strict mode 跟 local dev 的差異**怎麼處理。本章展開這些問題，並以 `.githooks/pre-commit` + `.github/workflows/md-check.yml` 作為 concrete instance。
+工具一旦從 CLI 進入 hook / CI，就有幾個容易出狀況的邊界：**哪些 check 該放 hook**（快、本地可執行）、**哪些該放 CI**（慢、需要乾淨環境）、**hook 改了檔怎麼 re-stage**、**--no-verify 的邊界**怎麼約定、**CI 遇到格式偏差**時自己修還是直接失敗。本章展開這些問題，並以 `.githooks/pre-commit` + `.github/workflows/md-check.yml` 作為 concrete instance。
 
 ## Pre-commit hook 能做什麼、不該做什麼
 
@@ -30,9 +30,9 @@ aliases: ["/go/09-tooling-and-analysis/pre-commit-and-ci/"]
 
 **原則**：pre-commit 是**快速守門員**，不是**完整驗證器**。該做的 checks 要在秒級完成；更慢的驗證交給 CI。
 
-## Makefile 作為 hook 與 CI 的共同介面
+## Makefile 作為開發者手動檢查的入口
 
-有個常被忽略的 pattern：**hook 跟 CI 都透過 Makefile 呼叫工具**，不直接呼叫 binary。這讓三方共用同一套指令。
+Makefile 把「建置最新的 binary，再對整個 `content/` 跑三項檢查」包成一條 `make check`，開發者不必記住每個子命令的參數。hook 與 CI 用同一個 binary，但各自直接呼叫它，因為三個場合要給的參數不同：hook 只給 staged 的檔案，CI 用 `fmt --fix` 修格式，手動檢查用 `fmt --check` 只看不改。
 
 ```makefile
 # Makefile
@@ -57,12 +57,12 @@ install-hooks:
 	@git config core.hooksPath .githooks
 ```
 
-這樣：
+三個場合的呼叫方式是：
 
-- 開發者本機：`make check` 手動驗一次
-- Pre-commit：hook 呼叫 `./bin/mdtools ...`（或透過 Makefile target）
-- CI：workflow 跑 `make check`
-- 所有人看到的失敗訊息格式一致
+- 開發者本機：`make check` 手動檢查整個 `content/`
+- Pre-commit：hook 呼叫 `bin/mdtools`，`fmt` 與 `lint` 只給 staged 的檔案
+- CI：workflow 呼叫 `./bin/mdtools`，對象是整個 `content/`
+- 規則寫在 binary 裡，所以同一個違規在三處印出相同的訊息
 
 Make 的依賴 timestamp 機制也剛好解決「binary 什麼時候重 build」— `MDTOOLS_BIN` 依賴 `MDTOOLS_SRC`，source 新於 binary 才重 build。
 
@@ -149,10 +149,9 @@ Git 看 non-zero 就會阻止 commit，訊息會印到 terminal，作者能看�
 
 ## CI workflow
 
-CI 跑得比 hook 更嚴格：
+CI 檢查的範圍比 hook 大：hook 的 `fmt` 與 `lint` 只看 staged 的檔案，CI 每次都看整個 `content/`。下面是 `.github/workflows/md-check.yml` 裡建置與檢查的部分，格式那一步另外在〈CI 遇到格式偏差：自動提交修正，或直接失敗〉討論；這條 workflow 的全部步驟與每一步失敗代表什麼，寫在 [本 blog 專案的 GitHub Actions workflow](/devops/ci/blog-project-deploy/github-actions-workflows/#md-check)。
 
 ```yaml
-# .github/workflows/md-check.yml
 name: md-check
 
 on:
@@ -165,8 +164,8 @@ jobs:
   md-check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
         with:
           go-version-file: scripts/mdtools/go.mod
           cache-dependency-path: scripts/mdtools/go.sum
@@ -174,11 +173,10 @@ jobs:
         run: |
           mkdir -p bin
           (cd scripts/mdtools && go build -o ../../bin/mdtools .)
-      - name: fmt --check
-        run: ./bin/mdtools fmt --check content/
-      - name: lint
+      # 格式那一步在這裡，見下文
+      - name: mdtools lint
         run: ./bin/mdtools lint content/
-      - name: cards
+      - name: mdtools cards
         run: ./bin/mdtools cards content/
 ```
 
@@ -188,9 +186,16 @@ jobs:
 
 讓 CI 從 `go.mod` 讀取 Go 版本。`go.mod` 裡寫 `go 1.25.1`，CI 自動用匹配的版本；本機升 Go 時 workflow 跟著同步。
 
-### CI 用 `--check` 而非 `--fix`
+### CI 遇到格式偏差：自動提交修正，或直接失敗
 
-CI 的角色是**偵測**，修復留給本機。`--check` 發現問題就 fail，讓作者在本機修完再 push。若 CI 自動 `--fix` 然後 commit，會造成「CI 偷改作者 PR」的混亂。
+格式偏差有唯一的正確結果，工具算得出來，所以 CI 有兩種做法，差別在由誰把修正放進分支：
+
+- **`fmt --check`，直接失敗**：CI 只讀不寫，分支上的每個 commit 都是作者自己提交的。代價是每一次格式偏差都要作者在本機修好、再推一次，等 CI 重跑。
+- **`fmt --fix`，由 CI 提交並推回分支**：作者不必為了格式再推一次。代價是分支上多了一個作者本機沒有的 commit，作者下一次推送之前要先併進來；workflow 還要有寫入 repo 的權限（`permissions: contents: write`），而且只在執行時取出的是分支、推得回去的觸發方式下有效。
+
+多人各自開 pull request 時，CI 改動作者的分支會讓作者下一次推送被拒絕，直接失敗比較容易理解；推送幾乎都直接進 `main` 的個人 repo，自動提交省下的來回比較多。本站的 `md-check` 用的是自動提交。
+
+這個選擇只適用於有唯一正確結果的檢查。`lint` 與 `cards` 找到的違規要由作者決定怎麼改（標題重複要改哪一個、斷掉的連結要指到哪裡），兩種做法下都直接失敗。
 
 ### 不寫 try-catch 吞錯
 

@@ -764,6 +764,32 @@ class PushMain(Base):
         self.assertNotIn(other[:7], r.stderr)
         self.assertEqual(self.remote_head(), before)
 
+    def test_own_commits_on_main_and_branch_can_be_pushed_in_two_runs(self):
+        wt = os.path.join(self.base, "wt6")
+        sh(["git", "worktree", "add", "-q", "-b", "feat6", wt], self.root)
+        b = self.commit(wt, "b.md")
+        a = self.commit(self.root, "a.md")
+        self.assertEqual(tool("push-main", "--mine", a, b, cwd=self.root).returncode, 2)
+        self.assertEqual(tool("push-main", "--mine", a, cwd=self.root).returncode, 0)
+        r = tool("push-main", "--mine", b, cwd=wt)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("git merge main", r.stderr)
+        sh(["git", "merge", "-q", "--no-edit", "main"], wt)
+        m = sh(["git", "rev-parse", "HEAD"], wt).stdout.strip()
+        r = tool("push-main", "--mine", b, m, cwd=wt)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.remote_head(), m)
+
+    def test_cleanup_commands_work_when_no_worktree_is_on_main(self):
+        sh(["git", "checkout", "-q", "-b", "solo"], self.root)
+        c = self.commit(self.root, "s.md")
+        r = tool("push-main", "--mine", c, cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        for line in r.stdout.split("[CLEANUP]", 1)[1].splitlines()[1:]:
+            rl = subprocess.run(["sh", "-c", line], cwd=self.base, capture_output=True, text=True)
+            self.assertEqual(rl.returncode, 0, line + rl.stderr)
+        self.assertEqual(sh(["git", "branch", "--list", "solo"], self.root).stdout, "")
+
     def test_mine_rewritten_by_amend_says_find_new_hash(self):
         old = self.commit(self.root, "x.md")
         sh(["git", "commit", "-q", "--amend", "-m", "x2"], self.root)

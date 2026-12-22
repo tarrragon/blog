@@ -17,7 +17,7 @@ help:
 	@echo "Blog mdtools targets:"
 	@echo ""
 	@echo "  make build           Build bin/mdtools (rebuilds on source changes)"
-	@echo "  make check           Run fmt --check + lint + cards (CI mode)"
+	@echo "  make check           Run fmt --check + lint + cards on the working tree's content/"
 	@echo "                       CHECK_FLAGS=-warn-summary collapses warnings to one count per rule"
 	@echo "  make fix             Apply fmt --fix to content/**"
 	@echo "  make lint            Run lint on content/**"

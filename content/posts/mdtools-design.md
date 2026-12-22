@@ -175,22 +175,22 @@ func CheckSiblingsOnlyHeadings(doc ast.Node, src []byte) []Violation {
 
 ### 本地開發：`.githooks/pre-commit` 與 `.githooks/pre-push`
 
-```bash
-#!/usr/bin/env bash
-set -euo pipefail
+`pre-commit` 的核心是下面這段，省略了檔名過濾與跟這三個子命令無關的檢查：
 
-# 確保 binary 最新
-if [[ ! -x bin/mdtools ]] || [[ scripts/mdtools/main.go -nt bin/mdtools ]]; then
-    echo "Rebuilding mdtools..."
+```bash
+# 任何一個 .go 檔比 binary 新，就重新建置
+if [[ ! -x bin/mdtools ]] || [[ -n "$(find scripts/mdtools -name '*.go' -newer bin/mdtools)" ]]; then
     (cd scripts/mdtools && go build -o ../../bin/mdtools .)
 fi
 
-# 三段式檢查
-bin/mdtools fmt --fix   # 自動修格式；改動會 re-stage
-git add $(git diff --name-only --cached --diff-filter=AM | grep '\.md$' || true)
+# staged_md 是這次 staged 的 markdown，一行一個檔名
+while IFS= read -r f; do
+    bin/mdtools fmt --fix "$f"          # 自動修格式
+    git add "$f"                        # 修好的內容放回 staged
+done <<< "$staged_md"
 
-bin/mdtools lint        # 結構檢查，失敗即阻擋
-bin/mdtools cards       # 跨文件檢查，失敗即阻擋
+bin/mdtools lint "${lint_args[@]}"      # lint_args 是 staged_md 裡 content/ 的檔案；有 error 就擋下 commit
+bin/mdtools cards content/              # 工作樹的整個 content/；有 error 就擋下 commit
 ```
 
 `pre-push` 檢查要推的 commit，核心是把 commit 匯出到暫存目錄，在那裡跑同樣三個子命令：
@@ -218,24 +218,7 @@ cd "$snap"
 
 ### CI：`.github/workflows/md-check.yml`
 
-推送到 `main`，或對 `main` 開 pull request 時執行。下面只列跟這三個子命令有關的步驟，並簡化了 `fmt` 那一步的 shell，省略設定提交身分（`git config user.name` 與 `user.email`）與印訊息的指令：
-
-```yaml
-- name: mdtools fmt --fix + auto-commit
-  run: |
-    ./bin/mdtools fmt --fix content/
-    if ! git diff --quiet; then
-      git add content/
-      git commit -m "style: mdtools fmt auto-fix"
-      git push
-    fi
-- name: mdtools lint
-  run: ./bin/mdtools lint content/
-- name: mdtools cards
-  run: ./bin/mdtools cards content/
-```
-
-推送到 `main` 而有格式偏差時，CI 自己修好、提交並推回 `main`，不讓 CI 失敗。這個 commit 本機還沒有，下一次推送之前要先把它併進本機的 `main`，否則遠端會拒絕推送。pull request 的執行取出的是合併預覽的 commit，不在任何分支上；有格式偏差時 `git push` 推不回去，CI 因此失敗，要在本機修好再推。`lint` 與 `cards` 的 error 沒有自動修法，兩種觸發下出現時 CI 都失敗。
+CI 從同一份 `scripts/mdtools` 原始碼建置 binary，對整個 `content/` 執行同樣三個子命令。範圍放到最大，是因為本機的 hook 可以沒安裝或被跳過，而且 `fmt` 與 `lint` 在本機只看改到的檔案；改了 mdtools 的規則之後，沒改到的舊文章也可能違反新規則，這種情形要對全部檔案跑一次才看得到。這條 workflow 的全部步驟、格式修正怎麼推回 `main`，以及每一步失敗代表什麼，寫在 [本 blog 專案的 GitHub Actions workflow](/devops/ci/blog-project-deploy/github-actions-workflows/#md-check) 的 `md-check` 一節。
 
 ### 安裝 hook
 

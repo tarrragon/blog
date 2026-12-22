@@ -21,7 +21,7 @@
    這兩個標記跟 `[FOLLOW-UP]`、`[CLEANUP]` 同一套，給規則檔對應處置用：讀輸出的人看標記，不看 exit code。
 3. 目前不在 main 時（分支、worktree 或 detached HEAD），把目前的 commit fast-forward 進 main：
    main 已經 checkout 在某個 worktree 時，在那個 worktree 裡跑 `git merge --ff-only <sha>`（在別的
-   worktree 裡不能 checkout main）；沒有被 checkout 時用 `git update-ref`。不能 fast-forward 就 exit 1。
+   worktree 裡不能 checkout main）；沒有被 checkout 時用 `git update-ref`。不能 fast-forward 就 exit 1，並印出把 main 併進來的下一步。
    `git merge` 因為那個 worktree 的 index.lock 失敗時，不轉印 git「手動刪掉鎖」的提示，改印 `[FOLLOW-UP]`：
    先在那個 worktree 跑 `bin/index-lock-check`，它 exit 0 之後重跑同一條 push-main；又印出這則
    `[FOLLOW-UP]` 時不再重跑，寫進總結。鎖可能還有程序在用，判斷交給 index-lock-check。
@@ -77,9 +77,11 @@ def print_cleanup(branch):
     if wt and os.path.realpath(wt) != os.path.realpath(here):
         steps.append(f"  git -C {shlex.quote(wt)} worktree remove {shlex.quote(here)}")
     if branch != "HEAD":
+        if not wt:  # 沒有工作樹停在 main：這個工作樹正停在要刪的分支上，先切走才刪得掉
+            steps.append(f"  git -C {shlex.quote(here)} switch main")
         steps.append(f"  git -C {shlex.quote(wt or here)} branch -d {shlex.quote(branch)}")
     if steps:  # 主工作樹停在 detached HEAD、main 沒被 checkout 時沒有指令可印
-        print("[CLEANUP] 這個分支或 worktree 用完時，在 main 所在的目錄跑：")
+        print("[CLEANUP] 這個分支或 worktree 用完時" + ("，在 main 所在的目錄跑：" if wt else "依序跑："))
         print("\n".join(steps))
 
 
@@ -133,7 +135,8 @@ def main():
             else:
                 lines.append(
                     "    不在任何分支上：被 rebase 或 amend 改寫過時，用 git log origin/main..HEAD 找新的 hash 換進 --mine，"
-                    "找不到就查 origin/main 是不是已經有同樣的 commit；在別的 worktree 的 detached HEAD 上提交時，到那個 worktree 跑"
+                    "找不到就用 git log origin/main 找同標題的 commit，有的話它已經推送，從 --mine 拿掉；"
+                    "在別的 worktree 的 detached HEAD 上提交時，到那個 worktree 跑"
                 )
         die("\n".join(lines), 2)
 
@@ -154,7 +157,11 @@ def main():
 
     if branch != "main":
         if git("merge-base", "--is-ancestor", "main", target).returncode != 0:
-            die(f"{branch} 不能 fast-forward 進 main（main 有這個分支沒有的 commit）", 1)
+            die(
+                f"{branch} 不能 fast-forward 進 main（main 有這個分支沒有的 commit），沒有推送。"
+                "在這裡跑 git merge main，再把合併產生的 commit（git rev-parse HEAD）加進 --mine 重跑",
+                1,
+            )
         wt = main_worktree()
         if wt:
             r = git("merge", "--ff-only", "-q", target, cwd=wt)

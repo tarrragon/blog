@@ -504,9 +504,9 @@ L9 另外單獨成條，**採 error 層**，理由有兩個。第一，設 0 想
 
 ### Pre-commit hook（`.githooks/pre-commit`）
 
-1. `mdtools fmt --fix` — 自動修格式；改動會 `git add` 回 staged，避免改完又沒進 commit。
-2. `mdtools lint` — 結構檢查；失敗阻擋 commit。
-3. `mdtools cards` — 完整性檢查；失敗阻擋 commit。
+1. `mdtools fmt --fix` — 自動修 staged markdown 的格式；改動會 `git add` 回 staged，避免改完又沒進 commit。
+2. `mdtools lint` — 檢查 staged 的 `content/` markdown 的結構；失敗阻擋 commit。
+3. `mdtools cards` — 檢查工作樹裡整個 `content/` 的完整性；失敗阻擋 commit。別人寫到一半、還沒提交的文章有斷掉的連結時，也會在這一步擋下 commit。
 
 ### Pre-push hook（`.githooks/pre-push`）
 
@@ -526,7 +526,7 @@ git config core.hooksPath .githooks
 
 ### CI（`.github/workflows/md-check.yml`）
 
-推送到 `main`，或對 `main` 開 pull request 時執行，範圍是整個 `content/`。`mdtools fmt --fix` 先修格式：推送到 `main` 而有格式偏差時，CI 自己提交修正並推回 `main`；pull request 的執行取出的是合併預覽的 commit，不在任何分支上，有格式偏差時修正推不回去，這一步就失敗，要在本機修好再推。接著跑 `mdtools lint` 與 `mdtools cards`，有 error 時 CI 失敗，warning 只印出來。
+推送到 `main`，或對 `main` 開 pull request 時，CI 用同一個 mdtools 對整個 `content/` 執行 `fmt --fix`、`lint` 與 `cards`。這條 workflow 的全部步驟、格式修正怎麼推回 `main`，以及每一步失敗代表什麼，寫在 [本 blog 專案的 GitHub Actions workflow](/devops/ci/blog-project-deploy/github-actions-workflows/#md-check) 的 `md-check` 一節。
 
 ### 建站（`make site` 與 `.github/workflows/deploy.yml`）
 

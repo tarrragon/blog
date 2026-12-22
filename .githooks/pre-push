@@ -76,9 +76,9 @@ if [[ "$failed" == "1" ]]; then
 [pre-push] markdown quality gate failed.
 
 The files above were read from the commit, not from the working tree. If your
-commits caused the errors, edit the files, commit the fix, then push again. If
-another session's commit caused them, leave those files alone and follow the
-pre-push item in docs/rules/commit-push.md, section 推送.
+commits caused the errors, edit the files, commit the fix, then push again.
+Otherwise leave those files alone. How to tell which commit caused an error, and
+what to report: the pre-push item in docs/rules/commit-push.md, section 推送.
 EOF
     exit 1
 fi

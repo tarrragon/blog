@@ -66,7 +66,7 @@ Claude Code 的 hook 在寫入 repo 內的檔案、`bin/commit-files`、`bin/pus
 
 ### 推送
 
-commit 之後直接推送，不另外問使用者：使用者已經授權推送。指示另有要求時（「先不要推」「只推 blog」），照這次的指示。指令與工具輸出的處置在 `docs/rules/commit-push.md`〈推送〉。
+commit 之後直接推送，不另外問使用者：使用者已經授權推送。指示另有要求時（「先不要推」時在 `main` 上也不提交、「只推 blog」），照這次的指示。指令與工具輸出的處置在 `docs/rules/commit-push.md`〈推送〉。
 
 ### 要先問使用者的情形
 
