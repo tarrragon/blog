@@ -41,7 +41,7 @@ Workflow 邊界的責任是決定哪些步驟共享同一條執行圖。放在�
 
 多 workflow 的關鍵風險是順序假設。GitHub Actions 的 workflow 彼此獨立；跨 workflow 順序需要靠 repository 設定或 API 顯式串接。
 
-`needs` 與跨 workflow 的 gate 管的是同一個 commit 的驗證與發布。連續推送時，不同 commit 的執行會同時進行，較舊的 commit 可能較晚部署完成；這種先後由 `concurrency` 控制，寫在 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
+`needs` 與跨 workflow 的 gate 管的是同一個 commit 的驗證與發布。連續推送時，不同 commit 的執行會同時進行，較舊的 commit 可能較晚部署完成。`concurrency` 讓這些執行一次一個進行，但不保證先後跟 commit 一致；鎖設在哪一層、怎麼避免舊內容蓋掉新內容，在 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
 
 ## 發布阻擋判讀
 

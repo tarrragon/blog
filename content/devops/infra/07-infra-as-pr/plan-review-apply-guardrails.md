@@ -128,7 +128,7 @@ tfsec . --soft-fail=false
 
 Atlantis 是一個常駐服務，掛在 git 平台的 webhook 上。PR 開啟時它自動跑 `plan` 並把結果貼回 PR comment，reviewer approve 後在 PR 留言 `atlantis apply`，它才執行 apply 並回報結果。它的價值在於把「誰能 apply、apply 前要不要 approve、plan 結果在哪看」這些規則收斂成一致的、可設定的流程。
 
-Atlantis 內建的 state lock 語意在多 PR 並行時特別有用：當兩個 PR 都改到同一個 Terraform project，第二個 PR 的 plan 會被 lock 擋住，直到第一個 apply 完成或 PR 關閉。這避免了兩個 PR 各自拿到的 plan 基於不同的 state 快照、apply 時互相覆蓋的問題。GitHub Actions 沒有內建這把跨 PR 的鎖：Terraform 的 state lock 與 workflow 的 `concurrency` 讓同一份 state 一次只有一個 apply 在執行，執行結束鎖就釋放，擋不住第二個 PR 拿舊的 state 快照做 plan。過期的 plan 要靠 apply 之前重跑一次 plan 發現，寫法在 [Terraform CI Pipeline 設定指南](/devops/infra/07-infra-as-pr/terraform-ci-pipeline-setup/) 的〈Apply 階段重跑 plan 的理由〉；`concurrency` 怎麼設，在 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
+Atlantis 內建的 state lock 語意在多 PR 並行時特別有用：當兩個 PR 都改到同一個 Terraform project，第二個 PR 的 plan 會被 lock 擋住，直到第一個 apply 完成或 PR 關閉。這避免了兩個 PR 各自拿到的 plan 基於不同的 state 快照、apply 時互相覆蓋的問題。GitHub Actions 沒有內建這把跨 PR 的鎖：Terraform 的 state lock 與 workflow 的 `concurrency` 讓同一份 state 一次只有一個 apply 在執行，執行結束鎖就釋放，擋不住第二個 PR 拿舊的 state 快照做 plan。過期的 plan 要靠 apply 之前重跑一次 plan 發現，寫法與 `concurrency` 的設定在 [Terraform CI Pipeline 設定指南](/devops/infra/07-infra-as-pr/terraform-ci-pipeline-setup/) 的〈Apply 階段〉；取消、排隊與全部排隊的差別在 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
 
 Atlantis 的代價是它本身是一個要部署、要升級、要保護的常駐服務 — 它持有對雲端的寫入權限，所以它的部署環境必須嚴格控制存取。
 
