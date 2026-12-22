@@ -114,7 +114,7 @@ sitemap:
   run: npx -y pagefind --site public
 ```
 
-ubuntu-latest runner 內建 node，`npx -y` 首次執行會下載並 cache binary，後續執行直接從 cache 取用。
+ubuntu-latest runner 內建 node，`npx -y` 執行時會下載 Pagefind，存進這台機器的 `~/.npm`。GitHub 託管的 runner 每個 job 都是新機器，所以每個 job 都會重新下載一次；要跨 job 重用，得另外用 `actions/cache` 保存 `~/.npm`。
 
 ---
 

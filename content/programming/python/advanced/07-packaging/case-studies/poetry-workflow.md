@@ -639,6 +639,7 @@ poetry env use /usr/bin/python3.11
     virtualenvs-in-project: true
 
 - name: Load cached venv
+  id: cache # 下面的 steps.cache.outputs.cache-hit 靠這個 id 讀到結果
   uses: actions/cache@v4
   with:
     path: .venv
