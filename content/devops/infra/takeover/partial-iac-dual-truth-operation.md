@@ -48,7 +48,7 @@ Terraform apply 只知道 state 裡有什麼。一個存在於雲端但不在 st
 1. 在 Console 做緊急變更
 2. 立刻在變更日誌記錄：時間、資源、改了什麼、為什麼，並通知其他會跑 apply 的人先不要 apply
 3. 在 HCL 裡同步這個變更，提 PR；下一次 apply 之前要完成，否則那次 apply 會把緊急變更蓋回去
-4. PR 裡的 plan 應該顯示零變更，或只有 import（HCL 已經對齊了手動改動；手動新增的規則各自是一個資源時要用 `import` 區塊納入）
+4. PR 裡的 plan 應該顯示零變更，或只有 import（HCL 已經對齊了手動改動；手動新增的規則各自是一個資源時要用 `import` 區塊納入）。plan 不會列出漏寫回的獨立規則，所以要拿變更日誌逐筆核對；要撤回還是寫回的判斷，以及刪掉規則與有獨占清單時的做法，在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈緊急修改寫回 repo：security group 的內嵌規則、獨立規則與有獨占清單時的做法〉
 5. 合併 PR，state 透過下一次 apply 或 refresh 更新
 
 ### 規則三：記錄哪些資源歸誰管
@@ -129,7 +129,7 @@ import sprint 的目標是「納管」，不是「重構」。一個手動建的
 
 過渡期結束的定義是兩個條件同時滿足：
 
-1. **`terraform plan` 在無 code 變更時顯示零差異**：代表納管資源上 plan 比對得到的屬性跟雲端一致；plan 不列的改動在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈plan 比對得到與比對不到的主控台改動〉
+1. **`terraform plan` 在無 code 變更時顯示零差異**：代表納管資源上 plan 比對得到的屬性跟雲端一致；plan 不列的改動在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈定期檢查 plan 不列的改動〉
 2. **管理歸屬清單上的「手動」資源都有定案**：待 import 的都進了 Terraform state，還留在「手動」的只有備註欄寫了保留原因的資源
 
 第一個條件用定期排程驗證（每天跑一次 plan，非零就告警）。第二個條件用資源盤點比對——雲端的 resource inventory 減去 state 裡的資源，差集只剩清單上寫了保留原因的那些就完成。

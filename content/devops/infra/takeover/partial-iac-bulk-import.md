@@ -97,7 +97,7 @@ resource "aws_db_instance" "primary" {
 | `aws_iam_role`       | `assume_role_policy` 是 JSON 字串，生成的 code 可能把 JSON 格式化方式跟 provider 預期不一致 |
 | `aws_db_instance`    | `password` 屬性不會被 import（敏感值），需要手動設定或引用 Secrets Manager                  |
 
-security group 的 inline vs 獨立規則問題最常見：如果生成的 code 用 inline `ingress` block，但環境裡同時有獨立的 `aws_security_group_rule` 指向同一個 SG，兩者會互相打架。統一選一種寫法——多數情況用獨立 rule 更彈性。
+security group 的 inline vs 獨立規則問題最常見：如果生成的 code 用 inline `ingress` block，但環境裡同時有獨立的 `aws_security_group_rule` 指向同一個 SG，兩者會互相打架。統一選一種寫法——多數情況用獨立 rule 更彈性，代價是有人在 Console 多加的規則 plan 不會列出，要不要加獨占清單的判斷在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。
 
 ## 批次策略
 
@@ -128,7 +128,7 @@ security group 的 inline vs 獨立規則問題最常見：如果生成的 code 
 
 import 完成的判斷標準是 `terraform plan` 輸出只有兩種結果之一：
 
-- **完全零變更**（"No changes"）— 最理想，代表 HCL 和雲端現實完全匹配
+- **完全零變更**（"No changes"）— 最理想，代表已納入的資源上、HCL 寫出來的屬性跟雲端一致。漏掉的獨立規則與沒寫進 HCL 的設定不會列出，所以 security group 這一批另外拿 `aws ec2 describe-security-group-rules` 的清單逐條核對
 - **只有已知且可接受的差異** — 某些屬性在 HCL 裡省略了（用平台預設）、或 provider 的 plan 行為跟雲端有已知的格式差異（如 JSON 排序不同）
 
 出現 `change`（要修改屬性）代表 HCL 跟雲端有落差，apply 會把雲端改成 HCL 的版本。在確認這個修改是安全的之前，不要 apply。

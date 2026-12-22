@@ -13,7 +13,7 @@ aliases: ["/infra/takeover/partial-iac-no-docs/"]
 
 ## state 與現實的差距盤點
 
-盤點的第一步是跑 `terraform plan` 但不 apply — plan 的輸出就是程式碼描述的狀態與雲端現實之間的完整差距清單。
+盤點的第一步是跑 `terraform plan` 但不 apply — plan 的輸出列出已納管資源的宣告值跟雲端之間的差距。不在 state 裡的資源、多加的獨立規則與部分沒宣告的設定不會列出，查法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈定期檢查 plan 不列的改動〉。
 
 ```bash
 terraform plan -no-color > plan-baseline-$(date +%Y%m%d).txt
@@ -25,13 +25,13 @@ terraform plan -no-color > plan-baseline-$(date +%Y%m%d).txt
 
 plan 輸出的每一項 diff 歸屬三類，各自的風險等級與處理方式不同：
 
-| diff 類型 | plan 標記             | 含義                                                | 風險 | 處理方式                                    |
-| --------- | --------------------- | --------------------------------------------------- | ---- | ------------------------------------------- |
-| 要改      | `~` (update in-place) | 資源存在於 state 與雲端，但屬性不一致               | 中   | 逐項判斷是採納手動變更還是回退              |
-| 要建      | `+` (create)          | 資源在程式碼裡但雲端不存在                          | 低   | 通常是前人寫了但沒 apply、或曾 destroy      |
-| 要刪      | `-` (destroy)         | 資源在 state 裡但雲端不存在、或雲端有但程式碼想移除 | 高   | 絕對不要盲目 apply — 先確認資源是否仍在使用 |
+| diff 類型 | plan 標記             | 含義                                              | 風險 | 處理方式                                                                                                                              |
+| --------- | --------------------- | ------------------------------------------------- | ---- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| 要改      | `~` (update in-place) | 資源存在於 state 與雲端，但屬性不一致             | 中   | 逐項判斷是採納手動變更還是回退                                                                                                        |
+| 要建      | `+` (create)          | 資源在程式碼裡，但雲端不存在，或 state 沒有記錄它 | 中   | 先到雲端與稽核紀錄確認是哪一種：前人寫了沒 apply、有人在 Console 刪掉了它，或它在雲端但沒有 import；再決定 apply、刪掉程式碼或 import |
+| 要刪      | `-` (destroy)         | 資源在 state 裡，而程式碼已經沒有它               | 高   | 絕對不要盲目 apply — 先確認資源是否仍在使用                                                                                           |
 
-「要刪」是最危險的一類。常見成因是：前人在 Console 手動刪了某個資源但沒同步從程式碼移除（state 裡還有紀錄），或者前人在程式碼裡移除了某段 HCL 但沒跑 apply（雲端資源還在、state 記得它）。兩種情況都需要先確認該資源在雲端是否存在、是否仍被服務依賴，再決定是從 state 移除（`terraform state rm`）還是補回 HCL。
+「要刪」是最危險的一類。常見成因是前人在程式碼裡移除了某段 HCL 但沒跑 apply（雲端資源還在、state 記得它）。先確認該資源是否仍被服務依賴，再決定是從 state 移除（`terraform state rm`）還是補回 HCL。
 
 另一個需要留意的標記是 `-/+`（forces replacement）— 它代表 Terraform 判定這個屬性的變更無法原地更新，必須先刪除再重建。對 stateful 資源（RDS、EBS volume）來說這等於資料遺失，在接手階段看到這個標記要先暫停、查清楚是哪個屬性觸發了 replacement。
 
@@ -136,18 +136,18 @@ terraform show -json | jq -r '
 ### 操作步驟
 
 ```bash
-# 1. 刷新 state 到最新雲端狀態（不改資源、只更新 state 的快照）
-terraform apply -refresh-only
+# 1. 先存下 state 記錄與雲端現況的差異：它列得出一般 plan 不列的改動
+terraform plan -refresh-only -no-color > refresh-only-diff.txt
 
-# 2. 再跑一次 plan — 刷新後 diff 會減少（純 state 過期的 diff 消失）
-terraform plan -no-color > plan-after-refresh.txt
+# 2. 跑一次 plan，存下程式碼與雲端的差異
+terraform plan -no-color > plan-diff.txt
 
-# 3. 對剩餘的 diff 逐項處理
+# 3. 對兩份輸出裡的 diff 逐項處理
 #    採納：改 HCL 讓程式碼跟現實一致 → plan 確認該項 diff 消失
 #    回退：不改 HCL、讓 apply 把現實改回程式碼版本 → 先確認影響
 ```
 
-`-refresh-only` 是安全的操作 — 它只更新 state 裡的屬性快照，不會改動任何雲端資源。但它會把手動變更「記進」state，讓後續 plan 的 diff 只剩程式碼與 state 的差異（而非程式碼與雲端的差異）。刷新後 plan 的 diff 更精確、更少、更容易逐項處理。
+第一步要在任何一次 `apply` 之前做，寫成 `terraform apply -refresh-only` 的也算。`apply -refresh-only` 不會改動雲端資源，但它把手動變更「記進」state；多加的獨立規則、程式碼沒有宣告的屬性這類一般 plan 不列的改動，記進 state 之後就再也列不出來。
 
 ### import 未管理的資源
 

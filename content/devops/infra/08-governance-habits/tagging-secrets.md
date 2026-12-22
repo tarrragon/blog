@@ -40,7 +40,7 @@ Tag 是貼在每個資源上的結構化標籤，承擔「讓資源能被機器�
 | `ttl`        | 資源預定存活時間（如 `7d`）                | 開始有大量開發 / 測試用臨時資源時 |
 | `compliance` | 標記受法規約束的資源（如 `pci` / `hipaa`） | 開始有合規稽核需求時              |
 
-`managed-by = terraform` 搭配 `env`，可以快速找出「不在 IaC 管理下的生產資源」 — 這些就是 Console 唯讀紀律（[模組一](/devops/infra/01-minimal-iac/)）鬆動的痕跡。附加 tag 不需要一次規劃完，但一旦加入就要跟必填 tag 一起走自動護欄。
+`managed-by = terraform` 搭配 `env`，可以快速找出「不在 IaC 管理下的生產資源」 — 扣掉刻意留在主控台、而且寫了理由的資源（條件在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈寫進 IaC 或留在主控台的條件〉）之後，其餘就是 Console 唯讀紀律（[模組一](/devops/infra/01-minimal-iac/)）鬆動的痕跡。附加 tag 不需要一次規劃完，但一旦加入就要跟必填 tag 一起走自動護欄。
 
 ### 用 IaC 自動標記
 

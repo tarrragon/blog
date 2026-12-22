@@ -58,7 +58,7 @@ import 成本隨資源數量非線性增長。一個資源的逆向工程可控�
 
 光靠約定「別在 Console 改」維持不了多久，救火當下手最快的永遠是 Console。真正讓鐵律有效的，是把人的日常身分收斂成唯讀、把寫入權限留給跑 apply 的自動化身分，讓「在 Console 改不動」變成預設狀態。
 
-這道權限地基屬於[模組二：身分與存取憑證地基](/devops/infra/02-identity-credentials/)的範圍，本階先確立紀律方向：人類日常用的 IAM 身分只有 `ReadOnlyAccess`，寫入權限只存在於 CI pipeline 使用的 role，這個 role 靠 OIDC 取得短期憑證（不存長期 key）。具體的 IAM 設計和 OIDC 信任關係在模組二展開。
+這道權限地基屬於[模組二：身分與存取憑證地基](/devops/infra/02-identity-credentials/)的範圍，本階先確立紀律方向：人類日常用的 IAM 身分只有 `ReadOnlyAccess`，寫入權限只存在於 CI pipeline 使用的 role，這個 role 靠 OIDC 取得短期憑證（不存長期 key）。具體的 IAM 設計和 OIDC 信任關係在模組二展開。刻意留在 Console 的設定另外開範圍收窄的寫入角色，做法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈留在主控台的設定的寫入權限〉。
 
 ## 最小可行：能 apply 出一個完整環境的最小資源集合
 

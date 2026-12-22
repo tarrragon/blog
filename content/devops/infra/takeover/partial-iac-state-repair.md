@@ -20,17 +20,17 @@ terraform plan -detailed-exitcode -no-color > plan-diagnosis.txt 2>&1
 
 Plan 的差異分三類，每一類的處理方式不同：
 
-| Plan 顯示           | 意義                                  | 處理方式                              |
-| ------------------- | ------------------------------------- | ------------------------------------- |
-| `~ update in-place` | state 記錄的屬性跟雲端不同（drift）   | 判斷要保留手動改的值還是回退到 code   |
-| `+ create`          | code 裡有但 state 裡沒有（漏 import） | 確認資源是否已存在於雲端，是則 import |
-| `- destroy`         | state 裡有但 code 裡沒有（orphan）    | 確認資源是否還在雲端、是否還在用      |
+| Plan 顯示           | 意義                                                                       | 處理方式                                                                 |
+| ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `~ update in-place` | state 記錄的屬性跟雲端不同（drift）                                        | 判斷要保留手動改的值還是回退到 code                                      |
+| `+ create`          | code 裡有，但 state 沒有記錄（漏 import），或 state 有記錄而雲端上已被刪掉 | 確認資源是否在雲端：在就 import；不在就查是誰刪的，再決定重建或刪掉 code |
+| `- destroy`         | state 裡有但 code 裡沒有（orphan）                                         | 確認資源是否還在雲端、是否還在用                                         |
 
 Plan 跑到一半報錯（exit code 1）而非產出差異，通常代表更嚴重的問題：provider 版本不相容、state 格式損壞、或 state 引用的資源 ID 在雲端已經不存在。錯誤訊息裡的 resource address 指向問題所在。
 
 ### Orphaned entry 的辨認
 
-State 裡有一筆資源記錄，但雲端已經沒有對應的資源（手動刪除、帳號切換、或 region 不對），plan 會顯示 `- destroy` 或直接報 `Error: reading ... NotFound`。這種 orphaned entry 需要從 state 移除，否則每次 plan 都會嘗試操作一個不存在的目標。
+State 裡有一筆資源記錄，但雲端已經沒有對應的資源（手動刪除、帳號切換、或 region 不對），程式碼還宣告著它時，plan 把它列成 `+ create`，或直接報 `Error: reading ... NotFound`。列成 `+ create` 的實測（以 security group 規則為例）在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈plan 比對得到與比對不到的主控台改動〉。這種 orphaned entry 需要從 state 移除，否則每次 plan 都會嘗試操作一個不存在的目標。
 
 ```bash
 # 列出 state 裡所有資源，逐一確認是否還存在
