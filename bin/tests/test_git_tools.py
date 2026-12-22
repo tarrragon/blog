@@ -751,6 +751,18 @@ class PushMain(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.remote_head(), c)
 
+    def test_mine_on_another_branch_is_reported_not_pushed(self):
+        wt = os.path.join(self.base, "wt4")
+        sh(["git", "worktree", "add", "-q", "-b", "feat4", wt], self.root)
+        c = self.commit(wt, "x.md")
+        other = self.commit(self.root, "other.md")
+        before = self.remote_head()
+        r = tool("push-main", "--mine", c, cwd=self.root)  # 該在 wt 跑，卻在 main 的工作樹跑
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn(f"{c[:7]} x.md", r.stderr)
+        self.assertNotIn(other[:7], r.stderr)
+        self.assertEqual(self.remote_head(), before)
+
     def test_detached_main_worktree_has_no_empty_cleanup(self):
         sh(["git", "checkout", "-q", "--detach"], self.root)
         c = self.commit(self.root, "d.md")

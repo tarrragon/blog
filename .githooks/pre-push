@@ -15,8 +15,8 @@
 # git feeds one line per pushed ref on stdin:
 #   <local ref> <local sha> <remote ref> <remote sha>
 #
-# Bypass only when the remote CI signal is intentionally preferred:
-#   COMMIT_SKIP_MD_CHECK=1 git push
+# COMMIT_SKIP_MD_CHECK=1 skips the check. It is for the repo owner; agents do
+# not set it (docs/rules/commit-push.md, section 推送).
 
 set -euo pipefail
 

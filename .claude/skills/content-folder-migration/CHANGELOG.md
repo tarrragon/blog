@@ -1,6 +1,6 @@
 # CHANGELOG
 
-**Version**: 1.6.0 — 「提交」那一步，搬移與規則兩個 commit 改成規則的改動審查完才依序提交、隨即一起推送。原因：`bin/push-main` 改成把本地 `main` 上別的 session 的 commit 一起推，先提交的搬移 commit 等審查時會被推出去，遠端就停在規則指向舊路徑的狀態。
+**Version**: 1.6.0 — 「提交」那一步，搬移與規則兩個 commit 改成規則的改動審查完、兩份 diff 一次交給使用者同意之後才連續提交，隨即一起推送。原因：`bin/push-main` 改成把本地 `main` 上別的 session 的 commit 一起推，先提交的搬移 commit 等審查時會被推出去，遠端就停在規則指向舊路徑的狀態。
 
 **Version**: 1.5.0 — 「搬移之後」的 blogsearch 那一項改指 `blogsearch-lifecycle`〈什麼時候更新〉：原本指的〈何時提醒 vs 何時自動執行〉在該 skill 2.0.0 刪除，處置也從提示使用者改成推送之後直接增量更新。
 

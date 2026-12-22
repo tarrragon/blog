@@ -25,7 +25,7 @@ aliases: ["/ci/blog-project-deploy/github-actions-workflows/"]
 
 ## `md-check`
 
-`md-check` 的責任是讓 `content/` 裡的 Markdown 維持同一套結構契約。它會先用 Go build 出 `scripts/mdtools`，再依序執行 formatter 檢查、lint 與卡片連結檢查。
+`md-check` 的責任是讓 `content/` 裡的 Markdown 維持同一套結構契約。它會先用 Go build 出 `scripts/mdtools`，再依序執行 mdtools 的 Go 測試、formatter 自動修正、lint、自動連結詞典檢查、卡片連結檢查與 alias 衝突檢查。
 
 ```yaml
 name: md-check
@@ -41,11 +41,16 @@ on:
 1. `actions/checkout@v6`
 2. `actions/setup-go@v6`
 3. `go build -o ../../bin/mdtools`
-4. `./bin/mdtools fmt --check content/`
-5. `./bin/mdtools lint content/`
-6. `./bin/mdtools cards content/`
+4. `go vet ./...` 與 `go test ./...`（在 `scripts/mdtools` 執行）
+5. `./bin/mdtools fmt --fix content/`，有改動時提交並 `git push`
+6. `./bin/mdtools lint content/`
+7. `bin/autolink-dict --check`
+8. `./bin/mdtools cards content/`
+9. `bin/alias-check`
 
-`md-check` 失敗時，下一步是回本機跑同一組命令。`fmt --check` 失敗代表格式可由 `fmt --fix` 修正；`lint` 失敗代表標題、front matter、URL、code block 等結構契約不符；`cards` 失敗代表卡片連結、orphan 或 K4 規則需要修。
+推送到 `main` 而有格式偏差時，formatter 那一步把修正提交並推回 `main`，不會因為格式而失敗；pull request 的執行取出的是合併預覽的 commit，不在任何分支上，`git push` 因此失敗。
+
+內容檢查失敗時，成因可以在本機用下面這組命令重現。`fmt --check` 失敗代表格式可由 `fmt --fix` 修正；`lint` 失敗代表標題、front matter、URL、code block 等結構契約不符；`cards` 失敗代表卡片連結、orphan 或 K4 規則需要修。
 
 ```bash
 ./bin/mdtools fmt --check content/

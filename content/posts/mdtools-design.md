@@ -218,7 +218,7 @@ cd "$snap"
 
 ### CI：`.github/workflows/md-check.yml`
 
-推送到 `main`，或對 `main` 開 pull request 時執行。下面只列跟這三個子命令有關的步驟：
+推送到 `main`，或對 `main` 開 pull request 時執行。下面只列跟這三個子命令有關的步驟，並省略設定提交身分（`git config user.name` 與 `user.email`）的兩行：
 
 ```yaml
 - name: mdtools fmt --fix + auto-commit
@@ -235,7 +235,7 @@ cd "$snap"
   run: ./bin/mdtools cards content/
 ```
 
-格式偏差由 CI 自己修好、提交並推回去，不讓 CI 失敗；`lint` 與 `cards` 的 error 沒有自動修法，出現時 CI 失敗。CI 推回去的 commit 本機還沒有，下一次推送之前要先把它併進本機的 `main`，否則遠端會拒絕推送。
+推送到 `main` 而有格式偏差時，CI 自己修好、提交並推回 `main`，不讓 CI 失敗。這個 commit 本機還沒有，下一次推送之前要先把它併進本機的 `main`，否則遠端會拒絕推送。pull request 的執行取出的是合併預覽的 commit，不在任何分支上，`git push` 因此失敗，格式偏差要在本機修好再推。`lint` 與 `cards` 的 error 沒有自動修法，兩種觸發下出現時 CI 都失敗。
 
 ### 安裝 hook
 

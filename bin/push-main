@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """把這次 session 的 commit 併進 main 並推送；本地 main 上別的 session 的 commit 一起推並列出來。
 
-用途：AGENTS.md〈推送〉的 blog repo 那一項。
+用途：docs/rules/commit-push.md〈推送〉的 blog repo 那一項。
 
 用法：
   bin/push-main --mine <這次 session 提交的 commit...>   併進 main 並推送
@@ -11,6 +11,8 @@
 
 行為：
 1. `git fetch -q origin`；失敗就 exit 2（沒有新的 origin/main，推送範圍判不準）。
+   --mine 有 commit 既不在目前的 commit 的歷史裡、也不在 origin/main 上時（在別的分支或 worktree 提交，
+   卻在這裡跑），列出它們、不推送、exit 2：照推的話，自己的 commit 沒有推出去，輸出卻看不出來。
 2. 推送範圍是 `origin/main..<目前的 commit>`（在 main 上時是 main）。不在 --mine 裡的 commit 分兩種：
    - 已經在本地 main 上的：一起推，推送成功後印 `[INCLUDED]` 與那些 commit，執行者寫進總結。
    - 只在目前的分支、worktree 或 detached HEAD 上、還沒進 main 的：印 `[ASK-USER]` 與那些 commit、
@@ -101,6 +103,16 @@ def main():
     target = git("rev-parse", "HEAD").stdout.strip()  # 一律用 sha，detached HEAD 也適用
     if branch == "main":
         target = git("rev-parse", "main").stdout.strip()
+
+    elsewhere = [
+        c for c in sorted(mine) if all(git("merge-base", "--is-ancestor", c, t).returncode != 0 for t in (target, "origin/main"))
+    ]
+    if elsewhere:
+        die(
+            "--mine 的這些 commit 不在目前所在的分支上，也還沒推送，這次沒有推送任何東西。到提交它們的分支或 worktree 重跑：\n"
+            + "\n".join("  " + git("log", "-1", "--format=%h %s", c).stdout.strip() for c in elsewhere),
+            2,
+        )
 
     # 先判斷推送範圍，再動本地的 main：exit 3 時 main 保持原狀。
     pending = git("rev-list", "--reverse", f"origin/main..{target}").stdout.split()

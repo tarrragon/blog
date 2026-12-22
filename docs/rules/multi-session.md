@@ -21,13 +21,13 @@
 討論 session 與審查 session 之間的交接寫在 commit message 裡，不另外傳訊息：討論 session 本來就要把交接的材料（方向、素材說法清單、掃描紀錄）寫進草稿 commit 的 message，再傳一份訊息就多一次交接，而且討論 session 要等到審查 session 開著、手上沒有別的審查，訊息才送得到。
 
 - **標記**：討論 session 在草稿 commit 的 message 最後一段（trailer）寫 `Review-Pending: <審查單位名>`，一個草稿 commit 只寫一個審查單位：`bin/review-queue` 以 commit 為單位比對 `Reviewed` 列的 hash，一個 commit 帶兩個單位時，審完其中一個，另一個單位的這個 commit 也算審過。審查 session 為這次審查提交的 commit 是**修正 commit**，最後一輪沒有改檔、只帶紀錄的那一個也算；標題寫出審查單位名（審查 session 讀 `bin/review-queue` 的警告時，靠標題認出是哪個單位）。各輪之間的修正 commit 在最後一段寫 `Review-Round: <審查單位名>`，`bin/review-queue --check` 靠它判斷這個單位的審查還沒結束。最後一段寫 `Reviewed: <草稿 commit 的 hash...>` 的 commit，讓列到的草稿 commit 不再待審；帶這一行的 commit 有三種：最後一輪的修正 commit、補列漏掉的 hash 的 commit（〈審查 session〉的「修正與提交」）與撤回草稿的 commit（〈停下來交給使用者的情形〉末段），各輪之間的修正 commit 不寫。
-- **審查單位**：一次一起審的那一組檔案（一篇文章與它改到的目錄頁、一支 skill 與它改到的規則分冊）。名字取它的內容（`cost-dimensions`、`multi-session-writing`），分大小寫；延伸文章的單位名用它在 `content/` 底下的路徑去掉 `.md`（`backend/01-database/vendors/mysql/migrate-to-postgresql`），因為不同模組常有同名的檔案（`vendors/sqlite/` 底下也有一篇 `migrate-to-postgresql`），同名的兩個單位會被 `bin/review-queue` 併成一個。同一個單位的草稿可以分好幾個 commit，全部寫完之後才連續提交、隨即推送，因為提交到本地 `main` 的 commit 會被別的 session 一起推出去（`commit-push.md`〈推送〉）；推送之後、`bin/review-queue` 還列著這個單位時照〈不改別的單位的檔案〉「補寫自己的單位」補寫的 commit，以及審查之後改稿再送審的 commit，也算這個單位，每個 commit 都寫同一個名字。
+- **審查單位**：一次一起審的那一組檔案（一篇文章與它改到的目錄頁、一支 skill 與它改到的規則分冊）。名字取它的內容（`cost-dimensions`、`multi-session-writing`），分大小寫；延伸文章的單位名用它在 `content/` 底下的路徑去掉 `.md`（`backend/01-database/vendors/mysql/migrate-to-postgresql`），因為不同模組常有同名的檔案（`vendors/sqlite/` 底下也有一篇 `migrate-to-postgresql`），同名的兩個單位會被 `bin/review-queue` 併成一個。同一個單位的草稿可以分好幾個 commit（提交與推送的時機在〈草稿先提交也要推送〉）；推送之後、`bin/review-queue` 還列著這個單位時照〈不改別的單位的檔案〉「補寫自己的單位」補寫的 commit，以及審查之後改稿再送審的 commit，也算這個單位，每個 commit 都寫同一個名字。
 - **待審 commit 與待審單位**：帶 `Review-Pending`、還沒有被任何 commit 的 `Reviewed` 列到的草稿 commit 是待審 commit；一個單位裡有待審 commit，這個單位就是待審單位。`bin/review-queue` 從 git log 列出待審單位，依最舊的待審 commit 排序，每個待審 commit 印一行 `pending:`，並印出每個單位最新的待審 commit（`latest`）與這個單位的檔案（`file:`：待審 commit 改過的檔案，加上這個單位的草稿 commit 最近一次被 `Reviewed` 列到之後的 `Review-Round` commit 改過的檔案；已經審過的草稿改過的檔案不列）。
 - **計數**：`bin/review-queue` 讀本地 `main` 的 git log，所以在分支或 worktree 上跑也看得到已經推送的草稿（沒有 `main` 時讀哪一條寫在工具的檔頭）；另一個 clone 的提交，併進本地 `main`（例如 pull）之前讀不到。在淺 clone 裡，工具讀不到較舊的草稿，所以以 exit 2 結束、不印計數。stderr 結尾的計數是 `N pending unit(s), M pending commit(s) of K marked commit(s)`。K 是帶 `Review-Pending` 的 commit 數，這個 repo 至少有 b63fedf4 一個；K 是 0 代表讀到的歷史不含 b63fedf4，這時不採用 N 的 0，照〈停下來交給使用者的情形〉處理。K 不是 0 而 N 是 0，代表沒有待審單位。
 
 ## 不改別的單位的檔案
 
-討論 session、審查 session 與延伸文章 session 都在第一次改一個檔案之前，以及提交含這個檔案的 commit 之前，跑 `bin/review-queue`。這個檔案出現在某個待審單位的 `file:` 裡時不改，要改的內容寫進給使用者的回覆，由使用者轉交給提交那個單位草稿的 session（討論 session 或延伸文章 session）。這個 session 這次在審的單位、這個 session 自己提交、還沒有在給使用者的回覆裡交代的草稿所屬的單位，以及討論 session 照本節「補寫自己的單位」那一段補寫的自己的單位，不受這一條限制。所以討論 session 在回覆裡交代草稿之後，到 `bin/review-queue` 不再列出這個單位之前，不走補寫時，自己的單位也照這一條不改。提交之前跑的那一次 `bin/review-queue` 才在某個待審單位的 `file:` 列出這個檔案時，檔案已經改了：這個檔案不放進這次的 commit，改好的內容留在工作樹，把檔案與那個單位名寫進給使用者的回覆。
+討論 session、審查 session 與延伸文章 session 都在第一次改一個檔案之前，以及提交含這個檔案的 commit 之前，跑 `bin/review-queue`。這個檔案出現在某個待審單位的 `file:` 裡時不改，要改的內容寫進給使用者的回覆，由使用者轉交給提交那個單位草稿的 session（討論 session 或延伸文章 session）。這個 session 這次在審的單位、這個 session 自己提交、自己還沒跑 `bin/push-main` 推送的草稿所屬的單位，以及討論 session 照本節「補寫自己的單位」那一段補寫的自己的單位，不受這一條限制。所以討論 session 推送草稿之後，到 `bin/review-queue` 不再列出這個單位之前，不走補寫時，自己的單位也照這一條不改。提交之前跑的那一次 `bin/review-queue` 才在某個待審單位的 `file:` 列出這個檔案時，檔案已經改了：這個檔案不放進這次的 commit，改好的內容留在工作樹，把檔案與那個單位名寫進給使用者的回覆。
 
 理由：兩個 session 改同一個檔案時，提交的一方會被 `bin/commit-files` 的編輯紀錄比對擋下（`[ASK-USER]`），審查的一方審的是過期的版本。不走這套流程的工作沒有這道檢查，`bin/review-queue` 也只讀得到這個 clone 裡的 git log，所以不走這套流程的工作與別的 clone 裡的提交，照樣會跟待審單位改到同一個檔案。
 
@@ -54,7 +54,7 @@
 
 ## 草稿先提交也要推送
 
-草稿先提交再審查，是因為 `bin/commit-files` 只重播提交者自己 session 的 Edit 與 Write（`claude-code.md`〈提交前對照編輯紀錄〉）：草稿沒有提交就交給審查 session，審查 session 提交時 `bin/commit-files` 一定印 `[ASK-USER]`；`bin/review-queue` 也只找得到已經提交的草稿。草稿提交之後，討論 session 隨即自己推送：只提交不推送的話，下一個跑 `bin/push-main` 的 session 會把本地 `main` 上的草稿一起推出去，草稿就在討論 session 把下列上線的情形寫進給使用者的回覆之前上線。
+草稿先提交再審查，是因為 `bin/commit-files` 只重播提交者自己 session 的 Edit 與 Write（`claude-code.md`〈提交前對照編輯紀錄〉）：草稿沒有提交就交給審查 session，審查 session 提交時 `bin/commit-files` 一定印 `[ASK-USER]`；`bin/review-queue` 也只找得到已經提交的草稿。一個單位的草稿全部寫完之後，討論 session 才提交（分成幾個 commit 時連續提交），提交之後隨即自己推送：下一個跑 `bin/push-main` 的 session 會把本地 `main` 上的 commit 一起推出去（`commit-push.md`〈推送〉），寫到一半就提交或提交之後放著的草稿，會在討論 session 把下列上線的情形寫進給使用者的回覆之前上線。
 
 推送 main 會觸發網站部署，推上去的檔案也是每個 session 讀到的版本，所以草稿推送之後到審查結束之前，有下列幾種情形，討論 session 在給使用者的回覆裡寫出這次碰到的那幾種：
 

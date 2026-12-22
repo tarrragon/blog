@@ -77,13 +77,13 @@ make check
 
 ### mdtools
 
-自家寫的 markdown 工具鏈、走 goldmark AST、不靠 regex。三個子命令在 pre-commit、pre-push 與 CI 同時執行：
+自家寫的 markdown 工具鏈、走 goldmark AST、不靠 regex。三個子命令在 pre-commit、pre-push 與 CI 都會執行（`fmt` 在 pre-push 只檢查，另外兩處用 `--fix` 修）：
 
-| 命令                | 角色                                                               |
-| ------------------- | ------------------------------------------------------------------ |
-| `mdtools fmt --fix` | 表格對齊（CJK 雙寬）、列表 / code block 前後空行、有序列表編號一致 |
-| `mdtools lint`      | 標題層級、URL 反釣魚校驗、frontmatter 完整性                       |
-| `mdtools cards`     | 卡片雙向完整性、orphan 偵測、相對連結有效性                        |
+| 命令            | 角色                                                               |
+| --------------- | ------------------------------------------------------------------ |
+| `mdtools fmt`   | 表格對齊（CJK 雙寬）、列表 / code block 前後空行、有序列表編號一致 |
+| `mdtools lint`  | 標題層級、URL 反釣魚校驗、frontmatter 完整性                       |
+| `mdtools cards` | 卡片雙向完整性、orphan 偵測、相對連結有效性                        |
 
 設計 rationale 見 [`content/posts/mdtools-design.md`](./content/posts/mdtools-design.md)、規則合約見 [`content/posts/markdown-writing-spec.md`](./content/posts/markdown-writing-spec.md)。
 
@@ -104,13 +104,15 @@ make check
 
 ### CI
 
-GitHub Actions 在 push 到 `main` 時：
+GitHub Actions 的 workflow：
 
-| Workflow                                | 角色                                       |
-| --------------------------------------- | ------------------------------------------ |
-| `md-check.yml`                          | 自動修格式並提交，再跑 mdtools 的檢查      |
-| `deploy.yml`                            | Hugo build + Pagefind index → GitHub Pages |
-| `claude.yml` / `claude-code-review.yml` | Claude AI code review                      |
+| Workflow                 | 觸發                                  | 角色                                                                                             |
+| ------------------------ | ------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `md-check.yml`           | push 到 `main`、對 `main` 的 PR       | mdtools 的 Go 測試、`fmt --fix`（push 時自動提交）、`lint`、`cards`、自動連結詞典與 alias 的檢查 |
+| `playwright.yml`         | push 到 `main`、對 `main` 的 PR       | 建站後跑瀏覽器測試                                                                               |
+| `deploy.yml`             | push 到 `main`                        | Hugo build + Pagefind index → GitHub Pages                                                       |
+| `claude.yml`             | issue、留言與 review 裡提到 `@claude` | Claude 協作入口                                                                                  |
+| `claude-code-review.yml` | PR 建立或更新                         | Claude AI code review                                                                            |
 
 ## Skill vs 文章：兩種 surface
 
