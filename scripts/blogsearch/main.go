@@ -39,7 +39,7 @@ func usage() {
 	fmt.Fprintln(os.Stderr, `blogsearch — semantic search for blog content
 
 Usage:
-  blogsearch ingest [-content DIR] [-out DIR] [-full]   Update index (incremental by content hash; -full rebuilds)
+  blogsearch ingest [-content DIR] [-out DIR] [-full]   Update index by content hash; -full rebuilds (without it, exit 3 if a full rebuild is needed)
   blogsearch query [-top-k N] [-section S] TEXT          Semantic search
   blogsearch status [-index DIR] [-content DIR]          Show index stats; with -content, report stale files (exit 3)
 

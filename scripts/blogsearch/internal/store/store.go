@@ -59,6 +59,8 @@ func Save(dir string, records []Record, h Header) error {
 	if err := os.MkdirAll(tmp, 0o755); err != nil {
 		return err
 	}
+	// After a successful swap tmp no longer exists and this does nothing.
+	defer os.RemoveAll(tmp)
 	if err := saveVectors(filepath.Join(tmp, "vectors.bin"), records, dim); err != nil {
 		return err
 	}
@@ -221,7 +223,7 @@ func LoadTexts(dir string, indices []int) (map[int]string, error) {
 	return result, nil
 }
 
-// Load loads all records (vectors + metadata + text). Used by status command.
+// Load loads all records (vectors + metadata + text) for an incremental ingest.
 func Load(dir string) ([]Record, error) {
 	metas, vectors, dim, err := LoadForSearch(dir)
 	if err != nil {

@@ -2,7 +2,7 @@
 name: content-folder-migration
 description: 把 content/ 的資料夾收進大分類、把單篇文章搬進 hands-on/ 或改檔名時用：dry-run、搬移前的檢查、殘留引用、驗證與提交。觸發詞：content 搬移、資料夾遷移、首頁分類收斂、大分類、改網址、Hugo aliases、空 section、空列表。
 metadata:
-  version: 1.4.0
+  version: 1.5.0
 ---
 
 # content 資料夾與文章的搬移
@@ -66,7 +66,7 @@ metadata:
 
 ## 搬移之後
 
-- **語意搜尋的 index**：blogsearch 的向量 index 記的是舊路徑。整批搬移提交之後，照 `blogsearch-lifecycle` skill〈何時提醒 vs 何時自動執行〉的「刪除、搬移或改名 content 之後」那一列提示使用者。
+- **語意搜尋的 index**：blogsearch 的向量 index 記的是舊路徑。整批搬移推送之後，照 `blogsearch-lifecycle` skill〈什麼時候更新〉更新。
 - **舊分支 merge 回來**：分支上新增在舊路徑的檔案，對它們再跑一次 `bin/content-move`，再跑 `bin/alias-check` 與 `./bin/mdtools cards content/`。舊網址的前綴空出來之後，有人在那裡新建一頁就會蓋掉 alias；pre-commit 的 `alias-check` 會擋下這種提交。
 
 ## 範例：going-live、infra、ci、operations、monitoring 收進 devops

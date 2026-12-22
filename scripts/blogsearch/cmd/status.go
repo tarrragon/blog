@@ -15,7 +15,8 @@ import (
 
 // Status prints index stats and, when -content is given, how far the index
 // is behind the content directory. Exit codes: 0 up to date, 1 error or no
-// index, 3 index exists but is stale (an incremental ingest would change it).
+// index, 3 index exists but is stale (content changed, or the scheme differs
+// and only a full rebuild can update it).
 func Status(args []string) int {
 	fs := flag.NewFlagSet("status", flag.ExitOnError)
 	indexDir := fs.String("index", ".blogsearch", "index directory")
@@ -53,8 +54,8 @@ func Status(args []string) int {
 		return 0
 	}
 
-	if idx.ChunkerVersion != chunk.Version || idx.Model != embed.Model || idx.Files == nil {
-		fmt.Printf("stale:      scheme differs from this binary (chunker %q, model %q): next ingest is a full rebuild\n",
+	if schemeDiffers(idx) {
+		fmt.Printf("stale:      scheme differs from this binary (chunker %q, model %q): needs full rebuild (ingest -full)\n",
 			chunk.Version, embed.Model)
 		return 3
 	}

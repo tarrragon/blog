@@ -18,9 +18,10 @@ var (
 type batchRequest struct {
 	Model string   `json:"model"`
 	Input []string `json:"input"`
-	// Truncate asks Ollama to cut inputs longer than the model's context
-	// instead of rejecting the whole batch; the chunker already keeps chunks
-	// under the cap, so this only covers token-estimate misses.
+	// Truncate asks Ollama to cut inputs longer than the model's context. It
+	// does not cover every input: Ollama 0.23.2 cuts long ASCII text but still
+	// answers 400 to 2047 or more Chinese characters, so the chunker's cap is
+	// what keeps chunks within the context.
 	Truncate bool `json:"truncate"`
 }
 

@@ -1,5 +1,7 @@
 # CHANGELOG
 
+**Version**: 1.5.0 — 「搬移之後」的 blogsearch 那一項改指 `blogsearch-lifecycle`〈什麼時候更新〉：原本指的〈何時提醒 vs 何時自動執行〉在該 skill 2.0.0 刪除，處置也從提示使用者改成推送之後直接增量更新。
+
 **Version**: 1.4.0 — 驗證表的 `bin/autolink-dict` 那一列改寫：第一層資料夾沒有登記在 `data/autolink.toml` 的 `[scopes]` 或 `[unlisted]` 時，工具印出要改的資料夾並 exit 2（原本沒列進去的資料夾不做自動連結而沒有警告）；詞典的編輯紀錄對照改由生成器重算，不再每次交給使用者決定。
 
 **Version**: 1.3.0 — 驗證表加一列 `bin/autolink-dict`（排在 `mdtools cards` 之前，cards 的孤兒卡檢查讀這份詞典）：自動連結的詞典 `data/autolink_terms.json` 記的是卡片路徑與第一層資料夾，搬了知識卡之後要重產生並一起提交；第一層資料夾新增、改名或被收進大分類時，先改 `data/autolink.toml` 的 `[scopes]`，否則那些資料夾整批不做自動連結而沒有警告。pre-commit 的 `bin/autolink-dict --check --staged` 只擋詞典過期，擋不到 `[scopes]` 漏改。

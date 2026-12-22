@@ -16,23 +16,64 @@ import (
 	"blog/scripts/blogsearch/internal/store"
 )
 
+// loadReusable returns the existing index when its chunks can be reused, or
+// the reason a full rebuild is needed.
+func loadReusable(dir string) (map[string]store.FileEntry, []store.Record, string) {
+	hdr, err := store.LoadHeader(dir)
+	if err != nil {
+		return nil, nil, fmt.Sprintf("no readable index at %s: %v", dir, err)
+	}
+	if schemeDiffers(hdr) {
+		return nil, nil, fmt.Sprintf("index scheme changed (chunker %q→%q, model %q→%q)",
+			hdr.ChunkerVersion, chunk.Version, hdr.Model, embed.Model)
+	}
+	records, err := store.Load(dir)
+	if err != nil {
+		return nil, nil, fmt.Sprintf("existing index unreadable: %v", err)
+	}
+	return hdr.Files, records, ""
+}
+
+// schemeDiffers reports whether idx was built with another chunker or model.
+func schemeDiffers(idx store.Index) bool {
+	return idx.ChunkerVersion != chunk.Version || idx.Model != embed.Model || idx.Files == nil
+}
+
 // Ingest builds or updates the index.
 //
 // By default it is incremental: files whose content hash matches the stored
 // one keep their existing chunks and vectors; changed and new files are
 // re-chunked and re-embedded; files no longer under -content are dropped.
-// A full rebuild happens when there is no index, when -full is given, or when
-// the stored chunker version or model differs from the current one.
+// A full rebuild takes far longer, so it only happens with -full. Without it,
+// ingest stops with exit 3 when the existing index cannot be reused: there is
+// none, it is unreadable, or its chunker version or model differs.
 func Ingest(args []string) int {
 	fs := flag.NewFlagSet("ingest", flag.ExitOnError)
 	contentRoot := fs.String("content", "content", "content directory to index")
 	outDir := fs.String("out", ".blogsearch", "output directory for index")
 	tokenCap := fs.Int("chunk-tokens", 400, "soft token cap per chunk")
 	batchSize := fs.Int("batch", 32, "chunks per embedding request")
-	full := fs.Bool("full", false, "ignore the existing index and rebuild everything")
+	full := fs.Bool("full", false, "rebuild everything; required when there is no reusable index")
 	fs.Parse(args)
 
 	start := time.Now()
+
+	reuse := map[string][]store.Record{}
+	oldFiles := map[string]store.FileEntry{}
+	mode := "full"
+	if !*full {
+		files, old, reason := loadReusable(*outDir)
+		if reason != "" {
+			fmt.Fprintf(os.Stderr, "needs full rebuild: %s\nrerun with -full (make rebuild)\n", reason)
+			return 3
+		}
+		mode = "incremental"
+		oldFiles = files
+		for _, r := range old {
+			reuse[r.Meta.Source] = append(reuse[r.Meta.Source], r)
+		}
+	}
+
 	if err := embed.Ping(); err != nil {
 		fmt.Fprintf(os.Stderr, "ingest: %v\n", err)
 		return 1
@@ -44,29 +85,6 @@ func Ingest(args []string) int {
 		return 1
 	}
 
-	// Reuse chunks from the existing index when its scheme matches.
-	reuse := map[string][]store.Record{}
-	oldFiles := map[string]store.FileEntry{}
-	mode := "full"
-	if !*full {
-		if hdr, err := store.LoadHeader(*outDir); err == nil {
-			if hdr.ChunkerVersion == chunk.Version && hdr.Model == embed.Model && hdr.Files != nil {
-				old, err := store.Load(*outDir)
-				if err != nil {
-					fmt.Fprintf(os.Stderr, "ingest: existing index unreadable, rebuilding: %v\n", err)
-				} else {
-					mode = "incremental"
-					oldFiles = hdr.Files
-					for _, r := range old {
-						reuse[r.Meta.Source] = append(reuse[r.Meta.Source], r)
-					}
-				}
-			} else {
-				fmt.Printf("index scheme changed (chunker %q→%q, model %q→%q): full rebuild\n",
-					hdr.ChunkerVersion, chunk.Version, hdr.Model, embed.Model)
-			}
-		}
-	}
 	fmt.Printf("indexing %s (%s, %d files) ...\n", *contentRoot, mode, len(files))
 
 	var records []store.Record
@@ -108,7 +126,8 @@ func Ingest(args []string) int {
 		meta := extractMeta(path, *contentRoot, string(data))
 
 		if prev, ok := oldFiles[meta.source]; ok && prev.Hash == hash {
-			if recs, ok := reuse[meta.source]; ok && len(recs) == prev.Chunks {
+			// A file with only frontmatter has 0 chunks and no entry in reuse.
+			if recs := reuse[meta.source]; len(recs) == prev.Chunks {
 				records = append(records, recs...)
 				newFiles[meta.source] = prev
 				kept++

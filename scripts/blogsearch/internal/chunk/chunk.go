@@ -8,26 +8,19 @@ import (
 // Version identifies the chunking scheme. Ingest stores it in the index and
 // rebuilds every file when it changes, because chunks made by different
 // schemes cannot be mixed in one index.
-const Version = "sections-v1"
+const Version = "sections-v2"
 
 var (
 	frontmatterRe = regexp.MustCompile(`(?s)^---\n.*?\n---\n`)
 	blankLineRe   = regexp.MustCompile(`\n\s*\n`)
-	h2Re          = regexp.MustCompile(`(?m)^## +(.+?)\s*$`)
-	fenceRe       = regexp.MustCompile("(?m)^(```|~~~)")
+	h2Re          = regexp.MustCompile(`^## +(.+?)\s*$`)
+	fenceRe       = regexp.MustCompile("^\\s*(`{3,}|~{3,})(.*)$")
 )
 
 type Chunk struct {
 	Text     string
 	Heading  string
 	ChunkIdx int
-}
-
-// Markdown splits text into paragraph groups of roughly softTokenCap tokens.
-// It is the pre-sections-v1 scheme, kept for callers that want plain chunks.
-func Markdown(text string, softTokenCap int) []Chunk {
-	text = frontmatterRe.ReplaceAllString(text, "")
-	return packParagraphs(text, softTokenCap, "", "", 0)
 }
 
 // Sections splits a markdown article at its `##` headings and packs each
@@ -71,27 +64,38 @@ func Sections(text, title, description string, softTokenCap int) []Chunk {
 	return chunks
 }
 
-// h2Locations returns `##` heading matches that are not inside fenced code.
+// h2Locations returns the `##` headings that are not inside fenced code, each
+// as {line start, line end, heading start, heading end}.
+//
+// A fence closes only on a line with the same character, at least as many of
+// them, and nothing after it, so a ```` block can show a ``` block. Any
+// indentation is accepted, because fences inside list items are indented.
 func h2Locations(body string) [][]int {
-	inFence := make([]bool, len(body)+1)
-	open := false
-	last := 0
-	for _, f := range fenceRe.FindAllStringIndex(body, -1) {
-		for i := last; i < f[0]; i++ {
-			inFence[i] = open
-		}
-		open = !open
-		last = f[0]
-	}
-	for i := last; i < len(body); i++ {
-		inFence[i] = open
-	}
-
 	var out [][]int
-	for _, loc := range h2Re.FindAllStringSubmatchIndex(body, -1) {
-		if !inFence[loc[0]] {
-			out = append(out, loc)
+	fence := "" // the marker that opened the current fence; "" outside one
+	for start := 0; start < len(body); {
+		end := len(body)
+		if i := strings.IndexByte(body[start:], '\n'); i >= 0 {
+			end = start + i
 		}
+		line := body[start:end]
+		if m := fenceRe.FindStringSubmatch(line); m != nil {
+			marker, rest := m[1], m[2]
+			switch {
+			case fence == "":
+				// A backtick in the info string means inline code, not a fence.
+				if marker[0] != '`' || !strings.Contains(rest, "`") {
+					fence = marker
+				}
+			case marker[0] == fence[0] && len(marker) >= len(fence) && strings.TrimSpace(rest) == "":
+				fence = ""
+			}
+		} else if fence == "" {
+			if m := h2Re.FindStringSubmatchIndex(line); m != nil {
+				out = append(out, []int{start, end, start + m[2], start + m[3]})
+			}
+		}
+		start = end + 1
 	}
 	return out
 }
