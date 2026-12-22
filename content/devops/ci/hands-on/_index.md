@@ -1,7 +1,6 @@
 ---
 title: "CI/CD 的實作紀錄"
 date: 2026-12-22
-draft: true
 description: "要照著量測 GitHub Actions 的 job 時間花在哪些步驟，或要設定快取與自建映像檔並比較前後的秒數時，查實際跑過的 workflow、指令與量到的值"
 weight: 33
 tags: ["CI", "CD", "hands-on"]
