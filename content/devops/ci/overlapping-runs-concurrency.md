@@ -2,7 +2,7 @@
 title: "連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成"
 date: 2026-12-22
 draft: true
-description: "推送的間隔比 CI 的執行時間短時，多次執行同時進行的後果：測試跑完時結果已經過期、GitHub Pages 以 due to in progress deployment 拒收部署、網站內容退回舊版；GitHub Actions 的 concurrency 在不設、排隊、取消（新的推送中止進行中的執行）與全部排隊時的實測，鎖住整個 workflow 與只鎖部署 job 各自適合的部署，用一個 repo 的推送紀錄推算各設定完成幾次、要等多久才有結果，哪些執行要共用一把鎖與選設定的條件，執行顯示 cancelled 時怎麼分辨成因，以及各設定降低與帶進的成本"
+description: "推送的間隔比 CI 的執行時間短時，多次執行同時進行的後果：測試跑完時結果已經過期、GitHub Pages 以 due to in progress deployment 拒收部署、網站內容退回舊版；GitHub Actions 的 concurrency 在不設、排隊、取消（新的推送中止進行中的執行）與全部排隊時的實測，鎖住整個 workflow 與只鎖部署 job 各自適合的部署，用一個 repo 的推送紀錄推算各設定完成幾次、要等多久才有結果，哪些執行要共用一把鎖與選設定的條件，執行顯示 cancelled 時怎麼分辨成因，以及加上之後省下與付出的成本"
 weight: 32
 tags: ["CI", "CD", "GitHub Actions", "concurrency", "deployment", "cost"]
 ---
@@ -15,8 +15,8 @@ tags: ["CI", "CD", "GitHub Actions", "concurrency", "deployment", "cost"]
 - 用一個 repo 的推送紀錄，推算各設定完成幾次測試、推送之後多久有結果。
 - 哪些執行要共用一把鎖，以及選設定的條件：結果是否可由較新的一次取代、中途停止的影響、推送的密度、執行之間共用的狀態。
 - 同一個 workflow 由 PR 與主分支共用、或同時放測試與部署時的寫法，以及改了設定之後怎麼比較效果。
-- 執行顯示 cancelled 時怎麼分辨成因：由排隊或取消的規則造成、逾時、手動取消。
-- 各設定在每個成本面向降低與帶進的成本。
+- 執行顯示 cancelled 時怎麼分辨成因：由排隊或取消的規則造成、逾時、兩層鎖同名、手動取消。
+- 加上 `concurrency` 之後省下與付出的成本。
 
 縮短單次執行的時間，以及 runner（執行 job 的機器）的選擇，不在本篇。合併佇列也不在本篇：它讓等待合併的 PR 依序測試、通過才合併，運作與取捨在 [CI pipeline 的成本面向：排隊、準備與執行時間、計費方式與合併造成的重跑各自的降低手段，以及 runner 配置的判斷](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈協作成本：重跑的成因與各自的降低手段〉。GitHub 內建的合併佇列只開放給組織帳號（organization）擁有的公開 repo，以及使用 GitHub Enterprise Cloud 的組織的私有 repo（[Managing a merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)）；`concurrency` 沒有這項限制，直接推送主分支的 repo 也用得到。
 
@@ -47,7 +47,7 @@ concurrency:
 
 - **`group`**：上面的寫法由 workflow 名稱與 `github.ref` 組成。`github.ref` 在推送觸發時是分支（`refs/heads/main`）；在 `pull_request` 觸發時是 GitHub 替那個 PR 建的合併結果的參照（merge ref，`refs/pull/<編號>/merge`）。所以用這兩種事件觸發時，每條分支、每個 PR 各有一把鎖。少了 workflow 名稱，同一條分支上的測試與部署會共用一把鎖；少了 `github.ref`，兩條分支的測試會共用一把鎖，互相取消或等待。
 - **`cancel-in-progress`**：新的執行觸發時，是否取消同一個 `group` 裡進行中的那一次。預設是 `false`，適合中斷之後會留下半完成狀態的工作，例如部署（從機制推論，文件沒有說明選這個預設值的理由）。
-- **`queue`**：等待的執行可以有幾次。預設是 `single`，只留最晚開始等待的那一次，更早的等待者被取消，適合最新一次已經包含前面內容的工作（同樣是推論）。改成 `max` 時最多留 100 次，滿了之後被取消的是新加入的那一次。`queue: max` 不能跟 `cancel-in-progress: true` 一起用，兩個都寫時 workflow 的驗證會失敗。
+- **`queue`**：等待的執行可以有幾次。預設是 `single`，只留最晚開始等待的那一次，更早的等待者被取消，適合最新一次已經包含前面內容的工作（同樣是推論）。改成 `max` 時最多留 100 次，滿了之後被取消的是新加入的那一次。`queue: max` 不能跟 `cancel-in-progress: true` 寫在同一個 `concurrency` 裡，兩個都寫時 workflow 的驗證會失敗。
 
 這幾個鍵的組合分成不設、排隊、取消與全部排隊：
 
@@ -69,7 +69,7 @@ concurrency:
 | 取消：`cancel-in-progress: true` | 前三次在執行途中取消，最後一次跑完             | 1          | 2 分 45 秒                       |
 | 全部排隊：`queue: max`           | 四次依序跑完                                   | 4          | 7 分 21 秒                       |
 
-除了不設，最後一次推送都比較晚有結果，多出來的時間花在等前面的執行。設成排隊時，最後一次要先等第一次跑完，再跑自己的 120 秒。設成取消時比不設多花約半分鐘，因為新的執行要等前一次停下來才開始；前一次多久停下來依工作而變，這裡的 `sleep` 收到訊號就結束，有 `if: always()` 的清理步驟時會更久。設成全部排隊時，等待隨推送的次數累積，每多一次推送，最後一次多等的時間約是一次執行時間減去推送的間隔（這次實測約 130 秒減 27 秒），推送的間隔越短，累積得越快。
+除了不設，最後一次推送都比較晚有結果，多出來的時間花在等前面的執行。設成排隊時，最後一次要先等第一次跑完，再跑自己的 120 秒。設成取消時比不設多花約半分鐘，因為新的執行要等前一次停下來才開始；前一次多久停下來依工作而變，這裡的 `sleep` 收到訊號就結束，有 `if: always()` 的清理步驟時會更久。設成全部排隊時，等待隨推送的次數累積，每多一次推送，最後一次多等的時間約是一次執行時間減去推送的間隔（這次實測約 130 秒減 27 秒，130 秒是 `sleep` 的 120 秒加上 job 啟動與收尾），推送的間隔越短，累積得越快。
 
 ## 鎖住整個 workflow 與只鎖部署 job：部署順序、上線等待時間與各自適合的部署
 
@@ -117,7 +117,7 @@ concurrency:
 
 鎖設在 workflow 層時，順序仍然沒有保證。GitHub 依各次開始等鎖的先後放行，而開始等鎖的時間會有差異，所以文件寫明不保證順序（同一份 [Control the concurrency of workflows and jobs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency)）。在 GitHub 上重跑較舊的失敗部署，也會讓網站退回舊版，因為重跑用的是原本那個 commit（[Re-running workflows and jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)）；後面已經有較新的部署時，要重跑的是最新的那一次。要完全避免退回舊版，部署步驟要自己查目前上線的是哪一個 commit，較舊的就不部署。
 
-所以網站這類只留最新內容的部署，鎖設在 workflow 層比較合適，付出的是上線要多等一次執行，以及順序偶爾顛倒時，舊內容會留到下一次部署。
+所以網站這類只留最新內容的部署，鎖設在 workflow 層比較合適，付出的是上線最多要多等前一次執行跑完，以及順序偶爾顛倒時，舊內容會留到下一次部署。
 
 建置很長、等不起將近兩次執行時間時，只鎖部署 job 比較合適，條件是部署步驟會自己比對 commit，而且部署 job 的鎖加上 `queue: max`。只比對 commit 而用預設的 `queue: single` 時，較舊的 commit 開始等鎖，仍然會讓正在等鎖的最新 commit 被取消，最新的內容就沒有部署。等待的全部留下來依序執行時，等待沒有超過 100 次，最新的就輪得到，較晚開始等鎖的舊 commit 比對之後立刻停下；依序到達的每一次仍然會完整部署，所以部署的時間要比推送的間隔短，等待才不會累積（從規則推論，沒有實測）。部署步驟還不會比對 commit 時，鎖留在 workflow 層。
 
@@ -126,9 +126,9 @@ concurrency:
 部署改成排隊之後，一次卡住的部署會佔住鎖，在它結束之前後面的部署都不會開始。`timeout-minutes` 寫在 `jobs.<job_id>` 底下，控制一個 job 最多執行多久，從 job 開始執行算起，超過就由 GitHub 取消（[Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)）。佔住鎖的時間上限依鎖的位置而不同：
 
 - **鎖設在部署 job**：部署 job 開始執行之後，上限就是它自己的 `timeout-minutes`。
-- **鎖設在 workflow 層**：佔住鎖的是整次執行，上限是依序執行的各個 job 的 `timeout-minutes` 相加，再加上等 runner 的時間；其中一個 job 沒有設，就用 360 分鐘計（從機制推論）。
+- **鎖設在 workflow 層**：佔住鎖的是整次執行，上限是依序執行的各個 job 的 `timeout-minutes` 相加，再加上等 runner 的時間；其中一個 job 沒有設，就用預設的 360 分鐘計（從機制推論）。
 
-部署的 `environment` 要人核准時，等待核准的時間不算在 `timeout-minutes` 裡，沒有人處理時要到 30 天才自動失敗（[Control deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments)）。鎖設在 workflow 層時，這段時間執行還沒有結束，所以部署 job 的 `timeout-minutes` 設 10 分鐘，鎖仍然可能被佔住 30 天，後面的部署都不會開始（從機制推論）。鎖設在要核准的那個 job 時，也有人回報等待核准會佔住鎖（[community discussion 17401](https://github.com/orgs/community/discussions/17401)，官方文件沒有寫）。要讓等待核准的執行不佔鎖，把核准拆成前面一個不寫 `concurrency` 的 job，鎖寫在後面實際部署的 job（同一則討論的做法，本篇沒有實測）。核准的人還要確認那一次是最新的 commit，因為核准較舊的一次會把正式環境換回舊版。
+部署 job 寫了 `environment`（GitHub 的部署環境設定）、而那個環境要人核准時，等待核准的時間不算在 `timeout-minutes` 裡，沒有人處理時要到 30 天才自動失敗（[Control deployments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/control-deployments)）。鎖設在 workflow 層時，這段時間執行還沒有結束，所以部署 job 的 `timeout-minutes` 設 10 分鐘，鎖仍然可能被佔住 30 天，後面的部署都不會開始（從機制推論）。鎖設在要核准的那個 job 時，也有人回報等待核准會佔住鎖（[community discussion 17401](https://github.com/orgs/community/discussions/17401)，官方文件沒有寫）；同一則討論有人把核准移到持有鎖的 job 之前，本篇沒有實測。所以不打算核准的執行要按拒絕，鎖才會釋放；核准的人還要確認那一次是最新的 commit，因為核准較舊的一次會把正式環境換回舊版。
 
 預設的 360 分鐘適合執行時間不固定、也沒有其他執行在等它的工作（從機制推論，文件沒有說明選這個值的理由）；有別的執行在等的 job，合適的值是平常最長的執行時間加上一段餘裕。設得比正常的部署還短時，部署會在途中停下，留下半完成的狀態。[本 blog 專案的 GitHub Actions workflow](/devops/ci/blog-project-deploy/github-actions-workflows/) 的〈Deploy Hugo site to Pages〉寫了一個實際的部署 workflow 怎麼設這把鎖，以及各 job 的 `timeout-minutes` 取多長。
 
@@ -152,7 +152,7 @@ concurrency:
 | 排隊     | 86 次      | 1096 分鐘    | 14.8 分鐘            | 27.2 分鐘          |
 | 全部排隊 | 98 次      | 1247 分鐘    | 15.1 分鐘            | 126.2 分鐘         |
 
-設成取消時，98 次裡跑完 58 次，其餘 40 次被取消（前面過期的 41 次，有一次的下一次推送不在這 98 次裡，推算沒有計入）。
+設成取消時，98 次裡跑完 58 次，其餘 40 次被取消。前面過期的測試是 41 次，多出來的那一次排在 98 次的最後，後面沒有推送可以拿來推算，所以算成跑完。
 
 各設定的中位數接近，推送密集的時段才拉開差距，反映在最久的那一欄：
 
@@ -166,8 +166,10 @@ concurrency:
 
 在 GitHub 上補跑沿用的是原本的 commit 與分支，所以會進同一把鎖（從文件推論，沒有實測）：
 
-- 設成排隊時，一次重跑好幾個，仍然只有進行中與最晚開始等待的會跑完，所以要一個跑完再按下一個。
-- 設成取消時，補跑會取消進行中的最新一次，下一次推送也會取消補跑。推送還在進行時，在本機用 `git bisect` 逐次對半找比較合適。
+- 設成排隊時，一次重跑好幾個，仍然只有進行中與最晚開始等待的會跑完，所以要一個跑完再按下一個。等待中的補跑也會被下一次推送取消。
+- 設成取消時，補跑會取消進行中的最新一次，下一次推送也會取消補跑。
+
+所以推送還在進行時，在本機用 `git bisect` 逐次對半找比較合適。
 
 ## 選擇設定的條件：哪些執行共用一把鎖、結果能否由較新的一次取代、中途停止的影響與推送的密度
 
@@ -177,15 +179,15 @@ concurrency:
 
 執行共用一把鎖的理由有兩種：較新的一次能取代較舊的，例如同一個 PR 的測試；或讀寫同一份外部狀態，不能同時進行，例如部署到同一個網站。`group` 的名稱決定鎖的範圍：
 
-| 執行之間的關係                               | `group` 的名稱                                                 | 寫在哪一層                                                                            | 名稱寫錯時的後果                                                                |
-| -------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| 同一條分支或同一個 PR 的測試，不共用外部狀態 | `${{ github.workflow }}-${{ github.ref }}`                     | workflow 層                                                                           | 少了 `github.ref` 時，不同分支與 PR 的測試共用一把鎖，互相取消或等待            |
-| 部署到同一個目標，不論由哪個 workflow 觸發   | 代表那個目標的固定字串，例如 `pages`                           | 只放部署的 workflow 寫在 workflow 層；同一份 workflow 也由 PR 觸發時寫在部署 job 底下 | 名稱含 workflow 或分支時，另一個 workflow 或分支的部署會同時進行                |
-| 用 matrix 一次部署到好幾個目標               | 固定字串加上 matrix 的變數，例如 `deploy-${{ matrix.region }}` | 部署 job 底下，workflow 層讀不到 matrix 的變數                                        | 名稱都相同、目標有三個以上時，同一次執行的部署 job 互相取消，有的目標沒有部署到 |
-| 由 tag 觸發的發布，都會改同一份檔案          | 代表那份檔案的固定字串，例如 `release`                         | workflow 層，或會改那份檔案的 job 底下                                                | 用 `github.ref` 組成時，每個 tag 各有一把鎖，彼此不會等待                       |
-| 好幾個 PR 的測試共用同一個測試資料庫         | 代表那個資料庫的固定字串，例如 `test-db`                       | 測試 job 底下                                                                         | 用 `github.ref` 組成時，每個 PR 各有一把鎖，擋不住互相干擾                      |
+| 執行之間的關係                               | `group` 的名稱                                                 | 寫在哪一層                                                                                                                    | 名稱寫錯時的後果                                                                |
+| -------------------------------------------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 同一條分支或同一個 PR 的測試，不共用外部狀態 | `${{ github.workflow }}-${{ github.ref }}`                     | workflow 層                                                                                                                   | 少了 `github.ref` 時，不同分支與 PR 的測試共用一把鎖，互相取消或等待            |
+| 部署到同一個目標，不論由哪個 workflow 觸發   | 代表那個目標的固定字串，例如 `pages`                           | 只放部署的 workflow 寫在 workflow 層；同一份 workflow 也由 PR 觸發時，照〈PR 與主分支、測試與部署共用一個 workflow 時的寫法〉 | 名稱含 workflow 或分支時，另一個 workflow 或分支的部署會同時進行                |
+| 用 matrix 一次部署到好幾個目標               | 固定字串加上 matrix 的變數，例如 `deploy-${{ matrix.region }}` | 部署 job 底下，workflow 層讀不到 matrix 的變數                                                                                | 名稱都相同、目標有三個以上時，同一次執行的部署 job 互相取消，有的目標沒有部署到 |
+| 由 tag 觸發的發布，都會改同一份檔案          | 代表那份檔案的固定字串，例如 `release`                         | workflow 層，或會改那份檔案的 job 底下                                                                                        | 用 `github.ref` 組成時，每個 tag 各有一把鎖，彼此不會等待                       |
+| 好幾個 PR 的測試共用同一個測試資料庫         | 代表那個資料庫的固定字串，例如 `test-db`                       | 測試 job 底下                                                                                                                 | 用 `github.ref` 組成時，每個 PR 各有一把鎖，擋不住互相干擾                      |
 
-用 matrix 部署的 workflow 是唯一的部署來源時，把固定字串的鎖設在 workflow 層更簡單：同一次執行的幾個目標照常同時部署，不同次的執行一次一個。鎖寫在部署 job 底下時，要照只鎖部署 job 的條件比對 commit、加上 `queue: max`，否則幾個目標可能停在不同的 commit。
+用 matrix（同一個 job 依一組變數展開成好幾份）部署的 workflow 是唯一的部署來源時，把固定字串的鎖設在 workflow 層更簡單：同一次執行的幾個目標照常同時部署，不同次的執行一次一個。鎖寫在部署 job 底下時，要照只鎖部署 job 的條件比對 commit、加上 `queue: max`，否則幾個目標可能停在不同的 commit。
 
 能互相取代的執行，跟不能同時進行的執行，範圍可能不同，這時一把鎖不夠用，要拆成兩層：workflow 層的鎖管哪幾次能互相取代，job 層的鎖管哪幾次不能同時進行。好幾個 PR 的測試共用一個測試資料庫時就是這樣：同一個 PR 的新測試可以取代舊的，不同 PR 的測試不能同時進行，也不能互相取代。
 
@@ -201,7 +203,9 @@ jobs:
       queue: max
 ```
 
-workflow 層讓同一個 PR 的新推送取消舊的測試，job 層讓不同 PR 的測試依序使用資料庫。測試會因此在途中停下，所以每次測試開始時要先重設資料（從規則推論，沒有實測）。
+workflow 層讓同一個 PR 的新推送取消舊的測試，job 層讓不同 PR 的測試依序使用資料庫；取消與 `queue: max` 分屬兩把鎖，所以可以並存。測試會因此在途中停下，所以每次測試開始時要先重設資料（以上從規則推論，沒有實測）。
+
+同一份 workflow 也由推送主分支觸發時，這個區塊同樣會取消主分支進行中的測試。主分支的每一次都要有結果時，workflow 層改用〈PR 與主分支、測試與部署共用一個 workflow 時的寫法〉裡含 `github.run_id` 的區塊，job 層不變。
 
 兩層的名稱要不同。名稱相同時，job 等的是自己這次執行已經佔住的鎖，GitHub 會取消它，註記是 `Canceling since a deadlock for concurrency group`（[vscode-github-actions issue 135](https://github.com/github/vscode-github-actions/issues/135)）。被其他 workflow 呼叫的 reusable workflow 也要用不同的名稱：裡面的 `github.workflow` 是呼叫端的名稱，兩邊用同一個公式就會撞名，設成取消時被取消的是呼叫端（[Reusing workflow configurations](https://docs.github.com/en/actions/reference/workflows-and-actions/reusing-workflow-configurations)）。
 
@@ -223,23 +227,25 @@ workflow 層讓同一個 PR 的新推送取消舊的測試，job 層讓不同 PR
 | 全部排隊 | 不行                     | 共用外部狀態，同時執行會互相干擾                                             | 好幾個 PR 共用同一個測試資料庫；每次都在同一份索引檔加一列的發布 |
 | 不設     | 不行                     | 不共用外部狀態                                                               | 要直接看出哪一次推送造成失敗的主分支測試                         |
 
+只鎖部署 job 的網站部署是這張表的例外：較新的一次取代得了較舊的，仍然要設成全部排隊，並由部署步驟比對 commit，因為 `queue: single` 留下的是最晚開始等待的那一次，不一定是最新的 commit。
+
 **取消**適合不共用外部狀態的 PR 測試，因為審查與合併依據的是最新 commit 的結果，舊 commit 的結果沒有人用。
 
 **排隊**適合進行中的那一次要跑完的工作，原因有兩類。設成取消會一直沒有結果的，例如每小時觸發一次、每次要跑 90 分鐘的掃描。中途停下來會留下半完成狀態的，例如：
 
-- 用整份內容取代舊版、鎖設在 workflow 層的部署。只鎖部署 job 時要改成全部排隊，並由部署步驟比對 commit，因為 `queue: single` 留下的是最晚開始等待的那一次，不一定是最新的 commit，見〈鎖設在 workflow 層的部署順序與等待，以及鎖設在哪一層的條件〉。
+- 用整份內容取代舊版、鎖設在 workflow 層的部署。
 - 合併之後從主分支執行的 Terraform apply。中途中斷可能留下沒有釋放的 Terraform state 鎖，之後的 apply 全部卡住。
 - 用版本化 migration 工具套用的資料庫變更。工具記錄套用到哪一份，最新一次會補上前面還沒套用的，所以少跑中間幾次不會少掉變更，見 [1.20 Schema 變更由誰寫出、何時套用：應用程式啟動時依 model 改 schema、從 model 差異產生 migration 檔、宣告目標 schema 與手寫版本化 migration](/backend/01-database/schema-change-management/)。
 
 **全部排隊**適合每一次都做了別次不會做的事、而且同時執行會互相干擾的工作，少跑一次就少了那一份成果。套件的發布是一例：每次推送各發布一個版本，又都在同一份版本索引檔加上自己那一列。
 
-好幾個 PR 的測試共用同一個測試資料庫是另一例。較新的一次可能屬於別的 PR，取代不了這一個 PR 的結果；這把鎖設成排隊時，PR B 的推送會取消 PR A 等待中的測試，A 因此不能合併。鎖設在 job 層時，A 的必要檢查顯示 cancelled，不在 GitHub 接受的狀態（success、skipped、neutral）裡（[Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)）；鎖設在 workflow 層時，被取消的那一次一個 job 都沒有開始，沒有檢查結果可以回報，PR 的頁面停在 `Expected — Waiting for status to be reported`。
+好幾個 PR 的測試共用同一個測試資料庫是另一例。較新的一次可能屬於別的 PR，取代不了這一個 PR 的結果；這把鎖設成排隊時，PR B 的推送會取消 PR A 等待中的測試，A 因此不能合併。鎖設在 job 層時，A 的必要檢查顯示 cancelled，不在 GitHub 接受的狀態（success、skipped、neutral）裡（[Troubleshooting required status checks](https://docs.github.com/en/pull-requests/collaborating-with-pull-requests/collaborating-on-repositories-with-code-quality-features/troubleshooting-required-status-checks)）；鎖設在 workflow 層時，被取消的那一次一個 job 都沒有開始，沒有檢查結果可以回報，PR 的頁面停在 `Expected — Waiting for status to be reported`（從沒有檢查結果時的行為推論，文件沒有寫到被 `concurrency` 取消的情形）。
 
 全部排隊最多留 100 次等待，之後加入的會被取消，所以推送頻率長期高於執行速度的工作仍然會少跑。能讓每次執行各用一份狀態的（例如各自的測試資料庫），可以改成不設；狀態必須共用的（例如版本索引檔），全部排隊也不保證每一次都執行。
 
 需要每個 commit 都有紀錄的團隊（例如受稽核要求），不論設成全部排隊或不設，都要一次只推送一個 commit，因為一次推送只測最後一個 commit。
 
-設成排隊或全部排隊，都不保證執行的先後跟 commit 一致。較舊的一次較晚執行會蓋掉較新內容的工作（部署網站、把 `latest` 標籤指到剛發布的版本），要由執行的步驟比對目前生效的是哪一個版本，較舊的就停下；最新的一次在等待中被取消，則要靠 `queue: max` 避免。寫入資料時的同類做法見 [Fencing Token](/backend/knowledge-cards/fencing-token/)。
+設成排隊或全部排隊，都不保證執行的先後跟 commit 一致。較舊的一次較晚執行會蓋掉較新內容的工作（部署網站、把 `latest` 標籤指到剛發布的版本），鎖設在 workflow 層時較少遇到；要完全避免，由執行的步驟比對目前生效的是哪一個版本，較舊的就停下。寫入資料時的同類做法見 [Fencing Token](/backend/knowledge-cards/fencing-token/)。
 
 ### 主分支的測試：依失敗時是否補跑中間的 commit 選設定
 
@@ -270,17 +276,19 @@ concurrency:
 
 `github.run_id` 是每次執行各自不同的編號，所以主分支的執行不會互相等待，也沒有同一把鎖底下的執行可以取消；PR 的執行仍然用 `github.ref`，照樣取消舊的測試。
 
-測試與部署寫在同一個 workflow、部署用 `needs` 等測試時，workflow 層的設定同時作用在兩者，所以主分支照部署的條件設成排隊，用 `cancel-in-progress` 寫成 `${{ github.event_name == 'pull_request' }}` 的那個區塊：主分支設成取消的話，新的推送會中斷進行中的部署。
+測試與部署寫在同一個 workflow、部署 job 用 `needs` 等測試 job 跑完時，workflow 層的設定同時作用在兩者。主分支設成取消時，新的推送會中斷進行中的部署，所以主分支要設成排隊，`cancel-in-progress` 寫成 `${{ github.event_name == 'pull_request' }}`。
 
-這時 workflow 層的 `group` 保留 `github.ref`，不換成 `pages` 這類固定字串：換了之後，PR 的執行跟主分支的部署共用同一把鎖，PR 的推送會取消主分支進行中的部署。主分支的部署仍然共用一把鎖，因為它們的 `github.ref` 相同；另有別的 workflow 會部署到同一個網站時，在部署 job 底下再寫一層 `group: "pages"`。
+這時 workflow 層的 `group` 保留 `github.ref`，不換成 `pages` 這類固定字串：換了之後，PR 的執行跟主分支的部署共用同一把鎖，PR 的推送會取消主分支進行中的部署。主分支的部署仍然共用一把鎖，因為它們的 `github.ref` 相同。
 
-測試要取消、部署要排隊時，也可以不寫 workflow 層的鎖，在測試與部署兩個 job 底下各寫自己的 `concurrency`。部署的順序這時由測試完成的先後決定，所以部署步驟同樣要比對 commit，部署 job 的鎖也要加上 `queue: max`。測試與部署要放在同一個還是不同的 workflow，在 [CI gate 與 workflow 邊界](/devops/ci/ci-gate-workflow-boundary/) 的〈Workflow 邊界〉。
+有兩種情形要在部署 job 底下寫鎖，條件都跟只鎖部署 job 相同：加上 `queue: max`，並由部署步驟比對 commit。一種是另有別的 workflow 會部署到同一個網站，這時兩邊的部署 job 都寫 `group: "pages"`。另一種是測試要取消、部署要排隊，這時不寫 workflow 層的鎖，在測試與部署兩個 job 底下各寫自己的 `concurrency`，而且名稱要不同，例如測試用 `test-${{ github.ref }}`、部署用 `pages`；名稱相同時，新推送的測試會取消進行中的部署。
+
+測試與部署要放在同一個還是不同的 workflow，在 [CI gate 與 workflow 邊界](/devops/ci/ci-gate-workflow-boundary/) 的〈Workflow 邊界〉。
 
 ### 改了設定之後的比較：失敗的部署、跑完的測試與多久有結果
 
 設定的效果，可以從改動前後兩段長度相同、推送密度也接近的期間比較出來。部署改成排隊之後，因為已有部署在進行而被拒收的次數應該減少。鎖設在 workflow 層時，較舊的 commit 較晚部署完成的對數也應該減少；只鎖部署 job 時不一定減少。測試改成取消或排隊之後，跑完的次數會變少，多久有結果的中位數與最久值會變長，這是換到較少執行時間的代價。測試設成取消、而最久值超過團隊能接受的等待時，推送已經密集到不適合取消。
 
-## 執行顯示 cancelled 時的成因：排隊或取消的規則、逾時與手動取消
+## 執行顯示 cancelled 時的成因：排隊或取消的規則、逾時、兩層鎖同名與手動取消
 
 排隊與取消都會產生被取消的執行，在 GitHub 的畫面上顯示 cancelled，跟失敗是不同的狀態。通知規則把 cancelled 也當成失敗時，訂閱的人在推送密集的時段會收到大量不需要處理的通知，所以要先分辨取消的成因。推送密集時，不論哪一種成因，後面多半都有較新的執行，所以有較新的執行不足以判定是規則造成的。
 
@@ -295,19 +303,10 @@ concurrency:
 
 被規則取消時，哪些 job 有結果依鎖的位置而不同。鎖設在 workflow 層、等待時被取消的執行，一個 job 都沒有開始，註記仍然寫在執行頁面上；只鎖部署 job 時，前面的 job 照常有結果，例如建置成功而部署顯示 cancelled。
 
-## 排隊與取消在各成本面向降低與帶進的成本
+## 加上 `concurrency` 之後省下與付出的成本
 
-下表照 [技術的成本面向與降低手段：知識、重複與遺忘、可見性、等待、資源、財務、協作成本與故障面，以及 AI、腳本、圖形介面、程式結構與流程、計費方式在各時點的作用](/devops/cost-dimensions/cost-dimensions-framework/) 的〈成本的面向：每一種成本是哪一種活動的消耗、由誰承擔、用什麼單位量〉，彙整替重疊的執行加上 `concurrency` 之後，每個面向降低與帶進的成本：
+替重疊的執行加上 `concurrency`，省下的是執行時間。前面推算的 98 次測試裡，設成取消少約四分之一，設成排隊少約八分之一，設成全部排隊沒有減少。這段時間在不同的 runner 上省到不同的項目：按分鐘計費時是帳單，自架 runner 是機器時間，公開 repo 用標準的託管 runner 時是帳號共用的並行名額。另外省下的是部署被拒收之後的手動重跑，以及好幾個人互相約定推送時間的協調。
 
-| 面向           | 降低                                                                                     | 帶進                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| 協作成本       | 好幾個人同時推送時，不必互相約定推送的時間來避免部署被拒收                               | 無                                                                                                     |
-| 等待成本       | 同時執行的 job 數碰到上限時，其他工作早一點拿到 runner                                   | 設成排隊要等進行中的那一次跑完；設成取消，推送密集的時段要更久才有結果；設成全部排隊，等待一次一次累積 |
-| 資源成本       | 自架 runner 空出機器時間，託管 runner 空出帳號共用的並行名額                             | 測試失敗時，在沒有結果的 commit 上補跑，用掉執行時間                                                   |
-| 財務成本       | 按分鐘計費時跟著執行時間降低；公開 repo 使用標準的託管 runner 時沒有差別                 | 按分鐘計費時，補跑的執行時間照樣計費                                                                   |
-| 可見性成本     | 部署的紅燈不再混進因重疊而被拒收的失敗                                                   | 執行被取消的那幾次推送沒有自己的測試結果；讀執行紀錄的人要分辨 cancelled 的成因                        |
-| 知識成本       | 無                                                                                       | 要懂 `group` 的名稱涵蓋哪些執行、預設只留一次等待，以及鎖設在 workflow 層與 job 層的差別               |
-| 重複與遺忘成本 | 部署被拒收之後不必手動重跑                                                               | 新增 workflow 時要記得寫 `concurrency`，否則它照預設各自執行                                           |
-| 故障面與責任   | 同一時間只有一次部署在進行；鎖設在 workflow 層時，較舊的 commit 較晚部署完成的情形也減少 | 一次卡住的部署結束之前，後面的部署都不會開始；`group` 寫錯時，不相關的執行會互相取消或等待             |
+付出的有等待（前一次跑完或密集時段累積的時間）、沒有自己結果的推送，以及失敗時的補跑。設定本身也帶進維護的工作：新增 workflow 時要記得寫 `concurrency`，否則它照預設各自執行；`group` 寫錯時，不相關的執行會互相取消或等待；一次卡住的部署會擋住後面全部的部署。
 
-執行時間減少多少依設定而變：前面推算的 98 次測試裡，設成取消少約四分之一，設成排隊少約八分之一，設成全部排隊沒有減少。按分鐘計費時，省下的執行時間算進財務成本，就不再算進資源成本。
+這些項目對應到的成本面向，各自的定義與計算單位在 [技術的成本面向與降低手段：知識、重複與遺忘、可見性、等待、資源、財務、協作成本與故障面，以及 AI、腳本、圖形介面、程式結構與流程、計費方式在各時點的作用](/devops/cost-dimensions/cost-dimensions-framework/) 的〈成本的面向：每一種成本是哪一種活動的消耗、由誰承擔、用什麼單位量〉。

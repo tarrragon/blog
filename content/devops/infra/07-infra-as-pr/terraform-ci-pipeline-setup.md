@@ -166,9 +166,9 @@ concurrency:
 
 `group` 是鎖的名稱，填代表這份 state 的固定字串，會改同一份 state 的 workflow 都用同一個名稱。`cancel-in-progress: false` 是預設值，不中斷進行中的 apply；中途中斷可能留下沒有釋放的 state lock。
 
-等待中的執行只留最晚開始等待的那一次。等待的都是這一個 workflow 時，它通常就是最後合併的，程式碼已經包含前面合併的變更。有別的 workflow 也用這個名稱時（例如手動觸發的 import），加上 `queue: max`，等待中的 apply 才不會被它取消。
+等待中的執行只留最晚開始等待的那一次。等待的都是這一個 workflow 時，它通常就是最後合併的，程式碼已經包含前面合併的變更。有別的 workflow 也用這個名稱時（例如手動觸發的 import），每一份都要加上 `queue: max`，等待中的 apply 才不會被它取消。
 
-PR 的 `terraform plan` 也會取 state lock，不受這把 `concurrency` 控制。apply 加上 `-lock-timeout=5m` 時，碰到鎖被佔住會等待最多五分鐘，而不是立刻失敗。
+PR 的 `terraform plan` 也會取 state lock，不受這把 `concurrency` 控制。`terraform plan` 與 `terraform apply` 都加上 `-lock-timeout=5m` 時，碰到鎖被佔住會重試最多五分鐘，而不是立刻失敗；上面的 apply job 先跑 `Plan (verify)`，所以那一步也要加。
 
 各種設定的差別在 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
 
@@ -182,7 +182,7 @@ PR 的 `terraform plan` 也會取 state lock，不受這把 `concurrency` 控制
 
 這層保護讓高風險的變更（plan 顯示 destroy 或 replace）在 apply 前多一道人工確認。日常低風險變更（加一個 tag、調一個參數）可以直接通過。取捨點是：每次 apply 都要人按確認會拖慢頻繁的小變更，可以用 deployment rule 的條件只攔 production 環境。
 
-照〈兩個 PR 接連合併時的 apply〉加了 `concurrency` 之後，等待核准的那一次還沒有結束，會一直佔住鎖，後面合併的 apply 要等它被核准或拒絕才開始（從機制推論，沒有實測）。所以不打算核准的執行要按拒絕，不能放著不處理。
+照〈兩個 PR 接連合併時的 apply〉加了 `concurrency` 之後，等待核准的那一次還沒有結束，會一直佔住鎖，後面合併的 apply 要等它被拒絕，或核准之後跑完，才會開始（從機制推論，沒有實測）。所以不打算核准的執行要按拒絕，不能放著不處理。
 
 ### Apply 階段重跑 plan 的理由
 
