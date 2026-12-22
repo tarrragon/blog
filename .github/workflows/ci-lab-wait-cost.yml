@@ -1,0 +1,160 @@
+# 實驗用：量 job 準備時間各段的佔比。只在 ci-lab/wait-cost 分支上跑，不放進 main。
+name: ci-lab-wait-cost
+
+on:
+  push:
+    branches: [ci-lab/wait-cost]
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/${{ github.repository_owner }}/ci-lab-playwright
+
+jobs:
+  no-cache:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Install npm packages
+        run: npm ci
+      - name: Install browser
+        run: npx playwright install chromium
+      - name: Install system deps
+        run: npx playwright install-deps chromium
+      - name: Test
+        run: npx playwright test -c ci-lab/playwright.config.mjs
+
+  # key 帶 run_id 與 matrix 編號，所以每一份都沒有既有的快取可以還原
+  cache-miss:
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Cache npm downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.npm
+          key: lab-npm-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.n }}
+      - name: Cache browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: lab-pw-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.n }}
+      - name: Install npm packages
+        run: npm ci
+      - name: Install browser
+        run: npx playwright install chromium
+      - name: Install system deps
+        run: npx playwright install-deps chromium
+      - name: Test
+        run: npx playwright test -c ci-lab/playwright.config.mjs
+
+  cache-hit:
+    needs: cache-miss
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+          package-manager-cache: false
+      - name: Cache npm downloads
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.npm
+          key: lab-npm-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.n }}
+          fail-on-cache-miss: true
+      - name: Cache browser
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: lab-pw-${{ github.run_id }}-${{ github.run_attempt }}-${{ matrix.n }}
+          fail-on-cache-miss: true
+      - name: Install npm packages
+        run: npm ci
+      - name: Install browser
+        run: npx playwright install chromium
+      - name: Install system deps
+        run: npx playwright install-deps chromium
+      - name: Test
+        run: npx playwright test -c ci-lab/playwright.config.mjs
+
+  # tag 取自決定映像檔內容的檔案；內容沒變時 tag 已經存在，跳過建置
+  build-image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v6
+      - name: Compute tag
+        id: tag
+        run: echo "tag=${{ hashFiles('package-lock.json', 'ci-lab/Dockerfile') }}" >> "$GITHUB_OUTPUT"
+      - name: Log in to GHCR
+        run: echo "${{ github.token }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+      - name: Check existing image
+        id: check
+        run: |
+          if docker manifest inspect "$IMAGE:${{ steps.tag.outputs.tag }}" > /dev/null; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Build image
+        if: steps.check.outputs.exists == 'false'
+        run: docker build -f ci-lab/Dockerfile -t "$IMAGE:${{ steps.tag.outputs.tag }}" .
+      - name: Push image
+        if: steps.check.outputs.exists == 'false'
+        run: docker push "$IMAGE:${{ steps.tag.outputs.tag }}"
+      - name: Image size
+        run: docker manifest inspect "$IMAGE:${{ steps.tag.outputs.tag }}" | jq '[.layers[].size] | {layers: length, compressed_bytes: add}'
+
+  image:
+    needs: build-image
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/${{ github.repository_owner }}/ci-lab-playwright:${{ needs.build-image.outputs.tag }}
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v6
+      - name: Link node_modules
+        run: ln -s /opt/deps/node_modules node_modules
+      - name: Test
+        run: npx playwright test -c ci-lab/playwright.config.mjs
