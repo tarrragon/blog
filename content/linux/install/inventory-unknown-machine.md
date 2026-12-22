@@ -88,14 +88,14 @@ systemctl list-timers --all
 
 # cron：每個使用者各有一份 + 系統層多個目錄
 sudo ls /var/spool/cron/ && sudo crontab -l -u <user>   # 逐一查每個使用者
-cat /etc/crontab
-ls /etc/cron.d/ /etc/cron.hourly/ /etc/cron.daily/ /etc/cron.weekly/ /etc/cron.monthly/ 2>/dev/null
+sudo tail -n +1 /etc/crontab /etc/cron.d/*     # 每個檔印出檔名與內容
+ls -l /etc/cron.hourly/ /etc/cron.daily/ /etc/cron.weekly/ /etc/cron.monthly/ 2>/dev/null
 
 # at 佇列（少用但存在）
 atq 2>/dev/null
 ```
 
-每條排程記三件事：跑什麼、多常跑、失敗了會怎樣。第三件通常沒有答案：cron 只在工作有輸出時寄信，不看工作的結束狀態（exit status），信預設投遞到這台主機的本機信箱；主機沒有郵件傳送代理（MTA）時，cron 寄不出這封信，工作的輸出就此遺失。所以排程失敗多半沒有人知道，排程的失敗通知是接管後值得優先補上的項目。服務掛掉時的告警補法見下面〈有沒有在監控自己〉那一節；cron 工作只在失敗時寄一行的寫法，以及排程停掉時由主機以外的心跳發現，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
+每條排程記三件事：跑什麼、多常跑、失敗了會怎樣。放在 `/etc/cron.d` 與 `/etc/cron.daily` 這類目錄裡的檔不一定有在執行：檔名、權限或格式不合的檔會被略過，條件與查法在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/) 的〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、檔案要符合的條件與 PATH〉與它的下一節。「失敗了會怎樣」通常沒有答案：cron 只在工作有輸出時寄信，不看工作的結束狀態（exit status），信預設投遞到這台主機的本機信箱；主機沒有郵件傳送代理（MTA）時，cron 寄不出這封信，工作的輸出就此遺失。所以排程失敗多半沒有人知道，排程的失敗通知是接管後值得優先補上的項目。服務掛掉時的告警補法見下面〈有沒有在監控自己〉那一節；cron 工作只在失敗時寄一行的寫法，以及排程停掉時由主機以外的心跳發現，見 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 
 ## 對外開了什麼
 

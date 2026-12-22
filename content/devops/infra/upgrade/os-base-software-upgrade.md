@@ -100,7 +100,7 @@ diff old-php-modules.txt new-php-modules.txt
 
 ### Cron jobs
 
-從舊伺服器匯出 crontab（`crontab -l`），在新伺服器重建。如果舊 OS 使用 `/etc/cron.d/` 的檔案式 [cron](/devops/infra/knowledge-cards/cron/)，確認新 OS 的 cron daemon 支援同樣的格式。Cron 的環境變數（PATH、MAILTO）在不同 OS 可能有不同預設。Debian 12 的 cron 交給使用者 crontab 的工作的 `PATH` 是 `/usr/bin:/bin`、`MAILTO` 不設時信寄到 crontab 擁有者的本機信箱，`/etc/cron.d` 的工作則寄給那一行使用者欄位寫的帳號；`PATH` 的讀法與實測在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)，`MAILTO` 決定的收件者與實測在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
+從舊伺服器匯出 crontab（`crontab -l`），在新伺服器重建。如果舊 OS 使用 `/etc/cron.d/` 的檔案式 [cron](/devops/infra/knowledge-cards/cron/)，確認新 OS 的 cron daemon 支援同樣的格式。檔案複製過去之後，擁有者要是 root、群組與其他人不能有寫入權限、檔名不能含 `.`，不合時 Debian 的 cron 略過整個檔；確認有沒有被略過的方法在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/) 的〈系統層的工作一次都沒有執行時的查法：journal 的 cron 與 CRON 識別字、run-parts --test 與 anacron 的紀錄〉。Cron 的環境變數（PATH、MAILTO）在不同 OS 可能有不同預設。Debian 12 的 cron 交給使用者 crontab 的工作的 `PATH` 是 `/usr/bin:/bin`、`MAILTO` 不設時信寄到 crontab 擁有者的本機信箱，`/etc/cron.d` 的工作則寄給那一行使用者欄位寫的帳號；`PATH` 的讀法與實測在 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)，`MAILTO` 決定的收件者與實測在 [cron 工作的失敗通知與排程停掉的偵測：寄信的條件、寄不出去的信、只在失敗時寄一行的寫法與心跳](/linux/debug/cron-failure-mail-and-heartbeat/)。
 
 ### 日誌路徑
 

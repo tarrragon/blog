@@ -31,11 +31,12 @@ journald 的行為由 `/etc/systemd/journald.conf` 與 `/etc/systemd/journald.co
 
 ```bash
 journalctl -u nginx.service --since "2026-10-26 06:00"   # 單一服務、某個時間之後
+journalctl -t CRON                                       # 單一 syslog 識別字
 journalctl -b -1 -p warning                              # 上一次開機、warning 以上的等級
 journalctl --vacuum-size=500M                            # 立即把 journal 刪到 500M 以下（會刪資料）
 ```
 
-`-u` 填 unit 名稱，`--since` 填要查的起點；`-b -1` 指上一次開機，紀錄只存在記憶體時沒有上一次開機可查；`--vacuum-size` 是會刪資料的指令，限制總量的長期做法是改 `SystemMaxUse`。
+`-t` 填 syslog 識別字，也就是程式寫紀錄時報上的名稱，分大小寫；`-u` 填 unit 名稱，`--since` 填要查的起點；`-b -1` 指上一次開機，紀錄只存在記憶體時沒有上一次開機可查；`--vacuum-size` 是會刪資料的指令，限制總量的長期做法是改 `SystemMaxUse`。
 
 ## 鄰卡
 

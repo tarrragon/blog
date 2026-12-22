@@ -42,7 +42,7 @@ WantedBy=timers.target
 註解寫在獨立的一行：unit 檔不支援寫在值後面的註解，`OnCalendar=daily # 每天` 的 `#` 之後會被當成值的一部分。
 
 - **兩類觸發條件**：`OnCalendar=` 是日曆時間，`daily` 等於 `*-*-* 00:00:00`，寫法用 `systemd-analyze calendar "<表達式>"` 檢查，它印出正規化的寫法與下一次觸發時間；`OnBootSec=`、`OnUnitActiveSec=` 是相對時間（開機後多久、上一次執行後多久），適合「每隔一段時間跑一次」而不在乎幾點的工作。
-- **`Persistent=true`**：只對 `OnCalendar=` 有效。systemd 把上一次觸發的時間記在磁碟上，開機時發現錯過了一次就立刻補跑；沒有這一行時，關機期間錯過的那一次就跳過。cron 沒有這個行為（`anacron` 補的是這一塊）。
+- **`Persistent=true`**：只對 `OnCalendar=` 有效。systemd 把上一次觸發的時間記在磁碟上，開機時發現錯過了一次就立刻補跑；沒有這一行時，關機期間錯過的那一次就跳過。cron 沒有這個行為（`anacron` 只替 `/etc/cron.daily`、`/etc/cron.weekly`、`/etc/cron.monthly` 的腳本補跑，見 [cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/) 的〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、檔案要符合的條件與 PATH〉）。
 - **`RandomizedDelaySec=`**：把很多台主機同一刻的工作打散，避免全部同時向同一個套件庫或 API 送請求；代價是執行時間不精確，要在固定時刻執行的工作不設它。
 - **啟用的是 timer，不是 service**：`systemctl enable --now <名稱>.timer`。enable service 只處理 service 自己的 `[Install]` 段（`logrotate.service` 沒有這一段，enable 它會回報沒有安裝資訊），不會讓它定時執行。
 

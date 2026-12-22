@@ -131,6 +131,10 @@ for user in $(cut -f1 -d: /etc/passwd); do
   crontab -u "$user" -l 2>/dev/null >> ~/takeover/crontabs.txt
 done
 
+# 系統層的排程：crontab 格式的檔（印出檔名與內容），以及四個目錄裡的腳本
+sudo tail -n +1 /etc/crontab /etc/cron.d/* > ~/takeover/cron-system.txt
+ls -l /etc/cron.hourly /etc/cron.daily /etc/cron.weekly /etc/cron.monthly >> ~/takeover/cron-system.txt
+
 # 網路監聽的 port（哪個 process 在聽哪個 port）
 ss -tlnp > ~/takeover/listening-ports.txt
 ```

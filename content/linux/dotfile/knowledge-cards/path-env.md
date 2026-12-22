@@ -17,7 +17,7 @@ tags: ["dotfile", "linux", "shell", "knowledge-cards"]
 
 - `echo "$PATH"` 印出目前這個 shell 的值；`command -v <名稱>` 印出這個名稱實際對到的路徑，對不到時什麼都不印、以非 0 結束。
 - 找不到指令時，dash 印出 `<腳本或 /bin/sh>: <行號>: <名稱>: not found`，結束狀態是 127：`PATH` 裡每一個目錄都沒有這個名稱。
-- 2026-12 在 Debian 12 上，同一個使用者以三種方式執行時讀到的值：cron 是 `/usr/bin:/bin`；`sudo -u demo` 是 `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`；`su - demo`（登入 shell）含 `/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games`。裝在 `/usr/local/bin` 的程式因此手動執行找得到，放進 cron 印出 `not found`（[cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)）。
+- 2026-12 在 Debian 12 上，同一個使用者以三種方式執行時讀到的值：cron 是 `/usr/bin:/bin`；`sudo -u demo` 是 `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`；`su - demo`（登入 shell）含 `/usr/local/bin:/usr/bin:/bin:/usr/local/games:/usr/games`。裝在 `/usr/local/bin` 的程式因此手動執行找得到，放進使用者的 crontab 印出 `not found`（[cron 交給工作的環境與手動執行的差別：PATH、SHELL、工作目錄、終端機與 crontab 的百分號](/linux/debug/cron-job-environment/)）。
 
 ## 判斷條件與後果
 
