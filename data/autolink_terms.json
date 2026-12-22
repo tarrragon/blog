@@ -5956,6 +5956,11 @@
    "module": "linux"
   },
   {
+   "name": "Technical Debt",
+   "card": "backend/knowledge-cards/technical-debt",
+   "module": "backend"
+  },
+  {
    "name": "Tenant Boundary",
    "card": "backend/knowledge-cards/tenant-boundary",
    "module": "backend"
@@ -7413,6 +7418,16 @@
   {
    "name": "批次層與即時層",
    "card": "backend/knowledge-cards/lambda-architecture",
+   "module": "backend"
+  },
+  {
+   "name": "技術債",
+   "card": "backend/knowledge-cards/technical-debt",
+   "module": "backend"
+  },
+  {
+   "name": "技術債務",
+   "card": "backend/knowledge-cards/technical-debt",
    "module": "backend"
   },
   {

@@ -514,6 +514,7 @@ weight: -1
 | [Dwell Time（攻擊者駐留時間）](/backend/knowledge-cards/dwell-time/)                       | 攻擊者被發現前待了多久、清查要追溯到哪一天     | 根除、清查範圍、入侵報告             |
 | [Digital Forensics（數位鑑識）](/backend/knowledge-cards/digital-forensics/)               | 證據怎麼在處置前保全、結論怎麼經得起複驗       | 保管鏈、外部鑑識、擷取次序           |
 | [Comprehension Debt（理解債）](/backend/knowledge-cards/comprehension-debt/)               | 沒讀懂的 AI 產出在出事時以排查時間付回來       | AI 產出的設定、MTTR、導入時點        |
+| [Technical Debt（技術債）](/backend/knowledge-cards/technical-debt/)                       | 現有結構讓之後每次修改多花多少工時             | 重構、相依套件升級、修改熱點         |
 
 ## 資安與資料保護
 
