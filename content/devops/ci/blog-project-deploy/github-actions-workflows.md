@@ -48,14 +48,17 @@ on:
 8. `./bin/mdtools cards content/`
 9. `bin/alias-check`
 
-推送到 `main` 而有格式偏差時，formatter 那一步把修正提交並推回 `main`，不會因為格式而失敗；pull request 的執行取出的是合併預覽的 commit，不在任何分支上，`git push` 因此失敗。
+推送到 `main` 而有格式偏差時，formatter 那一步把修正提交並推回 `main`，不會因為格式而失敗；pull request 的執行取出的是合併預覽的 commit，不在任何分支上，有格式偏差時 `git push` 推不回去，這一步因此失敗。
 
-內容檢查失敗時，成因可以在本機用下面這組命令重現。`fmt --check` 失敗代表格式可由 `fmt --fix` 修正；`lint` 失敗代表標題、front matter、URL、code block 等結構契約不符；`cards` 失敗代表卡片連結、orphan 或 K4 規則需要修。
+各步驟的失敗可以在本機用下面這組命令重現。`fmt --check` 失敗代表格式可由 `fmt --fix` 修正；`lint` 失敗代表標題、front matter、URL、code block 等結構契約不符；`cards` 失敗代表卡片連結、orphan 或 K4 規則需要修；`autolink-dict` 失敗代表自動連結的詞典沒有跟著卡片重產生，或 `content/` 第一層有資料夾沒登記；`alias-check` 失敗代表兩頁搶同一個網址；Go 測試失敗代表 mdtools 本身的規則程式壞了。
 
 ```bash
+(cd scripts/mdtools && go vet ./... && go test ./...)
 ./bin/mdtools fmt --check content/
 ./bin/mdtools lint content/
+bin/autolink-dict --check
 ./bin/mdtools cards content/
+bin/alias-check
 ```
 
 維護這條 workflow 時，規則來源要和 [Blog Markdown 寫作規範與 mdtools 檢查](/posts/markdown-writing-spec/) 對齊。改 `scripts/mdtools/internal/rules/` 時，也要同步更新規範文章，避免 CI 行為和文件描述分叉。

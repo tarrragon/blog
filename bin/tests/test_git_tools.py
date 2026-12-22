@@ -760,8 +760,27 @@ class PushMain(Base):
         r = tool("push-main", "--mine", c, cwd=self.root)  # 該在 wt 跑，卻在 main 的工作樹跑
         self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
         self.assertIn(f"{c[:7]} x.md", r.stderr)
+        self.assertIn("在分支 feat4 上", r.stderr)
         self.assertNotIn(other[:7], r.stderr)
         self.assertEqual(self.remote_head(), before)
+
+    def test_mine_rewritten_by_amend_says_find_new_hash(self):
+        old = self.commit(self.root, "x.md")
+        sh(["git", "commit", "-q", "--amend", "-m", "x2"], self.root)
+        r = tool("push-main", "--mine", old, cwd=self.root)
+        self.assertEqual(r.returncode, 2, r.stdout + r.stderr)
+        self.assertIn("不在任何分支上", r.stderr)
+        self.assertIn("git log origin/main..HEAD", r.stderr)
+
+    def test_nothing_to_push_from_worktree_still_prints_cleanup(self):
+        wt = os.path.join(self.base, "wt5")
+        sh(["git", "worktree", "add", "-q", "-b", "feat5", wt], self.root)
+        c = self.commit(wt, "x.md")
+        self.assertEqual(tool("push-main", "--mine", c, cwd=wt).returncode, 0)
+        r = tool("push-main", "--mine", c, cwd=wt)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("nothing to push", r.stdout)
+        self.assertIn("worktree remove", r.stdout)
 
     def test_detached_main_worktree_has_no_empty_cleanup(self):
         sh(["git", "checkout", "-q", "--detach"], self.root)

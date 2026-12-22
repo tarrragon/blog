@@ -11,8 +11,9 @@
 
 行為：
 1. `git fetch -q origin`；失敗就 exit 2（沒有新的 origin/main，推送範圍判不準）。
-   --mine 有 commit 既不在目前的 commit 的歷史裡、也不在 origin/main 上時（在別的分支或 worktree 提交，
-   卻在這裡跑），列出它們、不推送、exit 2：照推的話，自己的 commit 沒有推出去，輸出卻看不出來。
+   --mine 有 commit 既不在目前的 commit 的歷史裡、也不在 origin/main 上時，列出它們、不推送、exit 2：照推的話，
+   自己的 commit 沒有推出去，輸出卻看不出來。每個 commit 印出它所在的分支；不在任何分支上的（被 rebase 或
+   amend 改寫過，或在別的 worktree 的 detached HEAD 上）另外寫出怎麼找新的 hash。
 2. 推送範圍是 `origin/main..<目前的 commit>`（在 main 上時是 main）。不在 --mine 裡的 commit 分兩種：
    - 已經在本地 main 上的：一起推，推送成功後印 `[INCLUDED]` 與那些 commit，執行者寫進總結。
    - 只在目前的分支、worktree 或 detached HEAD 上、還沒進 main 的：印 `[ASK-USER]` 與那些 commit、
@@ -25,11 +26,11 @@
    先在那個 worktree 跑 `bin/index-lock-check`，它 exit 0 之後重跑同一條 push-main；又印出這則
    `[FOLLOW-UP]` 時不再重跑，寫進總結。鎖可能還有程序在用，判斷交給 index-lock-check。
 4. `git push origin <算推送範圍時的那個 commit>:refs/heads/main`：不推分支名，因為算完範圍之後別的 session
-   可能又提交到 main，推分支名會帶上沒列出來的 commit。成功後，不在 main 上時印 `[CLEANUP]` 與移除 worktree、刪分支的指令
+   可能又提交到 main，推分支名會帶上沒列出來的 commit。成功或沒有要推的時，不在 main 上就印 `[CLEANUP]` 與移除 worktree、刪分支的指令
    （worktree 還在時刪不掉它的分支，所以先移除 worktree）。工具不自己執行它們：執行的目錄可能就是
    要移除的那個 worktree。
 
-exit：0 推送完成或沒有要推的；1 fast-forward 或 push 失敗；2 fetch 失敗或用法錯誤；
+exit：0 推送完成或沒有要推的；1 fast-forward 或 push 失敗；2 fetch 失敗、--mine 有 commit 不在目前所在的分支上，或用法錯誤；
 3 推送範圍裡有 --mine 以外、還沒進本地 main 的 commit，沒有推送。
 
 測試：python3 -m unittest discover -s bin/tests
@@ -65,6 +66,21 @@ def main_worktree():
 def print_commits(shas):
     for c in shas:
         print("  " + git("log", "-1", "--format=%h %s", c).stdout.strip())
+
+
+def print_cleanup(branch):
+    if branch == "main":
+        return
+    here = git("rev-parse", "--show-toplevel").stdout.strip()
+    wt = main_worktree()
+    steps = []
+    if wt and os.path.realpath(wt) != os.path.realpath(here):
+        steps.append(f"  git -C {shlex.quote(wt)} worktree remove {shlex.quote(here)}")
+    if branch != "HEAD":
+        steps.append(f"  git -C {shlex.quote(wt or here)} branch -d {shlex.quote(branch)}")
+    if steps:  # 主工作樹停在 detached HEAD、main 沒被 checkout 時沒有指令可印
+        print("[CLEANUP] 這個分支或 worktree 用完時，在 main 所在的目錄跑：")
+        print("\n".join(steps))
 
 
 def list_unpushed():
@@ -108,16 +124,24 @@ def main():
         c for c in sorted(mine) if all(git("merge-base", "--is-ancestor", c, t).returncode != 0 for t in (target, "origin/main"))
     ]
     if elsewhere:
-        die(
-            "--mine 的這些 commit 不在目前所在的分支上，也還沒推送，這次沒有推送任何東西。到提交它們的分支或 worktree 重跑：\n"
-            + "\n".join("  " + git("log", "-1", "--format=%h %s", c).stdout.strip() for c in elsewhere),
-            2,
-        )
+        lines = ["--mine 的這些 commit 不在目前所在的分支上，這次什麼都沒有推送："]
+        for c in elsewhere:
+            on = git("for-each-ref", "--contains", c, "--format=%(refname:short)", "refs/heads").stdout.split()
+            lines.append("  " + git("log", "-1", "--format=%h %s", c).stdout.strip())
+            if on:
+                lines.append(f"    在分支 {'、'.join(on)} 上：這裡的 --mine 拿掉它，到那個分支另跑一次，那次的 --mine 只列那個分支上的 commit")
+            else:
+                lines.append(
+                    "    不在任何分支上：被 rebase 或 amend 改寫過時，用 git log origin/main..HEAD 找新的 hash 換進 --mine，"
+                    "找不到就查 origin/main 是不是已經有同樣的 commit；在別的 worktree 的 detached HEAD 上提交時，到那個 worktree 跑"
+                )
+        die("\n".join(lines), 2)
 
     # 先判斷推送範圍，再動本地的 main：exit 3 時 main 保持原狀。
     pending = git("rev-list", "--reverse", f"origin/main..{target}").stdout.split()
     if not pending:
         print("push-main: nothing to push")
+        print_cleanup(branch)
         return
     on_main = set(git("rev-list", "origin/main..main").stdout.split())
     foreign = [c for c in pending if c not in mine]
@@ -161,17 +185,7 @@ def main():
         print(f"[INCLUDED] 其中 {len(included)} 個不在 --mine 裡、原本就在本地 main 上（別的 session 提交的，或 --mine 漏列的），已經一起推送。把下面幾行寫進給使用者的最後一則總結：")
         print_commits(included)
 
-    if branch != "main":
-        here = git("rev-parse", "--show-toplevel").stdout.strip()
-        wt = main_worktree()
-        steps = []
-        if wt and os.path.realpath(wt) != os.path.realpath(here):
-            steps.append(f"  git -C {shlex.quote(wt)} worktree remove {shlex.quote(here)}")
-        if branch != "HEAD":
-            steps.append(f"  git -C {shlex.quote(wt or here)} branch -d {shlex.quote(branch)}")
-        if steps:  # 主工作樹停在 detached HEAD、main 沒被 checkout 時沒有東西要清
-            print("[CLEANUP] 這個分支或 worktree 用完時，在 main 所在的目錄跑：")
-            print("\n".join(steps))
+    print_cleanup(branch)
 
 
 if __name__ == "__main__":

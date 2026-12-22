@@ -89,7 +89,7 @@ make check
 
 ### Git hooks
 
-`.githooks/pre-commit` 對 staged markdown 檔案跑快速檢查：
+`.githooks/pre-commit` 對 staged markdown 檔案跑 `fmt` 與 `lint`，`cards` 掃工作樹的整個 `content/`：
 
 1. `fmt --fix` 後 re-stage（自動修排版）
 2. `lint` 阻擋格式錯誤

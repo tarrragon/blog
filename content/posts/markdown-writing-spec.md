@@ -526,7 +526,7 @@ git config core.hooksPath .githooks
 
 ### CI（`.github/workflows/md-check.yml`）
 
-推送到 `main`，或對 `main` 開 pull request 時執行，範圍是整個 `content/`。`mdtools fmt --fix` 先修格式：推送到 `main` 而有格式偏差時，CI 自己提交修正並推回 `main`；pull request 的執行取出的是合併預覽的 commit，不在任何分支上，修正推不回去，這一步就失敗，要在本機修好再推。接著跑 `mdtools lint` 與 `mdtools cards`，有 error 時 CI 失敗，warning 只印出來。
+推送到 `main`，或對 `main` 開 pull request 時執行，範圍是整個 `content/`。`mdtools fmt --fix` 先修格式：推送到 `main` 而有格式偏差時，CI 自己提交修正並推回 `main`；pull request 的執行取出的是合併預覽的 commit，不在任何分支上，有格式偏差時修正推不回去，這一步就失敗，要在本機修好再推。接著跑 `mdtools lint` 與 `mdtools cards`，有 error 時 CI 失敗，warning 只印出來。
 
 ### 建站（`make site` 與 `.github/workflows/deploy.yml`）
 

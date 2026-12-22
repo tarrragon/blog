@@ -212,13 +212,13 @@ cd "$snap"
 
 - `mdtools fmt --fix` 會改檔，改完後要 `git add` 回 staged，否則 commit 進去的還是舊內容。
 - `lint` 和 `cards` 不改檔，只讀與報告。
-- `pre-commit` 保持 staged-file scoped，讓 commit 回饋夠快；`pre-push` 檢查這次推送改到的檔案與整份 `content/` 的連結；推送到 `main` 之後，CI 再對整個 `content/` 跑全部檢查。
+- `pre-commit` 的 `fmt` 與 `lint` 只處理 staged 的檔案，讓 commit 回饋夠快；`cards` 要比對整份內容才找得到斷掉的連結，所以掃工作樹的整個 `content/`，別的 session 寫到一半的文章有斷掉的連結時，commit 會被擋下。`pre-push` 檢查這次推送改到的檔案與整份 `content/` 的連結；推送到 `main` 之後，CI 再對整個 `content/` 跑全部檢查。
 - Binary mtime 檢查避免每次 commit 都 rebuild。
 - `bin/mdtools` 本身 gitignore，不 commit 進 repo。
 
 ### CI：`.github/workflows/md-check.yml`
 
-推送到 `main`，或對 `main` 開 pull request 時執行。下面只列跟這三個子命令有關的步驟，並省略設定提交身分（`git config user.name` 與 `user.email`）的兩行：
+推送到 `main`，或對 `main` 開 pull request 時執行。下面只列跟這三個子命令有關的步驟，並簡化了 `fmt` 那一步的 shell，省略設定提交身分（`git config user.name` 與 `user.email`）與印訊息的指令：
 
 ```yaml
 - name: mdtools fmt --fix + auto-commit
@@ -235,7 +235,7 @@ cd "$snap"
   run: ./bin/mdtools cards content/
 ```
 
-推送到 `main` 而有格式偏差時，CI 自己修好、提交並推回 `main`，不讓 CI 失敗。這個 commit 本機還沒有，下一次推送之前要先把它併進本機的 `main`，否則遠端會拒絕推送。pull request 的執行取出的是合併預覽的 commit，不在任何分支上，`git push` 因此失敗，格式偏差要在本機修好再推。`lint` 與 `cards` 的 error 沒有自動修法，兩種觸發下出現時 CI 都失敗。
+推送到 `main` 而有格式偏差時，CI 自己修好、提交並推回 `main`，不讓 CI 失敗。這個 commit 本機還沒有，下一次推送之前要先把它併進本機的 `main`，否則遠端會拒絕推送。pull request 的執行取出的是合併預覽的 commit，不在任何分支上；有格式偏差時 `git push` 推不回去，CI 因此失敗，要在本機修好再推。`lint` 與 `cards` 的 error 沒有自動修法，兩種觸發下出現時 CI 都失敗。
 
 ### 安裝 hook
 

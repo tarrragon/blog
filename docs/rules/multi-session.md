@@ -54,7 +54,7 @@
 
 ## 草稿先提交也要推送
 
-草稿先提交再審查，是因為 `bin/commit-files` 只重播提交者自己 session 的 Edit 與 Write（`claude-code.md`〈提交前對照編輯紀錄〉）：草稿沒有提交就交給審查 session，審查 session 提交時 `bin/commit-files` 一定印 `[ASK-USER]`；`bin/review-queue` 也只找得到已經提交的草稿。一個單位的草稿全部寫完之後，討論 session 才提交（分成幾個 commit 時連續提交），提交之後隨即自己推送：下一個跑 `bin/push-main` 的 session 會把本地 `main` 上的 commit 一起推出去（`commit-push.md`〈推送〉），寫到一半就提交或提交之後放著的草稿，會在討論 session 把下列上線的情形寫進給使用者的回覆之前上線。
+草稿先提交再審查，是因為 `bin/commit-files` 只重播提交者自己 session 的 Edit 與 Write（`claude-code.md`〈提交前對照編輯紀錄〉）：草稿沒有提交就交給審查 session，審查 session 提交時 `bin/commit-files` 一定印 `[ASK-USER]`；`bin/review-queue` 也只找得到已經提交的草稿。一個單位的草稿全部寫完之後，討論 session 才提交（分成幾個 commit 時連續提交），提交之後隨即自己推送：下一個跑 `bin/push-main` 的 session 會把本地 `main` 上的 commit 一起推出去（`commit-push.md`〈推送〉），寫到一半就提交、或提交之後放著的草稿，可能由別的 session 先推上線，討論 session 不知道它什麼時候上線，上線的內容也可能只寫了一半。
 
 推送 main 會觸發網站部署，推上去的檔案也是每個 session 讀到的版本，所以草稿推送之後到審查結束之前，有下列幾種情形，討論 session 在給使用者的回覆裡寫出這次碰到的那幾種：
 
