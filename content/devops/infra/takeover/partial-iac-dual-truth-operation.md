@@ -21,7 +21,7 @@ Terraform apply 只知道 state 裡有什麼。一個存在於雲端但不在 st
 
 ### 手動改動讓 managed 資源 drift
 
-有人在 Console 手動改了一個已經由 Terraform 管理的資源（例如加了一條 security group 規則），state 不知道這個改動。下一次任何人跑 apply，Terraform 會把手動加的規則判定為「不該存在」並刪除。手動改動的人以為規則已經加好了，直到某次不相關的 apply 把它默默清掉。
+有人在 Console 手動改了一個已經由 Terraform 管理的資源（例如加了一條 security group 規則），state 不知道這個改動。規則寫在 `aws_security_group` 的 `ingress` 裡時，下一次任何人跑 apply，Terraform 會把手動加的規則判定為「不該存在」並刪除。手動改動的人以為規則已經加好了，直到某次不相關的 apply 把它默默清掉。每條規則各自寫成一個資源時，手動加的規則不會被刪，plan 也不列，兩種寫法的實測在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈security group 規則的兩種宣告方式，與 plan 對多出來的規則的反應〉。
 
 這兩個風險的交叉效應是：團隊對「能不能跑 apply」和「能不能手動改」都缺乏信心，結果是兩邊都不敢動，變更停滯，技術債累積速度比全手動還快。
 
@@ -48,7 +48,7 @@ Terraform apply 只知道 state 裡有什麼。一個存在於雲端但不在 st
 1. 在 Console 做緊急變更
 2. 立刻在變更日誌記錄：時間、資源、改了什麼、為什麼
 3. 在 HCL 裡同步這個變更，提 PR
-4. PR 裡的 plan 應該顯示零變更（因為 HCL 已經對齊了手動改動）
+4. PR 裡的 plan 應該顯示零變更，或只有 import（HCL 已經對齊了手動改動；手動新增的規則各自是一個資源時要用 `import` 區塊納入）
 5. 合併 PR，state 透過下一次 apply 或 refresh 更新
 
 ### 規則三：記錄哪些資源歸誰管
@@ -129,12 +129,12 @@ import sprint 的目標是「納管」，不是「重構」。一個手動建的
 
 過渡期結束的定義是兩個條件同時滿足：
 
-1. **`terraform plan` 在無 code 變更時顯示零差異**：代表 state 與雲端現實一致，沒有 drift
-2. **管理歸屬清單上的「手動」欄位清空**：所有生產資源都進了 Terraform state
+1. **`terraform plan` 在無 code 變更時顯示零差異**：代表納管資源上 plan 比對得到的屬性跟雲端一致；plan 不列的改動在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈plan 比對得到與比對不到的主控台改動〉
+2. **管理歸屬清單上的「手動」資源都有定案**：待 import 的都進了 Terraform state，還留在「手動」的只有備註欄寫了保留原因的資源
 
-第一個條件用定期排程驗證（每天跑一次 plan，非零就告警）。第二個條件用資源盤點比對——雲端的 resource inventory 減去 `terraform state list` 的輸出，差集為空就完成。
+第一個條件用定期排程驗證（每天跑一次 plan，非零就告警）。第二個條件用資源盤點比對——雲端的 resource inventory 減去 state 裡的資源，差集只剩清單上寫了保留原因的那些就完成。
 
-過渡期結束後，操作規則簡化為：所有變更走 IaC + PR，Console 只用來觀察和排查。這就是[模組一的 Console 唯讀鐵律](/devops/infra/01-minimal-iac/console-readonly-minimal-viable/)。
+過渡期結束後，操作規則簡化為：納管資源的變更都走 IaC + PR，Console 對它們只用來觀察和排查。這就是[模組一的 Console 唯讀鐵律](/devops/infra/01-minimal-iac/console-readonly-minimal-viable/)。
 
 ## 跨分類引用
 

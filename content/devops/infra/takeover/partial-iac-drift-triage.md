@@ -7,7 +7,7 @@ tags: ["infra", "takeover", "terraform", "drift"]
 aliases: ["/infra/takeover/partial-iac-drift-triage/"]
 ---
 
-`terraform plan` 跑完後如果出現非零差異，每一行差異都需要判斷：這是該保留的手動改動，還是該回退的意外漂移。這些差異就是 [drift](/devops/infra/knowledge-cards/drift/) — state 記錄的狀態跟雲端實際狀態之間的落差。判斷錯誤的代價從「設定被覆蓋」到「stateful 資源被重建導致資料遺失」不等，所以分類要在 apply 之前完成。半套 IaC 環境的 drift 通常比全 IaC 環境更多，因為有人在 Console 改了 state 不知道的資源。
+`terraform plan` 跑完後如果出現非零差異，每一行差異都需要判斷：這是該保留的手動改動，還是該回退的意外漂移。這些差異就是 [drift](/devops/infra/knowledge-cards/drift/) — state 記錄的狀態跟雲端實際狀態之間的落差。判斷錯誤的代價從「設定被覆蓋」到「stateful 資源被重建導致資料遺失」不等，所以分類要在 apply 之前完成。半套 IaC 環境的 drift 通常比全 IaC 環境更多，因為有人在 Console 改了已經納管的資源。
 
 ## 讀 plan 輸出：三種變更類型
 
@@ -29,13 +29,13 @@ aliases: ["/infra/takeover/partial-iac-drift-triage/"]
   }
 ```
 
-| 符號  | 意義               | 風險等級 | 處理原則                             |
-| ----- | ------------------ | -------- | ------------------------------------ |
-| `~`   | in-place update    | 中       | 逐項判斷，多數可安全 apply           |
-| `-/+` | forces replacement | 高       | stateful 資源絕對不能直接 apply      |
-| `-`   | destroy            | 極高     | 代表雲端有但 code 沒有，apply 會刪除 |
+| 符號  | 意義               | 風險等級 | 處理原則                                |
+| ----- | ------------------ | -------- | --------------------------------------- |
+| `~`   | in-place update    | 中       | 逐項判斷，多數可安全 apply              |
+| `-/+` | forces replacement | 高       | stateful 資源絕對不能直接 apply         |
+| `-`   | destroy            | 極高     | 代表 state 有但 code 沒有，apply 會刪除 |
 
-`-`（destroy）是最危險的類型。它代表某個資源存在於雲端但不在 Terraform code 裡——可能是手動建的、可能是從 state 被 `state rm` 移除過、也可能是前任維護者刪了 code 但沒跑 apply。不論原因，直接 apply 會把這個資源從雲端刪除。
+`-`（destroy）是最危險的類型。它代表某個資源還在 state 裡、但 Terraform code 裡已經沒有它，例如前任維護者刪了 code 但沒跑 apply。不論原因，直接 apply 會把這個資源從雲端刪除。手動建立而沒有 import 的資源、以及被 `state rm` 移除過的資源都不在 state 裡，plan 不會列出它們，要靠盤點找，見 [有半套 IaC 但文件缺失的環境接管](/devops/infra/takeover/partial-iac-no-docs/) 的〈哪些資源在 state 裡、哪些不在〉。
 
 `-/+`（forces replacement）的危險在於它看起來像修改但實際是先刪後建。對 stateless 資源（security group rule、IAM policy）影響有限，對 stateful 資源（RDS、EBS volume）意味著資料遺失。
 

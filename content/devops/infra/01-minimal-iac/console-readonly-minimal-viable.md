@@ -11,13 +11,13 @@ state 管好之後，下一件要釘死的事是保證 state 與現實不會分�
 
 ## Console 唯讀鐵律：把 Console 當儀表板，不當方向盤
 
-Console 唯讀鐵律是一條操作紀律：雲端 Console 只用來觀察與排查，所有會改變資源的動作都回到程式碼走 apply。這條紀律維護的是 state 與現實的一致 — IaC 工具能正確運作的前提，是它的 state 反映得了真實世界，而每一次在 Console 點按鈕改設定，都是在 state 不知情的情況下動了現實。
+Console 唯讀鐵律是一條操作紀律：雲端 Console 只用來觀察與排查，所有會改變資源的動作都回到程式碼走 apply。這條紀律維護的是 state 與現實的一致 — IaC 工具能正確運作的前提，是它的 state 反映得了真實世界，而每一次在 Console 點按鈕改設定，都是在 state 不知情的情況下動了現實。這條紀律管的是 IaC 管理的資源；刻意只留在 Console 的設定要符合哪些條件、另外保存哪些紀錄，在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈寫進 IaC 或留在主控台的條件〉。
 
 ### drift 的延遲浮現
 
 state 與現實的分歧叫 drift。drift 的後果在後續某次 apply 時才浮現——工具用過時的 state 比對雲端現況、把手動設定判定為「不該存在」並覆蓋掉，手動改的當下一切正常。手動改的當下一切正常，後果要等到下一次不相關的 apply 才出現。
 
-常見的 drift 路徑：在 Console 手動加了一條 security group 規則（例如讓外部監控系統連進來），state 不知道這條規則存在。後續某次 apply 時，工具比對 state 和雲端現況、把這條規則判定為「不在記憶裡」而刪除。同樣的機制也發生在手動調整的 RDS parameter group（例如增加 `max_connections`）— 後續 apply 會把參數重設回程式碼裡的值。
+常見的 drift 路徑：在 Console 手動加了一條 security group 規則（例如讓外部監控系統連進來），state 不知道這條規則存在。規則寫在 `aws_security_group` 的 `ingress` 裡時，後續某次 apply 比對出這條規則沒有宣告過，就把它刪除；每條規則各自寫成一個資源時，plan 不會列出它，它會一直留在雲端上，兩種寫法的實測在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈security group 規則的兩種宣告方式，與 plan 對多出來的規則的反應〉。被改回宣告值的情形也發生在手動調整的 RDS parameter group（例如增加 `max_connections`）— 後續 apply 會把參數重設回程式碼裡的值。
 
 Console 改得越多、與程式碼分歧越久，某次例行 apply 就越可能掃掉一批沒人記得的手動設定。drift 的累積是單調遞增的 — 每一次手動改動都加一筆，沒有任何自然機制會讓它減少。
 

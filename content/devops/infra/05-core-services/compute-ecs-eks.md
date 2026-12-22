@@ -162,7 +162,7 @@ output "db_endpoint" {
 
 ## Auto-scaling：容量隨負載擴縮
 
-ECS service 的 `desired_count` 是靜態的起始容量。要讓容量隨負載動態調整，需要加上 Application Auto Scaling。它的責任是在負載上升時長出更多 task、負載下降時縮回去省錢。
+ECS service 的 `desired_count` 是靜態的起始容量。要讓容量隨負載動態調整，需要加上 Application Auto Scaling。它的責任是在負載上升時長出更多 task、負載下降時縮回去省錢。加上它之後，`aws_ecs_service` 要在 `lifecycle` 區塊寫 `ignore_changes = [desired_count]`：前面範例裡的 `desired_count` 是宣告的值，不忽略它的話，每次 apply 都會把 task 數改回 `var.api_desired_count`，蓋掉 Application Auto Scaling 算出來的數量。
 
 auto-scaling 的核心決策是「用什麼指標觸發擴縮」。常見的指標分兩類：
 
