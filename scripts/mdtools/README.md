@@ -30,8 +30,8 @@ When no paths are given, defaults to `content/**` (`autolink-gaps` requires path
 
 - `-warn-as-error` treats warnings as errors (CI strict mode).
 - `-warn-summary` lists errors in full but collapses warnings into one
-  count per rule. The pre-push hook runs `make check CHECK_FLAGS=-warn-summary`
-  so the standing warning backlog does not bury the error count; run
+  count per rule. The pre-push hook passes it to both, on an export of the
+  pushed commit, so the standing warning backlog does not bury the error count; run
   `make check` without it to see every warning. The flag is ignored under
   `-warn-as-error`, where the warnings decide the exit code.
 

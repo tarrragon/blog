@@ -18,12 +18,14 @@
 
 推送的授權與例外寫在 `AGENTS.md`〈推送〉；使用者這次的指示只提到提交、沒有提到推送時，照常推送。要停下來問的情形見〈要先問使用者的情形〉。
 
-- **blog repo**：跑 `bin/push-main --mine <這次 session 提交的 commit...>`（`bin/commit-files` 每次提交都印出它的 hash）。它先 fetch；推送範圍裡有 `--mine` 以外的 commit 時不推送、不動本地的 `main`，印出 `[ASK-USER]`；目前在分支、worktree 或 detached HEAD 上時，它把目前的 commit fast-forward 進 `main` 再推。推送之後印出 `[CLEANUP]` 時，分支或 worktree 用完就照那幾行清理；`bin/commit-files` 印了「之前不移除這個 worktree」那一行時，那個 worktree 到那一行寫的時機才算用完。
+使用者對這次的改動說「先不要推」時，在 `main` 上工作的 session 也不提交：改動留在工作樹，把檔案清單寫進給使用者的最後一則總結，使用者同意推送之後才提交並推送。理由是提交到本地 `main` 的 commit，會被下一個跑 `bin/push-main` 的 session 一起推出去。
+
+- **blog repo**：跑 `bin/push-main --mine <這次 session 提交的 commit...>`（`bin/commit-files` 每次提交都印出它的 hash）。它先 fetch；本地 `main` 上別的 session 還沒推送的 commit 一起推，推送之後印出 `[INCLUDED]` 與那些 commit，推送的 session 把它們寫進給使用者的最後一則總結，不另外問：上 `main` 的 commit 都是 `bin/commit-files` 提交的完整 commit。目前在分支、worktree 或 detached HEAD 上時，它把目前的 commit fast-forward 進 `main` 再推；這時推送範圍裡有 `--mine` 以外、還沒進本地 `main` 的 commit 的話，它不推送、不動本地的 `main`，印出 `[ASK-USER]`。推送之後印出 `[CLEANUP]` 時，分支或 worktree 用完就照那幾行清理；`bin/commit-files` 印了「之前不移除這個 worktree」那一行時，那個 worktree 到那一行寫的時機才算用完。
 - **共用 skill 庫**：改過的 skill 照 `docs/rules/skills.md`〈推送前的檢查〉推（`skill-sync push` 的兩段式：`echo n` 取預覽、讀完再 `echo y`）。`echo y` 是 agent 自己執行的套用步驟，不是問使用者。`docs/rules/skills.md`〈只留在本 repo 的 skill〉清單裡的 skill 不推（`AGENTS.md`〈沒有使用者明說就不做的動作〉）。skill 還有待審的草稿時不推，檢查寫在 `docs/rules/skills.md`〈推送前的檢查〉的「這支 skill 沒有待審的草稿」那一項。skill 改動同時要推 blog 與共用 skill 庫時，先提交 blog；`bin/commit-files` 提交了（exit 0 或 3）之後，印了 `[FOLLOW-UP]` 時先照〈提交〉裡 `[FOLLOW-UP]` 的處置對齊共用 index（對齊之前下面這條多半有輸出），再跑 `git status --porcelain -- .claude/skills/<name>`。這條沒有輸出時才跑 `skill-sync push`；有輸出時不跑（`skill-sync push` 推的是工作樹的內容，可能含另一個 session 的改動或還沒追蹤的新檔），照 `AGENTS.md`〈延到工作結束之後的動作〉寫進最後一則總結；輸出來自提交之後的 `[ASK-USER]`、而使用者在工作結束之前同意了 reset 時，跑完那條 reset 再跑一次這條。
 - **語意搜尋的 index**：這次推送的 commit 動到 `content/` 時，推送之後照 `blogsearch-lifecycle` skill〈什麼時候更新〉更新 index（Codex 讀 `.agents/skills/blogsearch-lifecycle/SKILL.md`）。這一步寫在這裡，是因為只寫在 skill 裡時，推送的 session 沒有叫用那支 skill，index 就停在舊的內容。
 - **dotfiles**：部署照 `docs/rules/remote.md`〈遠端機器的操作〉跑 `remote-sync.sh`，它本身會 push。
 
-直接推送拿掉的是「問使用者」這一步，不是檢查。工具印出 `[ASK-USER]` 時照〈要先問使用者的情形〉；`bin/push-main` 印出 `[FOLLOW-UP]` 時（main 所在工作樹的 index 被鎖住），照那幾行印的指令原樣執行，不照 git 的提示自己刪 `index.lock`；Claude Code 開著 sandbox 時，`bin/push-main` 的輸出含 `could not read Username`、或要在分支與 worktree 上推送時，照 `CLAUDE.md`〈sandbox 開著時的推送〉；其餘的非零 exit、預覽裡有 `[WARNING]`、pre-push 報錯、遠端拒絕時，停下來修，修不了就照 `AGENTS.md`〈延到工作結束之後的動作〉寫進給使用者的最後一則總結。還沒推送的 commit 用 `bin/push-main --list-unpushed` 列出：它列出所有分支與 detached HEAD 上還沒推到任何遠端的 commit，fetch 成功或失敗時都適用。
+直接推送拿掉的是「問使用者」這一步，不是檢查。工具印出 `[ASK-USER]` 時照〈要先問使用者的情形〉；`bin/push-main` 印出 `[FOLLOW-UP]` 時（main 所在工作樹的 index 被鎖住），照那幾行印的指令原樣執行，不照 git 的提示自己刪 `index.lock`；Claude Code 開著 sandbox 時，`bin/push-main` 的輸出含 `could not read Username`、或要在分支與 worktree 上推送時，照 `CLAUDE.md`〈sandbox 開著時的推送〉；其餘的非零 exit、預覽裡有 `[WARNING]`、pre-push 報錯、遠端拒絕時，停下來修（pre-push 讀的是要推的 commit，不是工作樹，所以修好的檔案要提交之後再推），修不了就照 `AGENTS.md`〈延到工作結束之後的動作〉寫進給使用者的最後一則總結。還沒推送的 commit 用 `bin/push-main --list-unpushed` 列出：它列出所有分支與 detached HEAD 上還沒推到任何遠端的 commit，fetch 成功或失敗時都適用。
 
 ## 要先問使用者的情形
 
@@ -31,7 +33,7 @@
 
 - **提交前**，`bin/commit-files` 沒有提交而印出 `[ASK-USER]`、`bin/session-edits-check` 印出 `[ASK-USER]`（生成的詞典先照 `markdown.md`〈自動連結的詞典〉處置），或 `git diff HEAD -- <這次的檔案...>` 有段落對不上這次自己做過的編輯：把工具印的 diff 或那幾段 diff 原文貼進回覆（太長時存成檔案，給路徑與 `git diff --stat`），並說明同意之後會照〈推送〉直接推送，由使用者決定是不是一起提交。這次清單裡的檔案都等使用者決定，不先提交其餘的：同一次改動的檔案可能必須在同一個 commit 裡（skill 的源檔與它的鏡像）。
 - **提交之後**，`bin/commit-files`（含 `--align`）提交了而印出 `[ASK-USER]`（共用 index 裡有這次提交的檔案的其他版本，可能是另一個 session staged 的）：給它印的那條 `git diff --cached` 的輸出，由使用者決定要不要 reset。等使用者決定的只有那幾個檔案的 reset，其餘的工作照常做。
-- **推送 blog 時**，`bin/push-main` 印出 `[ASK-USER]`：給它列出的 commit（別的 session 還沒推送的），由使用者決定要不要一起推。
+- **推送 blog 時**，`bin/push-main` 印出 `[ASK-USER]`（只在分支、worktree 或 detached HEAD 上會印）：給它列出的 commit（在這個分支上、不是這次 session 提交、還沒進本地 `main` 的），由使用者決定要不要一起推。
 - **收斂遠端分支時**（`docs/rules/remote.md`〈遠端機器的操作〉）：`bin/converge-branch` 印出 `[ASK-USER]`（merge 衝突、分岔），給它印的兩邊 commit 與衝突的段落；dotfiles 的工作樹有 `??` 的檔案或不是這次自己做的未提交改動，給 `git status --short` 與那幾段 diff；本地 main 有不是這次的未推 commit、或分支只在遠端機器上，給那幾個 commit 或分支名。由使用者決定怎麼處理；不替它 commit、不還原、不在遠端寫入。
 - **同步 skill 時**，`[DIVERGED]` 或 `[CONFLICT]` 的兩邊在共同基底之後改到同一段文字（合併時有衝突）：給兩邊的 `git log` 與衝突的段落（`docs/rules/skills.md`〈同步時的判斷〉）。
 - **多輪審查的大綱稽核或設計稽核到了停點時**（停點的條件定義在 `multi-round-review` 的 `references/planning-and-stopping.md`〈Round N 規劃判讀〉開頭）：不重組也不重寫，給那一節指定的材料，由使用者決定方向；不受「Round 3 跑完之前不問」限制。

@@ -7,8 +7,8 @@
 MDTOOLS_SRC := $(shell find scripts/mdtools -type f -name '*.go' 2>/dev/null)
 MDTOOLS_MOD := scripts/mdtools/go.mod scripts/mdtools/go.sum
 MDTOOLS_BIN := bin/mdtools
-# Extra flags for lint and cards inside `make check`. Pre-push passes
-# -warn-summary so the standing warning backlog collapses to one line per rule.
+# Extra flags for lint and cards inside `make check`. -warn-summary collapses
+# the standing warning backlog to one line per rule.
 CHECK_FLAGS ?=
 
 .PHONY: build check fix lint cards install-hooks hooks-status clean help site postbuild test verify-red-green
@@ -55,7 +55,7 @@ install-hooks:
 	@git config core.hooksPath .githooks
 	@echo "hooks installed: git config core.hooksPath .githooks"
 	@echo "pre-commit: staged markdown fmt/lint/cards guard"
-	@echo "pre-push: full make check guard matching CI"
+	@echo "pre-push: fmt/lint on the pushed files, cards on the pushed commit"
 
 hooks-status:
 	@printf "core.hooksPath="

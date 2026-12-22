@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""把這次 session 的 commit 併進 main 並推送；推送範圍裡有別人的 commit 時停下。
+"""把這次 session 的 commit 併進 main 並推送；本地 main 上別的 session 的 commit 一起推並列出來。
 
 用途：AGENTS.md〈推送〉的 blog repo 那一項。
 
@@ -10,22 +10,24 @@
 
 行為：
 1. `git fetch -q origin`；失敗就 exit 2（沒有新的 origin/main，推送範圍判不準）。
-2. 推送範圍是 `origin/main..<目前的 commit>`（在 main 上時是 main）；有不在 --mine 裡的 commit，
-   印 `[ASK-USER]` 與那些 commit、不推送、exit 3，本地 main 不動。那些是別的 session 還沒推送的
-   commit，要由使用者決定。`[ASK-USER]` 是給規則檔對應處置用的標記，跟 `[FOLLOW-UP]`、
-   `[CLEANUP]` 同一套：讀輸出的人看標記，不看 exit code。
+2. 推送範圍是 `origin/main..<目前的 commit>`（在 main 上時是 main）。不在 --mine 裡的 commit 分兩種：
+   - 已經在本地 main 上的：一起推，推送成功後印 `[INCLUDED]` 與那些 commit，執行者寫進總結。
+   - 只在目前的分支、worktree 或 detached HEAD 上、還沒進 main 的：印 `[ASK-USER]` 與那些 commit、
+     不推送、exit 3，本地 main 不動，由使用者決定要不要讓它們進 main。
+   這兩個標記跟 `[FOLLOW-UP]`、`[CLEANUP]` 同一套，給規則檔對應處置用：讀輸出的人看標記，不看 exit code。
 3. 目前不在 main 時（分支、worktree 或 detached HEAD），把目前的 commit fast-forward 進 main：
    main 已經 checkout 在某個 worktree 時，在那個 worktree 裡跑 `git merge --ff-only <sha>`（在別的
    worktree 裡不能 checkout main）；沒有被 checkout 時用 `git update-ref`。不能 fast-forward 就 exit 1。
    `git merge` 因為那個 worktree 的 index.lock 失敗時，不轉印 git「手動刪掉鎖」的提示，改印 `[FOLLOW-UP]`：
    先在那個 worktree 跑 `bin/index-lock-check`，它 exit 0 之後重跑同一條 push-main；又印出這則
    `[FOLLOW-UP]` 時不再重跑，寫進總結。鎖可能還有程序在用，判斷交給 index-lock-check。
-4. `git push origin main`；成功後，不在 main 上時印 `[CLEANUP]` 與移除 worktree、刪分支的指令
+4. `git push origin <算推送範圍時的那個 commit>:refs/heads/main`：不推分支名，因為算完範圍之後別的 session
+   可能又提交到 main，推分支名會帶上沒列出來的 commit。成功後，不在 main 上時印 `[CLEANUP]` 與移除 worktree、刪分支的指令
    （worktree 還在時刪不掉它的分支，所以先移除 worktree）。工具不自己執行它們：執行的目錄可能就是
    要移除的那個 worktree。
 
 exit：0 推送完成或沒有要推的；1 fast-forward 或 push 失敗；2 fetch 失敗或用法錯誤；
-3 推送範圍裡有 --mine 以外的 commit，沒有推送。
+3 推送範圍裡有 --mine 以外、還沒進本地 main 的 commit，沒有推送。
 
 測試：python3 -m unittest discover -s bin/tests
 """
@@ -57,6 +59,11 @@ def main_worktree():
     return None
 
 
+def print_commits(shas):
+    for c in shas:
+        print("  " + git("log", "-1", "--format=%h %s", c).stdout.strip())
+
+
 def list_unpushed():
     out = git("log", "--branches", "--not", "--remotes", "--oneline").stdout
     head = git("rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
@@ -68,7 +75,7 @@ def list_unpushed():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="併進 main 並推送；範圍裡有別人的 commit 時停下")
+    ap = argparse.ArgumentParser(description="併進 main 並推送；本地 main 上別的 session 的 commit 一起推並列出來")
     ap.add_argument("--mine", nargs="+")
     ap.add_argument("--list-unpushed", action="store_true", help="只列出還沒推到任何遠端的 commit，不推送")
     args = ap.parse_args()
@@ -99,11 +106,13 @@ def main():
     if not pending:
         print("push-main: nothing to push")
         return
+    on_main = set(git("rev-list", "origin/main..main").stdout.split())
     foreign = [c for c in pending if c not in mine]
-    if foreign:
-        print("[ASK-USER] 推送範圍裡有 --mine 以外的 commit，沒有推送，本地 main 沒有移動。把下面的 commit 給使用者，由使用者決定要不要一起推：")
-        for c in foreign:
-            print("  " + git("log", "-1", "--format=%h %s", c).stdout.strip())
+    included = [c for c in foreign if c in on_main]
+    outside = [c for c in foreign if c not in on_main]
+    if outside:
+        print("[ASK-USER] 這個分支上有 --mine 以外、還沒進本地 main 的 commit，沒有推送，本地 main 沒有移動。把下面的 commit 給使用者，由使用者決定要不要一起推：")
+        print_commits(outside)
         sys.exit(3)
 
     if branch != "main":
@@ -131,10 +140,13 @@ def main():
             die("fast-forward main 失敗：" + r.stderr.strip(), 1)
         print(f"push-main: fast-forwarded main to {target[:8]}")
 
-    r = git("push", "-q", "origin", "main")
+    r = git("push", "-q", "origin", f"{target}:refs/heads/main")
     if r.returncode != 0:
         die("git push 失敗：" + r.stderr.strip(), 1)
     print(f"push-main: pushed {len(pending)} commit(s)")
+    if included:
+        print(f"[INCLUDED] 其中 {len(included)} 個不在 --mine 裡，是本地 main 上別的 session 的 commit，已經一起推送。把下面幾行寫進給使用者的最後一則總結：")
+        print_commits(included)
 
     if branch != "main":
         here = git("rev-parse", "--show-toplevel").stdout.strip()

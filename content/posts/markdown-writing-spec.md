@@ -510,7 +510,12 @@ L9 另外單獨成條，**採 error 層**，理由有兩個。第一，設 0 想
 
 ### Pre-push hook（`.githooks/pre-push`）
 
-`pre-push` 的責任是把 CI 同款全量檢查提前到本機。`pre-commit` 為了速度只處理 staged markdown；`pre-push` 會跑 `make check`，也就是 `mdtools fmt --check content/`、`mdtools lint content/`、`mdtools cards content/`，讓整個 `content/` 的格式與連結 drift 在推送前被攔下。pre-push 傳入 `CHECK_FLAGS=-warn-summary`，`lint` 與 `cards` 的 error 逐條印出、warning 每條規則只印一行次數；要看每一條 warning，手動跑 `make check`。
+`pre-push` 在推送之前檢查這次要推的 commit。它把那個 commit 的 `content/` 與 `data/` 匯出到暫存目錄，在那裡跑三項檢查，所以讀到的是 commit 裡的版本；工作樹裡還沒提交的檔案（例如另一個 session 寫到一半的文章）不影響推送，在工作樹修好的檔案也要提交之後才算數。
+
+- `mdtools fmt --check` 與 `mdtools lint` 只檢查這次推送改到的 `content/` markdown。
+- `mdtools cards` 檢查那個 commit 的整份 `content/`：刪掉一頁時，斷掉的連結寫在這次沒有改到的檔案裡，只看改到的檔案找不到它。
+
+`lint` 與 `cards` 帶 `-warn-summary`，error 逐條印出、warning 每條規則只印一行次數。要對工作樹的整個 `content/` 跑同樣三項檢查並看每一條 warning，手動跑 `make check`；推送之後 CI 仍然檢查整個 `content/`。
 
 啟用 hook：
 

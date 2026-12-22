@@ -95,11 +95,10 @@ make check
 2. `lint` 阻擋格式錯誤
 3. `cards` 阻擋連結 / 卡片完整性錯誤
 
-`.githooks/pre-push` 跑 `make check`，也就是 CI 的同款全量檢查：
+`.githooks/pre-push` 檢查要推的 commit，不讀工作樹：
 
-1. `mdtools fmt --check content/`
-2. `mdtools lint content/`
-3. `mdtools cards content/`
+1. `mdtools fmt --check` 與 `mdtools lint` 檢查這次推送改到的 `content/` markdown
+2. `mdtools cards` 檢查那個 commit 的整份 `content/`
 
 `make install-hooks` 一次設定 — 之後 commit 與 push 時自動跑。用 `make hooks-status` 確認目前 repo 是否已指向 `.githooks`。
 

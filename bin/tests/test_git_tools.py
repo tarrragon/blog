@@ -701,15 +701,38 @@ class PushMain(Base):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.remote_head(), c)
 
-    def test_foreign_commit_stops_push(self):
-        before = self.remote_head()
-        self.commit(self.root, "other.md")  # 別的 session 的
+        self.assertNotIn("[INCLUDED]", r.stdout)  # 全部都是自己的
+
+    def test_foreign_commit_on_main_is_pushed_and_listed(self):
+        other = self.commit(self.root, "other.md")  # 別的 session 的
         c = self.commit(self.root, "x.md")
         r = tool("push-main", "--mine", c, cwd=self.root)
-        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
-        self.assertIn("other.md", r.stdout)
-        self.assertIn("[ASK-USER]", r.stdout)
-        self.assertEqual(self.remote_head(), before)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotIn("[ASK-USER]", r.stdout)
+        self.assertEqual(self.remote_head(), c)
+        listed = r.stdout.split("[INCLUDED]", 1)[1].splitlines()[1:]
+        self.assertEqual(listed, [f"  {other[:7]} other.md"])  # 只列別人的，不列自己的
+
+    def test_foreign_commit_already_on_main_goes_along_from_worktree(self):
+        other = self.commit(self.root, "other.md")
+        wt = os.path.join(self.base, "wt3")
+        sh(["git", "worktree", "add", "-q", "-b", "feat3", wt], self.root)
+        c = self.commit(wt, "x.md")
+        r = tool("push-main", "--mine", c, cwd=wt)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn(f"{other[:7]} other.md", r.stdout.split("[INCLUDED]", 1)[1])
+        self.assertEqual(self.remote_head(), c)
+
+    def test_commit_added_to_main_during_push_is_not_pushed(self):
+        # 算完推送範圍之後，別的 session 又提交到 main：這次不推它，因為清單沒有列到
+        c = self.commit(self.root, "x.md")
+        fake = os.path.join(self.base, "fakegit")  # 假的 git：執行 push 之前先替「別的 session」提交一個 commit
+        write(fake, "git", f'#!/bin/sh\nreal={shutil.which("git")}\n[ "$1" = push ] && "$real" commit -q --allow-empty -m late\nexec "$real" "$@"\n')
+        os.chmod(os.path.join(fake, "git"), 0o755)
+        r = tool("push-main", "--mine", c, cwd=self.root, env={"PATH": fake + os.pathsep + os.environ["PATH"]})
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertNotEqual(sh(["git", "rev-parse", "main"], self.root).stdout.strip(), c)  # late 確實進了 main
+        self.assertEqual(self.remote_head(), c)
 
     def test_foreign_commit_on_branch_leaves_main_unmoved(self):
         main_before = sh(["git", "rev-parse", "main"], self.root).stdout
@@ -772,7 +795,96 @@ class PushMain(Base):
         self.assertEqual(self.remote_head(), c)
 
 
-AFTER = "2099-01-01T00:00:00.000Z"  # 晚於測試 repo 的任何 commit
+GOOD_PAGE = '---\ntitle: "頁"\ndate: 2026-01-01\ndescription: "d"\ntags: ["t"]\n---\n\n## 段\n\n正文。\n'
+BAD_FORMAT = GOOD_PAGE + "\n\n\n\n| a | b |\n|---|---|\n| 很長的一格 | c |"  # fmt --check 會要求改
+
+
+class PrePushHook(Base):
+    """repo 的 .githooks/pre-push：檢查的是要推的 commit，不是工作樹。"""
+
+    def setUp(self):
+        super().setUp()
+        self.assertTrue(os.path.exists(MDTOOLS), "先跑 make build")
+        os.makedirs(os.path.join(self.root, "bin"))
+        os.symlink(MDTOOLS, os.path.join(self.root, "bin", "mdtools"))
+        write(self.root, "Makefile", "build:\n\t@true\n")
+        write(self.root, ".gitignore", "bin/\n")
+        write(self.root, "data/x.toml", "")
+        write(self.root, "content/posts/_index.md", GOOD_PAGE)
+        write(self.root, "content/posts/base.md", GOOD_PAGE)
+        self.remote = os.path.join(self.base, "remote.git")
+        sh(["git", "init", "-q", "--bare", "-b", "main", self.remote], self.base)
+        sh(["git", "remote", "add", "origin", self.remote], self.root)
+        self.save("base")
+        sh(["git", "push", "-q", "-u", "origin", "main"], self.root)
+        os.makedirs(os.path.join(self.root, ".githooks"))
+        shutil.copy(os.path.join(BIN, "..", ".githooks", "pre-push"), os.path.join(self.root, ".githooks", "pre-push"))
+
+    def save(self, msg):
+        sh(["git", "add", "content", "data", "Makefile", ".gitignore"], self.root)
+        sh(["git", "commit", "-q", "-m", msg], self.root)
+        return sh(["git", "rev-parse", "HEAD"], self.root).stdout.strip()
+
+    def push(self, *refs):
+        tmp = os.path.join(self.base, "tmp")
+        os.makedirs(tmp, exist_ok=True)
+        r = sh(["git", "push", "-q", "origin", *(refs or ("main",))], self.root, env={**os.environ, "TMPDIR": tmp}, check=False)
+        self.assertEqual(os.listdir(tmp), [], "匯出的暫存目錄要刪掉")
+        return r
+
+    def test_broken_files_in_working_tree_do_not_block(self):
+        write(self.root, "content/posts/new.md", GOOD_PAGE)
+        self.save("new")
+        write(self.root, "content/posts/half.md", BAD_FORMAT + "\n[斷](/posts/nope/)\n")  # 別的 session 還沒 add 的檔
+        write(self.root, "content/posts/new.md", BAD_FORMAT)  # 這次推的檔，工作樹又改成格式不合
+        r = self.push()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("fmt and lint on 1 changed file(s)", r.stderr)
+
+    def test_bad_format_in_commit_blocks_even_when_working_tree_is_fixed(self):
+        write(self.root, "content/posts/new.md", BAD_FORMAT)
+        self.save("bad")
+        write(self.root, "content/posts/new.md", GOOD_PAGE)
+        r = self.push()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("content/posts/new.md", r.stderr)
+
+    def test_lint_error_in_commit_blocks(self):
+        write(self.root, "content/posts/new.md", GOOD_PAGE + "\n# 正文的 H1\n")
+        self.save("h1")
+        r = self.push()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("content/posts/new.md", r.stderr)
+
+    def test_deleting_a_link_target_blocks(self):
+        write(self.root, "content/posts/linker.md", GOOD_PAGE + "\n見 [目標](/posts/base/)。\n")
+        self.save("linker")
+        self.assertEqual(self.push().returncode, 0)
+        os.remove(os.path.join(self.root, "content/posts/base.md"))
+        self.save("delete target")  # 這次的 commit 沒有改 linker.md
+        r = self.push()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("linker.md", r.stderr)
+
+    def test_new_branch_and_branch_deletion(self):
+        sh(["git", "checkout", "-q", "-b", "feat"], self.root)
+        write(self.root, "content/posts/new.md", GOOD_PAGE)
+        self.save("new")
+        r = self.push("feat")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("fmt and lint on 1 changed file(s)", r.stderr)  # 只算跟 origin/main 的差
+        r = self.push(":feat")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
+    def test_push_main_shows_the_failing_file(self):
+        write(self.root, "content/posts/new.md", BAD_FORMAT)
+        c = self.save("bad")
+        r = tool("push-main", "--mine", c, cwd=self.root)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("content/posts/new.md", r.stderr)
+
+
+AFTER ="2099-01-01T00:00:00.000Z"  # 晚於測試 repo 的任何 commit
 BEFORE = "2000-01-01T00:00:00.000Z"  # 早於測試 repo 的任何 commit
 
 

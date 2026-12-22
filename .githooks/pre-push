@@ -1,13 +1,24 @@
 #!/usr/bin/env bash
-# Blog pre-push hook — runs the same markdown quality gate as CI.
+# Blog pre-push hook — checks the commits being pushed, not the working tree.
 #
-# Pre-commit stays fast and staged-file scoped. Pre-push is the full-content
-# gate that catches drift before GitHub Actions reports it.
+# Several sessions share one working tree, so a file another session is still
+# editing must not block this push. The hook exports the pushed commit's
+# content/ and data/ into a temporary directory and runs mdtools there:
+#   fmt --check, lint   only the content/ markdown the push changes
+#   cards               the whole exported content/ (a broken link can sit in a
+#                       file the push does not touch)
+# CI still runs the full check on everything.
+#
+# git feeds one line per pushed ref on stdin:
+#   <local ref> <local sha> <remote ref> <remote sha>
 #
 # Bypass only when the remote CI signal is intentionally preferred:
 #   COMMIT_SKIP_MD_CHECK=1 git push
 
 set -euo pipefail
+
+# push-main shows only git's stderr when a push fails.
+exec 1>&2
 
 if [[ "${COMMIT_SKIP_MD_CHECK:-0}" == "1" ]]; then
     echo "[pre-push] COMMIT_SKIP_MD_CHECK=1; skipping markdown quality gate"
@@ -17,16 +28,52 @@ fi
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-# Errors are listed in full; warnings collapse to one count per rule.
-# Run `make check` by hand to see every warning.
-echo "[pre-push] running markdown quality gate: make check CHECK_FLAGS=-warn-summary"
-if ! make check CHECK_FLAGS=-warn-summary; then
-    cat >&2 <<'EOF'
+make -s build </dev/null # stdin carries the ref lines
+MDTOOLS="$REPO_ROOT/bin/mdtools"
+
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/pre-push.XXXXXX")"
+trap 'rm -rf "${TMP:?}"' EXIT
+
+ZERO='^0+$'
+failed=0
+n=0
+while read -r _ local_sha remote_ref remote_sha; do
+    [[ "$local_sha" =~ $ZERO ]] && continue # deleting a remote ref
+
+    # A new remote ref, or a remote commit this clone does not have: compare
+    # with where the pushed commit left origin/main (the empty tree if never).
+    base="$remote_sha"
+    if [[ "$remote_sha" =~ $ZERO ]] || ! git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+        base="$(git merge-base origin/main "$local_sha" 2>/dev/null || git hash-object -t tree /dev/null)"
+    fi
+
+    git diff --name-only -z --no-renames --diff-filter=d "$base" "$local_sha" -- content >"$TMP/names"
+    files=()
+    while IFS= read -r -d '' f; do
+        [[ "$f" == *.md ]] && files+=("$f")
+    done <"$TMP/names"
+
+    n=$((n + 1))
+    snap="$TMP/$n"
+    mkdir "$snap"
+    git archive "$local_sha" content data | tar -x -C "$snap"
+
+    echo "[pre-push] ${local_sha:0:8} -> $remote_ref: fmt and lint on ${#files[@]} changed file(s), cards on the commit's content/"
+    cd "$snap"
+    if [[ ${#files[@]} -gt 0 ]]; then
+        "$MDTOOLS" fmt --check "${files[@]}" || failed=1
+        "$MDTOOLS" lint -warn-summary "${files[@]}" || failed=1
+    fi
+    "$MDTOOLS" cards -warn-summary content/ || failed=1
+    cd "$REPO_ROOT"
+done
+
+if [[ "$failed" == "1" ]]; then
+    cat <<'EOF'
 [pre-push] markdown quality gate failed.
 
-Run the fixer, review the diff, then push again:
-  make fix
-  make check
+The files above were read from the commit, not from the working tree. Fix them
+(./bin/mdtools fmt --fix <file> for formatting), commit the fix, then push again.
 EOF
     exit 1
 fi
