@@ -12,6 +12,13 @@ permissions:
   pages: write
   id-token: write
 
+# 同一時間只跑一次建站與部署：GitHub Pages 有部署在進行時，拒收另一次部署（status 400）。
+# 進行中的那一次跑完，等待中的只留最新一次，中間的 commit 由最新那次一起部署。
+# 設在 workflow 層：只設在 deploy job 時，建站較慢的舊 commit 會排在新 commit 後面部署，蓋掉新內容。
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
