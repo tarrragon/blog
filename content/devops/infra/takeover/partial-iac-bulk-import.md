@@ -128,7 +128,7 @@ security group 的 inline vs 獨立規則問題最常見：如果生成的 code 
 
 import 完成的判斷標準是 `terraform plan` 輸出只有兩種結果之一：
 
-- **完全零變更**（"No changes"）— 最理想，代表已納入的資源上、HCL 寫出來的屬性跟雲端一致。漏掉的獨立規則與沒寫進 HCL 的設定不會列出，所以 security group 這一批另外拿 `aws ec2 describe-security-group-rules` 的清單逐條核對
+- **完全零變更**（"No changes"）— 最理想，代表已納入的資源上、HCL 寫出來的屬性跟雲端一致。漏掉的獨立規則與沒寫進 HCL 的設定不會列出，所以 security group 這一批另外拿 `aws ec2 describe-security-group-rules` 列出的規則 ID 跟 state 裡的逐條核對，取 ID 的欄位在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈定期檢查 plan 不列的改動〉
 - **只有已知且可接受的差異** — 某些屬性在 HCL 裡省略了（用平台預設）、或 provider 的 plan 行為跟雲端有已知的格式差異（如 JSON 排序不同）
 
 出現 `change`（要修改屬性）代表 HCL 跟雲端有落差，apply 會把雲端改成 HCL 的版本。在確認這個修改是安全的之前，不要 apply。

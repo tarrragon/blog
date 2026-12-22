@@ -65,11 +65,11 @@ aws cloudtrail lookup-events \
 
 適用條件：手動改動是正確的操作決策，雲端的現況是期望狀態。處理方式是把 HCL 改成跟雲端一致，讓下次 plan 對這項顯示零差異。
 
-多數 drift 應該走這條路。前任維護者調大了 instance type、加了一條 security group 規則、改了 RDS parameter——這些改動通常有操作上的理由。把 code 對齊現實，比把現實改回 code 安全。規則各自寫成一個資源時，手動多加的規則不會出現在 plan 裡，要另外查；保留它要補 HCL 並用 `import` 區塊納入，只補 HCL 會被當成新建而 apply 失敗。新增、修改、刪除各自的做法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈緊急修改寫回 repo：security group 的內嵌規則、獨立規則與有獨占清單時的做法〉。
+多數 drift 應該走這條路。前任維護者調大了 instance type、加了一條 security group 規則、改了 RDS parameter——這些改動通常有操作上的理由。把 code 對齊現實，比把現實改回 code 安全。規則各自寫成一個資源時，手動多加的規則不會出現在 plan 裡，要另外查；保留它要補 HCL 並用 `import` 區塊納入，只補 HCL 會被當成新建而 apply 失敗。新增、修改、刪除各自的做法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉。
 
 ### 回退（apply to revert）
 
-適用條件：手動改動是錯誤的、或已經不再需要（如臨時開的除錯 port）。確認回退不會影響運行中的服務後，讓 Terraform apply 把設定改回 code 描述的版本。
+適用條件：手動改動是錯誤的、或已經不再需要（如臨時開的除錯 port）。確認回退不會影響運行中的服務後，讓 Terraform apply 把設定改回 code 描述的版本。plan 沒有列出的改動，apply 不會改回，例如規則各自寫成一個資源時手動多加的一條，要在 Console 刪掉，再查一次雲端的現況確認。
 
 回退前要確認的事：這條規則還有沒有服務在用？這個參數改回去會不會讓連線斷開？如果不確定，先 adopt 再說——adopt 的成本是改一行 HCL，回退錯誤的成本可能是服務中斷。
 
@@ -128,7 +128,7 @@ refresh-only 之後，state 跟雲端一致了，但 state 跟 HCL 之間的差�
 
 接手環境的 drift 通常不是一兩條，可能有幾十條。逐條處理可以但效率低，按類型批次處理比較實際：
 
-**第一批：安全類**。security group 規則、IAM policy 的 drift 優先處理，因為它們直接影響存取邊界。全開的規則該關就關（回退），故意開的規則 adopt 進 code。
+**第一批：安全類**。security group 規則、IAM policy 的 drift 優先處理，因為它們直接影響存取邊界。全開的規則該關就關（回退；plan 沒有列出的規則要在 Console 刪），故意開的規則 adopt 進 code。
 
 **第二批：stateless 資源的 in-place drift**。tag 不一致、description 不一致、非關鍵屬性的變更。這類 drift 風險低，可以批次 adopt（把 HCL 改成跟雲端一致）然後一次 apply 驗證。
 

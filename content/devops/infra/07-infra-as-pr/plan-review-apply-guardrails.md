@@ -42,7 +42,7 @@ plan 輸出裡最關鍵的判讀訊號是操作類型。`+` 是新增，`~` 是�
 
 infra apply 不像程式碼部署可以直接 rollback 到上一版 image — 中途失敗時部分資源已經建立、state 可能處於半完成狀態。例如 apply 建了一個新 subnet 但在建 route table 時 timeout，此時 subnet 存在於雲端和 state 裡，route table 只在雲端不在 state 裡（或反過來），下一次 plan 的計算基礎就不精準。
 
-應對的紀律是：apply 失敗後，先跑一次 `terraform plan` 確認 state 與現實的差距；plan 不讀不在 state 裡的資源，所以列成 `+` 的項目要先到雲端查它是不是已經建好，已經有的用 `import` 納入。再決定是修正 code 重新 apply 還是手動清理殘留資源後 `terraform state rm`。在清理之前不要再改 code、不要連發第二次 apply — 第二次 apply 在不確定的 state 上跑，可能把問題擴大。
+應對的紀律是：apply 失敗後，先跑一次 `terraform plan` 確認 state 與現實的差距；plan 不讀不在 state 裡的資源，所以列成 `+` 的項目要先到雲端查它是不是已經建好，已經有的用 `import` 納入。確認完差距之後，才決定是修正 code 重新 apply 還是手動清理殘留資源後 `terraform state rm`。在清理之前不要再改 code、不要連發第二次 apply — 第二次 apply 在不確定的 state 上跑，可能把問題擴大。
 
 PR 流程的價值在這裡不只是事前審查，也是事後可追溯：每次變更都對應一個 commit 與一個 PR，要回溯時知道是哪次改的、為什麼改、誰 review 的。
 

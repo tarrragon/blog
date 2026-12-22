@@ -30,7 +30,7 @@ Plan 跑到一半報錯（exit code 1）而非產出差異，通常代表更嚴�
 
 ### Orphaned entry 的辨認
 
-State 裡有一筆資源記錄，但雲端已經沒有對應的資源（手動刪除、帳號切換、或 region 不對），程式碼還宣告著它時，plan 把它列成 `+ create`，或直接報 `Error: reading ... NotFound`。列成 `+ create` 的實測（以 security group 規則為例）在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈plan 比對得到與比對不到的主控台改動〉。這種 orphaned entry 需要從 state 移除，否則每次 plan 都會嘗試操作一個不存在的目標。
+State 裡有一筆資源記錄，但雲端已經沒有對應的資源（手動刪除、帳號切換、或 region 不對），程式碼還宣告著它時，plan 把它列成 `+ create`，或直接報 `Error: reading ... NotFound`。列成 `+ create` 的實測（以 security group 規則為例）在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈plan 比對得到與比對不到的主控台改動〉。列成 `+ create` 時，決定重建就 apply，不要它就刪掉程式碼裡的宣告，兩種都不必動 state：宣告刪掉之後，plan 與 apply 都沒有差異。plan 直接報 NotFound 而中止時，才用下面的 `state rm` 移除那筆記錄。
 
 ```bash
 # 列出 state 裡所有資源，逐一確認是否還存在
@@ -58,7 +58,7 @@ jq '.resources | length' state-backup-*.json
 
 ## 移除 orphaned entry：state rm
 
-`terraform state rm` 把一筆資源從 state 裡移除，但不觸碰雲端的實際資源。用途是清理 state 裡對應不到雲端的記錄，讓 plan 不再嘗試操作不存在的目標。
+`terraform state rm` 把一筆資源從 state 裡移除，但不觸碰雲端的實際資源。用途是清理 state 裡對應不到雲端、又讓 plan 報 NotFound 而中止的記錄。
 
 ```bash
 # 移除單一 orphaned resource
@@ -70,7 +70,7 @@ terraform state rm 'module.legacy_network'
 
 移除後立刻跑 plan 驗證：原本針對這個資源的 destroy / error 應該消失。如果移除後 plan 反而出現 `+ create`（想重建這個資源），代表 code 裡還有對應的 resource block——要麼也刪 code，要麼這個資源需要 import 而不是 rm。
 
-判斷「該 rm 還是該 import」的依據：資源在雲端還存在嗎？存在就 import（讓 state 重新追蹤它），不存在就 rm（清掉過時的記錄）。
+判斷「該 rm 還是該 import」的依據：資源在雲端還存在嗎？存在就 import（讓 state 重新追蹤它），不存在、而 plan 報 NotFound 時才 rm（清掉過時的記錄）。
 
 ## 搬移資源：state mv 與 moved block
 

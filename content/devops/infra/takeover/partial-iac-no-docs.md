@@ -62,11 +62,11 @@ aws ec2 describe-security-groups --query 'SecurityGroups[].GroupId' --output tex
 
 用這兩份清單做比對，分成三類：
 
-| 類別   | 定義                 | 下一步                            |
-| ------ | -------------------- | --------------------------------- |
-| 已管理 | state 裡有、雲端也有 | 處理 drift（上一節的 diff）       |
-| 未管理 | 雲端有、state 裡沒有 | 評估是否需要 import               |
-| 孤兒   | state 裡有、雲端沒有 | `terraform state rm` 清除過時紀錄 |
+| 類別   | 定義                 | 下一步                                                                                         |
+| ------ | -------------------- | ---------------------------------------------------------------------------------------------- |
+| 已管理 | state 裡有、雲端也有 | 處理 drift（上一節的 diff）                                                                    |
+| 未管理 | 雲端有、state 裡沒有 | 評估是否需要 import                                                                            |
+| 孤兒   | state 裡有、雲端沒有 | 決定重建就 apply，不要它就刪掉程式碼裡的宣告；plan 直接報 NotFound 時才用 `terraform state rm` |
 
 未管理的資源需要逐一判斷：這個資源是前人刻意排除在 IaC 外的（例如一個還在實驗的測試機），還是應該納管但漏了？判斷依據是它的角色 — security group、IAM role、VPC 這類地基資源應該優先 import；一台跑完就該關的測試 EC2 可以暫時留在手動。
 
@@ -143,9 +143,12 @@ terraform plan -refresh-only -no-color > refresh-only-diff.txt
 terraform plan -no-color > plan-diff.txt
 
 # 3. 對兩份輸出裡的 diff 逐項處理
-#    採納：改 HCL 讓程式碼跟現實一致 → plan 確認該項 diff 消失
-#    回退：不改 HCL、讓 apply 把現實改回程式碼版本 → 先確認影響
+#    採納：改 HCL 讓程式碼跟現實一致，多加的獨立規則另外用 import → plan 確認沒有差異
+#    回退：plan 列出的，不改 HCL、讓 apply 改回 → 先確認影響
+#          只出現在 refresh-only 輸出的，apply 不會動它，在 Console 改回
 ```
+
+只出現在 refresh-only 輸出的項目，處理完之後 plan 本來就不列，要到雲端再查一次現況確認。
 
 第一步要在任何一次 `apply` 之前做，寫成 `terraform apply -refresh-only` 的也算。`apply -refresh-only` 不會改動雲端資源，但它把手動變更「記進」state；多加的獨立規則、程式碼沒有宣告的屬性這類一般 plan 不列的改動，記進 state 之後就再也列不出來。
 

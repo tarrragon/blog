@@ -122,7 +122,7 @@ resource "aws_iam_role" "break_glass" {
 
 每一次 break-glass 使用都應該進入事後回顧：為什麼需要提權？這個操作能不能改寫成 operator 層級的權限就能完成？如果某類操作反覆觸發 break-glass，代表 operator 的權限邊界需要調整——把那類操作從 admin 降到 operator，而不是讓 break-glass 變成常態。
 
-提權期間在主控台改了 IaC 管理的資源時，下一次 apply 之前要撤回或寫回 repo，否則修正可能被蓋掉，判斷與做法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈緊急修改寫回 repo：security group 的內嵌規則、獨立規則與有獨占清單時的做法〉。
+提權期間在主控台改了 IaC 管理的資源時，下一次 apply 之前要撤回或寫回 repo，否則修正可能被蓋掉，判斷與做法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉。
 
 回顧的輸出是權限邊界的校準，不是對操作者的檢討。
 

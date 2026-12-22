@@ -58,7 +58,7 @@ Drift 處理的責任是把現況重新帶回可管理狀態。Drift 發現後�
 4. 修正宣告或 state：必要時使用 import、state mv 或 provider-specific repair。
 5. 重新 plan，確認差異收斂到預期。
 
-這個路由讓 drift 修復具備審查性。直接在 console 裡補到看起來正常，改到宣告過的值時，下一次 CI apply 會把修復覆蓋掉；多加的規則各自是一個資源時則相反，apply 不會動它，plan 也不列，兩種結果的實測與寫回的做法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/)。
+這個路由讓 drift 修復具備審查性。直接在 console 裡補到看起來正常，改到宣告過的值時，下一次 CI apply 會把修復覆蓋掉；宣告檔把每條規則各寫成一個資源時，在 console 多加的規則結果相反，apply 不會動它，plan 也不列，兩種結果的實測與寫回的做法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/)。
 
 ## 常見反模式
 

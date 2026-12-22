@@ -1,7 +1,6 @@
 ---
 title: "雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件"
 date: 2026-12-22
-draft: true
 description: "主控台、稽核紀錄、repo 與 plan 各自看得到一項雲端設定的哪些資訊；在主控台改 security group 規則、多加規則、建立新資源與開啟沒宣告的功能之後，plan 列出與不列出的改動，以 OpenTofu 與模擬的 AWS API 實測，以及不列出時的查法；依改錯的後果、是否重複建立、是否有別的資源依賴、存續時間與 provider 是否支援，判斷設定寫進 IaC 或留在主控台，以及留下時要補的紀錄與寫入權限；緊急修改要撤回或寫回 repo 的判斷與做法，以及兩邊在各成本面向的作用"
 slug: "console-and-iac-visibility"
 weight: 4
@@ -111,6 +110,7 @@ resource "aws_vpc_security_group_ingress_rule" "https" {
 | IAM 角色                                     | 替角色多附加一份政策                                | `No changes`     | 附加的政策還在                 |
 | RDS 資料庫宣告了 `password`                  | 改掉主密碼                                          | `No changes`     | 沒有實測                       |
 | S3 bucket 沒有宣告物件版本控制               | 開啟物件版本控制（S3 Versioning，保留物件的舊版本） | `No changes`     | 仍然是開啟                     |
+| S3 bucket 沒有宣告公開存取封鎖               | 關掉公開存取封鎖                                    | `No changes`     | 沒有實測                       |
 | 設定檔沒有這個資源                           | 建立一個新的 security group                         | `No changes`     | 沒有實測；`plan` 沒有讀到它    |
 
 監控主機收不到指標的那個例子，屬於表裡「刪掉一條規則」：規則還寫在設定檔裡時，`plan` 把它列成要新建，下一次 `apply` 會加回去。
@@ -191,7 +191,7 @@ import {
 獨立規則是否適合加獨占清單，看是否有別的來源會往這個 security group 加規則。這可以從稽核紀錄判斷：新增規則的事件裡，呼叫者除了 CI 的角色之外還有誰。
 
 - **規則只由一份設定檔寫入**：加上獨占清單。AWS provider 的文件建議用 `aws_vpc_security_group_ingress_rule`，並警告它與 `ingress` 區塊不要用在同一個 security group 上，因為兩邊會互相覆蓋（[aws_security_group](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/security_group)）；加上獨占清單之後，多出來的規則也列得出來。
-- **規則寫在幾份設定檔裡，或有程式在執行期加規則**：不加獨占清單，因為別的來源加的規則會被當成多出來的而刪掉。Kubernetes 的 AWS Load Balancer Controller 是一例，它會替後端主機的 security group 加上讓負載平衡器連進來的規則（[Security Groups](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/security_groups/)），這些規則被刪掉之後，負載平衡器就連不到後端。不加獨占清單是預設的情形，適合的就是這種用法（從比對範圍推論，provider 文件沒有說明預設的理由）。
+- **規則寫在幾份設定檔裡，或有程式在執行期加規則**：不加獨占清單，因為別的來源加的規則會被當成多出來的而刪掉。Kubernetes 的 AWS Load Balancer Controller 是一例，它會替後端主機的 security group 加上讓負載平衡器連進來的規則（[Security Groups](https://kubernetes-sigs.github.io/aws-load-balancer-controller/latest/deploy/security_groups/)），這些規則被刪掉之後，負載平衡器就連不到後端。這種 security group 也不適合用內嵌規則，原因相同。不加獨占清單是預設的情形，適合的就是這種用法（從比對範圍推論，provider 文件沒有說明預設的理由）。
 - **已經用內嵌規則，而且只由一份設定檔寫入**：`plan` 自己就列得出多出來的規則，不需要獨占清單，也不必為了偵測改成獨立規則。
 
 ### 定期檢查 plan 不列的改動
@@ -204,25 +204,7 @@ import {
 - **provider 讀不回現況的屬性**：資料庫的主密碼是一例，雲端的 API 不回傳密碼，`plan` 只比對設定檔與 State，有人在主控台重設密碼時它不列。查的是稽核紀錄裡修改資料庫的事件。
 - **沒有納管的資源**：拿雲端上實際有的資源清單，減去 State 裡的清單，再排除刻意不納管的資源（見〈留在主控台的設定要另外保存的紀錄〉）。
 
-S3 有兩項設定容易漏掉。物件版本控制與公開存取封鎖（Block Public Access）在主控台上都是 bucket 的選項，在 provider 裡各由另一個資源宣告（`aws_s3_bucket_versioning` 與 `aws_s3_bucket_public_access_block`），只讀 bucket 那一段設定的人，看不出這兩項沒有宣告。
-
-`tofu plan -refresh-only` 比對的是 State 上次記下的值與現況，用來查上一次 `apply` 之後，納管的資源在雲端上被改了什麼。實跑時，它列出了多加的獨立規則、多附加的 IAM 政策、被忽略的規則與 S3 的物件版本控制，原因是這幾項雖然沒有宣告，卻出現在納管的 security group、角色與 bucket 讀回來的屬性裡。讀不回來的它同樣不列：資料庫的主密碼、S3 的公開存取封鎖與新建的 security group 都沒有出現。輸出的 `+` 是雲端上比 State 多出來的內容，不是 `apply` 會做的改動。
-
-`-refresh-only` 有兩個使用上的限制：
-
-- **要在每次 `apply` 之前跑，並保存輸出**：`apply` 會把現況寫進 State，所以跑過一次 `apply` 之後，即使那次沒有改動任何資源，同一條多出來的規則就不再列出。CI 每天跑 `apply` 時，它最多只看得到一天之內的改動。寫成 `tofu apply -refresh-only` 時，它本身就會把現況寫進 State，之後同樣查不到這些改動。
-- **不直接拿它的 exit code 當警報**：沒有人改過任何設定時，它也會列出 `tags = {}` 這類補上的空值，以及資料庫的可還原時間這類一直在變的屬性。
-
-拿雲端的清單減去 State 的清單，不受跑過幾次 `apply` 影響。雲端那一份從各服務的列表 API 或 AWS Resource Explorer 這類資源盤點服務取得，用列表 API 時要逐個帳號與區域列；security group 的規則用 `aws ec2 describe-security-group-rules` 列。State 那一份要取資源的 ID，因為 `tofu state list` 印的是設定檔裡的名稱（`aws_security_group.api`），跟雲端的 ID 對不起來：
-
-```bash
-tofu show -json | jq -r '.values.root_module | recurse(.child_modules[]?)
-  | .resources[]? | select(.mode == "managed") | [.type, .values.id] | @tsv'
-```
-
-`recurse` 讓這條指令連子模組裡的資源一起取。`select` 排除 `data` 區塊：`data` 只讀取一個別處建立的資源，那個資源沒有納管，把它的 ID 算進 State 那一份，相減之後就看不到這個沒有納管的資源。資源分在幾份 State 時，幾份都要取。雲端那一份的列舉指令與找到之後的分類，在 [有半套 IaC 但文件缺失的環境接管](/devops/infra/takeover/partial-iac-no-docs/) 的〈哪些資源在 state 裡、哪些不在〉。只要找對整個網際網路開放的規則時，AWS Config 的規則可以持續檢查雲端上的現況，不管規則有沒有納管，做法在 [Security Group 稽核與清理](/devops/infra/03-network-foundation/security-group-audit-cleanup/) 的〈自動化持續治理〉。
-
-被忽略的屬性，雲端與 repo 任一邊的值改了，`plan` 都不列：實跑時把設定檔裡被忽略的規則來源改成另一個 IP 範圍，`plan` 回報 `No changes`，雲端維持舊的值。設定檔裡的那個值對已經建好的資源沒有作用，資源新建或重建時才會用到，讀 repo 的人因此需要那一行註解：
+被忽略的屬性需要註解，是因為雲端與 repo 任一邊的值改了，`plan` 都不列：實跑時把設定檔裡被忽略的規則來源改成另一個 IP 範圍，`plan` 回報 `No changes`，雲端維持舊的值。設定檔裡的那個值對已經建好的資源沒有作用，資源新建或重建時才會用到。
 
 ```hcl
   lifecycle {
@@ -232,11 +214,32 @@ tofu show -json | jq -r '.values.root_module | recurse(.child_modules[]?)
 
 沒有設 `ignore_changes` 是預設的情形，`plan` 比對每一個宣告過的屬性。值只由 repo 決定的資源適合維持這個預設，因為每一次偏離都會列出來（從機制推論，OpenTofu 的 [Resource Behavior](https://opentofu.org/docs/language/resources/behavior/) 沒有說明預設的理由）。
 
+S3 有兩項設定容易漏掉。物件版本控制與公開存取封鎖（Block Public Access）在主控台上都是 bucket 的選項，在 provider 裡各由另一個資源宣告（`aws_s3_bucket_versioning` 與 `aws_s3_bucket_public_access_block`），只讀 bucket 那一段設定的人，看不出這兩項沒有宣告。沒有宣告時，實跑改動這兩項，`plan` 都是 `No changes`。
+
+`tofu plan -refresh-only` 比對的是 State 上次記下的值與現況，用來查上一次 `apply` 之後，納管的資源在雲端上被改了什麼。實跑時，它列出了多加的獨立規則、多附加的 IAM 政策、被忽略的規則與 S3 的物件版本控制，原因是這幾項不論宣告過與否，都出現在納管的 security group、角色與 bucket 讀回來的屬性裡。讀不回來的它同樣不列：資料庫的主密碼、S3 的公開存取封鎖與新建的 security group 都沒有出現。輸出的 `+` 是雲端上比 State 多出來的內容，不是 `apply` 會做的改動。
+
+`-refresh-only` 有兩個使用上的限制：
+
+- **要在每次 `apply` 之前跑，並保存輸出**：`apply` 會把現況寫進 State，所以跑過一次 `apply` 之後，即使那次沒有改動任何資源，同一條多出來的規則就不再列出。CI 每天跑 `apply` 時，它最多只看得到一天之內的改動。寫成 `tofu apply -refresh-only` 時，它本身就會把現況寫進 State，之後同樣查不到這些改動。
+- **不直接拿它的 exit code 當警報**：輸出裡有的項目不是任何人改的。資源剛建好、State 還沒有更新過時，它會列出 `tags = {}` 這類補上的空值；資料庫的可還原時間這類由雲端服務自己更新的屬性，也會列出來。
+
+拿雲端的清單減去 State 的清單，不受跑過幾次 `apply` 影響。雲端那一份從各服務的列表 API 或 AWS Resource Explorer 這類資源盤點服務取得，用列表 API 時要逐個帳號與區域列；security group 的規則用 `aws ec2 describe-security-group-rules` 列。State 那一份要取資源的 ID，因為 `tofu state list` 印的是設定檔裡的名稱（`aws_security_group.api`），跟雲端的 ID 對不起來：
+
+```bash
+tofu show -json | jq -r '.values.root_module | recurse(.child_modules[]?)
+  | .resources[]? | select(.mode == "managed")
+  | [.type, (.values.security_group_rule_id // .values.id)] | @tsv'
+```
+
+這條指令取的欄位依資源而不同。有 `security_group_rule_id` 的資源取這一欄，因為 `aws_security_group_rule` 的 `id` 不是 `sgr-` 開頭，跟雲端的清單對不起來；一個資源寫了好幾個來源時這一欄是空的，要改用連接埠與來源比對。IAM 角色附加的政策沒有單獨的 ID，拿 State 裡的 `role` 與 `policy_arn` 跟 `aws iam list-attached-role-policies` 的輸出比對。使用內嵌規則的 security group 不必相減，`plan` 自己就列得出多出來的規則。
+
+納入比對的資源由另外兩個部分決定。`recurse` 讓這條指令連子模組裡的資源一起取。`select` 排除 `data` 區塊：`data` 只讀取一個別處建立的資源，那個資源沒有納管，把它的 ID 算進 State 那一份，相減之後就看不到這個沒有納管的資源。資源分在幾份 State 時，幾份都要取。雲端那一份的列舉指令與找到之後的分類，在 [有半套 IaC 但文件缺失的環境接管](/devops/infra/takeover/partial-iac-no-docs/) 的〈哪些資源在 state 裡、哪些不在〉。只要找對整個網際網路開放的規則時，AWS Config 的規則可以持續檢查雲端上的現況，不管規則有沒有納管，做法在 [Security Group 稽核與清理](/devops/infra/03-network-foundation/security-group-audit-cleanup/) 的〈自動化持續治理〉。
+
 ## 寫進 IaC 或留在主控台的條件
 
 設定寫進 IaC 要付出寫 HCL、審查與等待 `apply` 的時間，換到的是生效之前看得到差異、改動有紀錄，以及同一份設定可以再執行一次。整個環境什麼時候開始導入 IaC，在 [手動環境的可控底線與納管準備](/devops/infra/before-infra/manual-environment-baseline/) 的〈該開始導入 IaC 的訊號〉；下面的條件用來判斷單獨一項還沒有納管的設定，有兩種情形不必判斷：
 
-- **資源已經納管**：在 repo 改。在主控台改它，修改會在下一次 `apply` 被蓋掉，或是留在雲端上而 `plan` 列不出來。
+- **資源已經納管，而且 provider 支援要改的那項設定**：在 repo 改。在主控台改它，修改會在下一次 `apply` 被蓋掉，或是留在雲端上而 `plan` 列不出來。
 - **資源由另一個工具或服務建立並維護**：Kubernetes 的 controller 建立的 security group、自動擴展開出的主機、另一份 State 管的資源都是。把它 `import` 進來，兩邊會互相覆蓋；要納管的是產生它的那份設定。
 
 **寫進 IaC 的條件**，下列任一項成立時，只留在主控台的後果是外洩、中斷、資料遺失、整套重做或改掉別人的修正，大於寫 HCL 花的時間：
@@ -271,29 +274,30 @@ tofu show -json | jq -r '.values.root_module | recurse(.child_modules[]?)
 
 只留在主控台的設定，頁面上缺的是修改的原因、前後版本，以及它是刻意不納管的說明。原因寫進變更日誌，前後版本靠定期匯出，刻意不納管的說明寫進**不納管清單**，也就是 repo 裡列出哪些資源或設定只在主控台管理的一份清單。要補哪幾種，依留下的理由而不同：
 
-| 留在主控台的理由                 | 要補的紀錄與檢查                                               | 理由                                         |
-| -------------------------------- | -------------------------------------------------------------- | -------------------------------------------- |
-| IaC 暫時做不到，改錯會外洩或中斷 | 變更日誌、前後版本、不納管清單，每次改動之前另外由第二個人確認 | 補上寫進 IaC 才有的審查、紀錄與差異比對      |
-| IaC 暫時做不到，改錯的後果輕     | 變更日誌、不納管清單                                           | 之後查得到原因，provider 支援時也找得回來    |
-| 有確定的刪除時間                 | 用標籤寫上負責人與到期日，並設一個會提醒的排程                 | 盤點的人靠標籤認得它，過期還在的有人重新判斷 |
-| 只影響一個人的畫面               | 不需要                                                         | 遺失時由同一個人重新設定                     |
-| 哪一種條件都不符合               | 變更日誌、不納管清單                                           | 之後查得到原因，盤點的人也知道不是忘記納管   |
+| 留在主控台的理由                           | 要補的紀錄與檢查                                               | 理由                                         |
+| ------------------------------------------ | -------------------------------------------------------------- | -------------------------------------------- |
+| IaC 暫時做不到，改錯會外洩、中斷或資料遺失 | 變更日誌、前後版本、不納管清單，每次改動之前另外由第二個人確認 | 補上寫進 IaC 才有的審查、紀錄與差異比對      |
+| IaC 暫時做不到，改錯的後果輕               | 變更日誌、不納管清單                                           | 之後查得到原因，provider 支援時也找得回來    |
+| 有確定的刪除時間                           | 用標籤寫上負責人與到期日，並設一個會提醒的排程                 | 盤點的人靠標籤認得它，過期還在的有人重新判斷 |
+| 只影響一個人的畫面                         | 不需要                                                         | 遺失時由同一個人重新設定                     |
+| 哪一種條件都不符合                         | 變更日誌、不納管清單                                           | 之後查得到原因，盤點的人也知道不是忘記納管   |
+| 由另一個工具或服務建立並維護               | 不納管清單，寫出產生它的工具                                   | 盤點的人知道它由哪一份設定管理               |
 
 三種紀錄的做法如下：
 
 - **變更日誌**：修改的人每改一次寫一筆，記下改了什麼與為什麼，欄位與範例在 [手動環境的可控底線與納管準備](/devops/infra/before-infra/manual-environment-baseline/) 的〈讓變更留下痕跡〉。資源有描述欄位時，把原因與負責人也寫進去，看主控台的人當場就讀得到。
 - **前後版本**：用唯讀的 API 把設定匯出成 JSON、排序之後提交到 repo，兩次匯出之間就能用 `diff` 比對；先排序，`diff` 才只列出值的改動，不列出順序的改動。這份檔案只用來看，修改仍然在主控台上做；它跟 IaC 的差別是沒有工具會依它把設定改回來。不想自己維護匯出的排程時，AWS Config 也記錄前後的設定，另外計費。同一種匯出做法用在 BI 工具的權限上的例子，在 [1.22 給不寫 SQL 的人看資料：BI 工具的權限、資料庫唯讀角色與兩者的分工](/backend/01-database/bi-tool-permissions-and-database-roles/) 的〈BI 工具自己保存的資料：連線密碼、查詢結果快取與只在介面裡的權限設定〉。
-- **不納管清單**：每一列寫出資源，只有其中一項設定不納管時也寫出那一項，並在備註欄寫出留下的理由。理由是 provider 還沒有支援時，寫出缺的參數，升級 provider 時逐項重查。沒有這份清單時，盤點的人看到一個不在 State 裡的資源，分不出它是刻意留下的還是忘記納管的。清單的格式在 [兩套真相並存的過渡期操作](/devops/infra/takeover/partial-iac-dual-truth-operation/) 的〈規則三：記錄哪些資源歸誰管〉。
+- **不納管清單**：每一列寫出資源，只有其中一項設定不納管時也寫出那一項，並在備註欄寫出留下的理由。理由是 provider 還沒有支援時，寫出缺的參數，升級 provider 時逐項重查。沒有這份清單時，盤點的人看到一個不在 State 裡的資源，分不出它是刻意留下的還是忘記納管的。清單的格式在 [兩套真相並存的過渡期操作](/devops/infra/takeover/partial-iac-dual-truth-operation/) 的〈規則三：記錄哪些資源歸誰管〉，那一份同時列出已經納管的資源。
 
 決定把設定留在主控台時，也要決定稽核紀錄保存多久：漏寫變更日誌的那一次修改，修改者只有稽核紀錄查得到。90 天不夠用時，要事先建立 trail 把事件存到 S3，trail 只送出建立之後的事件。
 
 ### 留在主控台的設定的寫入權限
 
-修改留在主控台的設定，需要主控台的寫入權限。團隊成員平常只有唯讀權限時，在主控台上什麼都改不了，這能防止有人繞過 repo 改納管的資源，理由在 [Console 唯讀鐵律與最小可行資源集合](/devops/infra/01-minimal-iac/console-readonly-minimal-viable/) 的〈鐵律靠權限落地，不靠自律〉。負責維護留在主控台的設定的人，因此要另外有一個寫入角色，範圍只包含不納管清單上的項目，以及帶到期日標籤的臨時資源；分級的方式在 [團隊權限分級與存取管理](/devops/infra/02-identity-credentials/team-access-management/) 的〈權限分級：admin / operator / viewer〉。
+修改留在主控台的設定，需要主控台的寫入權限。團隊成員平常只有唯讀權限時，在主控台上什麼都改不了，這能防止有人繞過 repo 改納管的資源，理由在 [Console 唯讀鐵律與最小可行資源集合](/devops/infra/01-minimal-iac/console-readonly-minimal-viable/) 的〈鐵律靠權限落地，不靠自律〉。負責維護留在主控台的設定的人，因此要另外有一個寫入角色，範圍只包含不納管清單上的項目、帶到期日標籤的臨時資源，以及查詢與圖表這類只影響自己畫面的項目；分級的方式在 [團隊權限分級與存取管理](/devops/infra/02-identity-credentials/team-access-management/) 的〈權限分級：admin / operator / viewer〉。
 
 不納管的只是納管資源上的一項設定時，權限要縮到修改那一項的 API 動作。同一個動作也改得到其他屬性時縮不到那麼細，這個角色改得動納管的屬性，要靠改動前的第二個人確認與定期的 `plan` 補上。
 
-## 緊急修改寫回 repo：security group 的內嵌規則、獨立規則與有獨占清單時的做法
+## 緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法
 
 服務中斷時先在主控台上改納管的資源，省掉的是 PR 與 `apply` 的等待。代價是從改完到寫回之前，repo 與現況不同：這段期間任何人對同一份 State 跑 `apply`，都可能把修正蓋掉。所以改的人在服務恢復之後要先把改了哪幾處記進變更日誌、通知其他會跑 `apply` 的人，並在下一次 `apply` 之前處理完。
 
@@ -301,11 +305,12 @@ tofu show -json | jq -r '.values.root_module | recurse(.child_modules[]?)
 
 決定寫回時，做法依改到的內容而不同：
 
-- **納管資源的屬性**：把設定檔的值改成現況，原本沒有宣告的屬性補上宣告，不需要 `import`。資料庫的機型這類修改可能排到下一個維護時段才生效，這時寫進設定檔的是等待生效的值。
+- **納管資源的屬性**：把設定檔的值改成現況，原本沒有宣告的屬性補上宣告，不需要 `import`。資料庫的機型這類修改可能排到下一個維護時段才生效，這時寫進設定檔的是等待生效的值；生效之前 `plan` 可能仍然列出這項差異（[aws_db_instance](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/db_instance)），不代表寫錯。
+- **機密值**：緊急重設了資料庫的密碼時，不把新值寫進設定檔，在存放機密的位置更新它。`plan` 不列這處修改，所以 `No changes` 不代表已經處理完。
 - **由另一個資源宣告的設定**：補上那個資源的宣告，並用 `import` 納管。緊急開啟了 S3 的物件版本控制時，補的是 `aws_s3_bucket_versioning`。
 - **被忽略的屬性**：設定檔沒有要改的值，記進變更日誌就好。
 
-security group 的內嵌規則是 `aws_security_group` 的屬性，新增、修改或刪除都是照現況改 `ingress` 區塊，不需要 `import`；實跑新增一條，在設定檔補上同一條規則之後 `plan` 沒有差異。刪到一條都不剩時，要寫 `ingress = []`，不能只把區塊刪掉。區塊全部刪掉等於沒有宣告這個屬性，實跑時雲端上還有規則，`plan` 也回報 `No changes`：在 repo 刪掉最後一條規則來關閉連接埠的人，PR 合併、`apply` 成功，而連接埠仍然開著。寫成 `ingress = []` 時，實跑的 `plan` 列出要刪掉的規則，之後多加的規則也列得出來。
+security group 的內嵌規則是 `aws_security_group` 的屬性，新增、修改或刪除都是照現況改 `ingress` 區塊，不需要 `import`；實跑新增一條，在設定檔補上同一條規則之後 `plan` 沒有差異。刪到一條都不剩時，要寫 `ingress = []`，不能只把區塊刪掉。區塊全部刪掉等於沒有宣告這個屬性，實跑時雲端上還有規則，`plan` 也回報 `No changes`：在 repo 刪掉最後一條規則來關閉連接埠的人，PR 合併、`apply` 成功，而連接埠仍然開著（從 `plan` 的結果推論，沒有實跑 `apply`）。寫成 `ingress = []` 時，實跑的 `plan` 列出要刪掉的規則，之後多加的規則也列得出來。
 
 獨立規則各自是一個資源，依緊急修改的內容分開處理：
 
@@ -351,4 +356,4 @@ import {
 
 寫出 HCL 本身要花的工時不在這組面向裡，比較時另外算在 IaC 那一邊。
 
-兩邊降低的項目不重疊：主控台縮短的是看現況、第一次上手與等修改生效的時間，IaC 縮短的是查改動來源、比對差異、重做與交接的時間，所以兩邊都留著用。看現況在主控台看。在哪一邊改，由資源是否納管決定：納管的資源在 repo 改，因為主控台上的修改會被 `apply` 蓋掉，或留在雲端上而 `plan` 列不出來，緊急時才先在主控台改，再撤回或寫回；沒有納管的在主控台改，依留下的理由補紀錄。這個分工要維持有效，還要有人定期檢查 `plan` 不列的改動，因為沒有獨占清單時多出來的規則、沒有納管的資源這類修改，不加選項的 `plan` 每次都回報 `No changes`。
+兩邊降低的項目不重疊：主控台縮短的是看現況、第一次上手與等修改生效的時間，IaC 縮短的是查改動來源、比對差異、重做與交接的時間，所以兩邊都留著用。看現況在主控台看。在哪一邊改，由資源是否納管決定：納管的資源在 repo 改，因為主控台上的修改會被 `apply` 蓋掉，或留在雲端上而 `plan` 列不出來，緊急時才先在主控台改，再撤回或寫回；沒有納管的資源，以及 provider 還沒有支援的那一項設定，在主控台改，依留下的理由補紀錄。這個分工要維持有效，還要有人定期檢查 `plan` 不列的改動，因為沒有獨占清單時多出來的規則、沒有納管的資源這類修改，不加選項的 `plan` 每次都回報 `No changes`。

@@ -1,7 +1,7 @@
 ---
 title: "Drift（設定漂移）"
 date: 2026-06-26
-description: "IaC 的 state 與雲端實際狀態之間的不一致，通常因為有人繞過 IaC 直接在 Console 改設定"
+description: "IaC 宣告的設定與雲端實際狀態之間的不一致，通常因為有人繞過 IaC 直接在 Console 改設定"
 weight: 3
 tags: ["infra", "knowledge-cards", "drift", "iac"]
 aliases: ["/infra/knowledge-cards/drift/"]
@@ -31,6 +31,6 @@ Drift 的來源是 Console 上的寫入權限。人類身分只有唯讀權限�
 
 ## 鄰卡
 
-- [State](/devops/infra/knowledge-cards/state/) — drift 是 state 與現實的落差
+- [State](/devops/infra/knowledge-cards/state/) — 工具靠它認得納管的資源，再拿程式碼跟現況比對出 drift
 - [IaC](/devops/infra/knowledge-cards/iac/) — drift 破壞 IaC 的 source of truth 地位
 - [Configuration Management（組態管理）](/devops/infra/knowledge-cards/configuration-management/) — 主機內部的套件與設定檔跟宣告不一致，由組態管理工具處理

@@ -20,7 +20,7 @@ PHP 執行模型的術語（SAPI、mod_php、PHP-FPM、OPcache）在 [PHP 知識
 | [ALB](/devops/infra/knowledge-cards/alb/)                                                                 | Application Load Balancer — 流量進入系統的第一站，負責 listener 路由、健康檢查與 TLS 終結   |
 | [CIDR](/devops/infra/knowledge-cards/cidr/)                                                               | 用前綴長度表示 IP 地址範圍的表示法，決定 VPC 與 subnet 的地址空間大小                       |
 | [CloudTrail](/devops/infra/knowledge-cards/cloudtrail/)                                                   | AWS 的 API 層稽核日誌服務，記錄誰在什麼時候對什麼資源做了什麼操作                           |
-| [Drift](/devops/infra/knowledge-cards/drift/)                                                             | IaC 的 state 與雲端實際狀態之間的不一致，通常因為繞過 IaC 直接在 Console 改設定             |
+| [Drift](/devops/infra/knowledge-cards/drift/)                                                             | IaC 宣告的設定與雲端實際狀態之間的不一致，通常因為繞過 IaC 直接在 Console 改設定            |
 | [ECS](/devops/infra/knowledge-cards/ecs/)                                                                 | AWS 受管容器編排服務，用 task definition 描述容器配置、由平台負責排程與健康管理             |
 | [IAM](/devops/infra/knowledge-cards/iam/)                                                                 | 雲端平台的授權系統，回答「某個身分能不能對某個資源做某件事」                                |
 | [IaC](/devops/infra/knowledge-cards/iac/)                                                                 | 用程式碼描述基礎設施的最終狀態，由工具負責收斂現實與描述的差異                              |
