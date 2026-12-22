@@ -58,7 +58,7 @@ MAILTO=someone@example.com
 
 crontab 裡的環境變數設定作用在寫在它後面的每一行，直到同一個變數再設定一次為止：這次在同一份 crontab 依序寫了 `MAILTO=""`、`MAILTO=someone@example.com`、`MAILTO=demo`，各自下面那一行的信分別是沒有寄、寄往外部地址、寄到 `demo`。所以要套用到整份 crontab 的設定寫在最上面。
 
-本篇的工作都寫在使用者的 crontab；寫在 `/etc/crontab`、`/etc/cron.d` 與 `/etc/cron.daily` 這類系統層位置的工作，格式、檔案要符合的條件與拿到的 `PATH` 都跟使用者的 crontab 不同，檔案不符合條件時工作一次都不執行，在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）的〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、檔案要符合的條件與 PATH〉。
+本篇的工作都寫在使用者的 crontab；寫在 `/etc/crontab`、`/etc/cron.d` 與 `/etc/cron.daily` 這類系統層位置的工作，格式與檔案要符合的條件跟使用者的 crontab 不同，拿到哪一個 `PATH` 依位置而定，在 [cron 交給工作的環境與手動執行的差別](/linux/debug/cron-job-environment/)（cron 環境那一篇）的〈系統層的排程位置：/etc/crontab、/etc/cron.d 與 /etc/cron.daily 的格式、檔案要符合的條件與 PATH〉。
 
 ## 主機寄不出信時信的去向：沒有 MTA 與 exim4 只投遞本機
 
