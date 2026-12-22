@@ -2,7 +2,7 @@
 name: content-folder-migration
 description: 把 content/ 的資料夾收進大分類、把單篇文章搬進 hands-on/ 或改檔名時用：dry-run、搬移前的檢查、殘留引用、驗證與提交。觸發詞：content 搬移、資料夾遷移、首頁分類收斂、大分類、改網址、Hugo aliases、空 section、空列表。
 metadata:
-  version: 1.5.0
+  version: 1.6.0
 ---
 
 # content 資料夾與文章的搬移
@@ -62,7 +62,7 @@ metadata:
     `alias-check` 管 Hugo 與 `cards` 看不到的那一種衝突：alias 等於另一頁的網址時 Hugo 不發警告（`--printPathWarnings` 也沒有輸出），頁面直接蓋過 alias，舊網址導向的是那一頁；`cards` 依檔案路徑解析連結，不讀 aliases。
 12. **提交。** 清單取自 manifest 與 `hand.txt`（刪除的舊路徑也在 manifest 裡），不從整份 `git status` 取，別的 session 的改動才不會混進來；`git status` 只用來比對有沒有漏列。清單分成兩個 commit：
     - **搬移的 commit**：manifest 裡的檔案、`config.go`、`hugo.toml`，以及 `hand.txt` 裡不是規則類文件的檔案。工具改寫的連結落在規則類文件（`docs/`、AGENTS.md、CLAUDE.md）而那個檔案沒有手改時，`bin/changed-lines --level <那個檔案>` 判得出排版級（每一對只差連結網址），也放這裡。`config.go` 與搬移不能分開：分開的話，中間那個 commit 的 lint 設定指向不存在的資料夾。
-    - **規則的 commit**：手改過的規則類文件（殘留處置表標規則級的列；同一個檔案也有工具改寫時整個檔案放這裡），走多輪審查。審查完跟搬移的 commit 一起推送，遠端不停在規則指向舊路徑的狀態。搬檔是刪除加新增，工具與 `fmt` 不經過 Edit 寫檔，`bin/commit-files` 一定印 `[ASK-USER]`；照 AGENTS.md〈要先問使用者的情形〉，完整 diff 存成檔案給路徑，`git diff --stat HEAD` 與手改那幾段 diff 貼進回覆。
+    - **規則的 commit**：手改過的規則類文件（殘留處置表標規則級的列；同一個檔案也有工具改寫時整個檔案放這裡），走多輪審查。審查完才依序提交搬移與規則這兩個 commit，隨即一起推送，遠端不停在規則指向舊路徑的狀態：先提交搬移、再等審查的話，別的 session 跑 `bin/push-main` 時會先把它推出去（`docs/rules/commit-push.md`〈推送〉）。搬檔是刪除加新增，工具與 `fmt` 不經過 Edit 寫檔，`bin/commit-files` 一定印 `[ASK-USER]`；照 AGENTS.md〈要先問使用者的情形〉，完整 diff 存成檔案給路徑，`git diff --stat HEAD` 與手改那幾段 diff 貼進回覆。
 
 ## 搬移之後
 

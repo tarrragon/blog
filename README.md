@@ -64,10 +64,10 @@ hugo server
 # 完整 build：Hugo + Pagefind 搜尋 index
 make site
 
-# 安裝 git hooks（commit 前守 staged markdown；push 前跑 CI 同款全量檢查）
+# 安裝 git hooks（commit 前守 staged markdown；push 前檢查要推的 commit）
 make install-hooks
 
-# 手動跑檢查（CI 跑同樣三項）
+# 手動對工作樹的整個 content/ 跑 fmt --check、lint、cards
 make check
 ```
 
@@ -95,7 +95,7 @@ make check
 2. `lint` 阻擋格式錯誤
 3. `cards` 阻擋連結 / 卡片完整性錯誤
 
-`.githooks/pre-push` 檢查要推的 commit，不讀工作樹：
+`.githooks/pre-push` 檢查要推的 commit 裡的 `content/`，不讀工作樹的 `content/`（mdtools 仍由工作樹的 `scripts/mdtools` 建置）：
 
 1. `mdtools fmt --check` 與 `mdtools lint` 檢查這次推送改到的 `content/` markdown
 2. `mdtools cards` 檢查那個 commit 的整份 `content/`
@@ -108,7 +108,7 @@ GitHub Actions 在 push 到 `main` 時：
 
 | Workflow                                | 角色                                       |
 | --------------------------------------- | ------------------------------------------ |
-| `md-check.yml`                          | 跑 mdtools 三項檢查                        |
+| `md-check.yml`                          | 自動修格式並提交，再跑 mdtools 的檢查      |
 | `deploy.yml`                            | Hugo build + Pagefind index → GitHub Pages |
 | `claude.yml` / `claude-code-review.yml` | Claude AI code review                      |
 

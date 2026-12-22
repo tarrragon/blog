@@ -39,7 +39,7 @@ tags: ["Markdown", "AI協作心得", "blog心得", "lint", "goldmark"]
 
 | 子命令                         | 職責                                                           | 改檔         | 觸發時機                                          |
 | ------------------------------ | -------------------------------------------------------------- | ------------ | ------------------------------------------------- |
-| `mdtools fmt [--fix\|--check]` | 格式正規化（URL、表格、空行、列表間距、trailing newline）      | `--fix` 會改 | pre-commit（`--fix`）、pre-push / CI（`--check`） |
+| `mdtools fmt [--fix\|--check]` | 格式正規化（URL、表格、空行、列表間距、trailing newline）      | `--fix` 會改 | pre-commit / CI（`--fix`）、pre-push（`--check`） |
 | `mdtools lint`                 | 結構檢查（標題、反釣魚、code block 語言、front matter schema） | 否           | pre-commit、pre-push、CI                          |
 | `mdtools cards`                | 跨文件完整性（連結、fragment、orphan、K4、目錄登記）           | 否           | pre-commit、pre-push、CI                          |
 | `mdtools autolink-gaps`        | 列出正文裡網站不會自動連結的卡片名稱（手寫連結的候選）         | 否           | 寫完文章草稿時手動執行                            |
@@ -510,12 +510,12 @@ L9 另外單獨成條，**採 error 層**，理由有兩個。第一，設 0 想
 
 ### Pre-push hook（`.githooks/pre-push`）
 
-`pre-push` 在推送之前檢查這次要推的 commit。它把那個 commit 的 `content/` 與 `data/` 匯出到暫存目錄，在那裡跑三項檢查，所以讀到的是 commit 裡的版本；工作樹裡還沒提交的檔案（例如另一個 session 寫到一半的文章）不影響推送，在工作樹修好的檔案也要提交之後才算數。
+`pre-push` 在推送之前檢查這次要推的 commit。它把那個 commit 的 `content/` 與 `data/` 匯出到暫存目錄，在那裡跑三項檢查，所以讀到的是 commit 裡的版本；工作樹裡還沒提交的文章（例如另一個 agent 的工作階段（session）寫到一半的那一篇）不影響推送，在工作樹修好的文章也要提交之後才算數。mdtools 本身由工作樹的 `scripts/mdtools` 建置，那裡有編譯不過的改動時，推送會因為建置失敗而中止。
 
 - `mdtools fmt --check` 與 `mdtools lint` 只檢查這次推送改到的 `content/` markdown。
 - `mdtools cards` 檢查那個 commit 的整份 `content/`：刪掉一頁時，斷掉的連結寫在這次沒有改到的檔案裡，只看改到的檔案找不到它。
 
-`lint` 與 `cards` 帶 `-warn-summary`，error 逐條印出、warning 每條規則只印一行次數。要對工作樹的整個 `content/` 跑同樣三項檢查並看每一條 warning，手動跑 `make check`；推送之後 CI 仍然檢查整個 `content/`。
+`lint` 與 `cards` 帶 `-warn-summary`，error 逐條印出、warning 每條規則只印一行次數。要對工作樹的整個 `content/` 跑同樣三項檢查並看每一條 warning，手動跑 `make check`；推送到 `main` 之後，CI 檢查整個 `content/`。
 
 啟用 hook：
 
@@ -526,7 +526,7 @@ git config core.hooksPath .githooks
 
 ### CI（`.github/workflows/md-check.yml`）
 
-三個子命令都跑 `--check` / 嚴格模式，任何違規 fail CI。
+推送到 `main`，或對 `main` 開 pull request 時執行，範圍是整個 `content/`。`mdtools fmt --fix` 先修格式，有改動時 CI 自己提交並推回去；接著跑 `mdtools lint` 與 `mdtools cards`，有 error 時 CI 失敗，warning 只印出來。
 
 ### 建站（`make site` 與 `.github/workflows/deploy.yml`）
 

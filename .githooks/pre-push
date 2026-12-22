@@ -1,13 +1,16 @@
 #!/usr/bin/env bash
-# Blog pre-push hook — checks the commits being pushed, not the working tree.
+# Blog pre-push hook — checks content/ in the commits being pushed, not in the
+# working tree.
 #
-# Several sessions share one working tree, so a file another session is still
-# editing must not block this push. The hook exports the pushed commit's
+# Several sessions share one working tree, so an article another session is
+# still editing must not block this push. The hook exports the pushed commit's
 # content/ and data/ into a temporary directory and runs mdtools there:
 #   fmt --check, lint   only the content/ markdown the push changes
 #   cards               the whole exported content/ (a broken link can sit in a
 #                       file the push does not touch)
-# CI still runs the full check on everything.
+# mdtools itself is built from the working tree's scripts/mdtools, so an edit
+# there that does not compile stops the push.
+# CI runs the full check on pushes and pull requests to main.
 #
 # git feeds one line per pushed ref on stdin:
 #   <local ref> <local sha> <remote ref> <remote sha>
@@ -72,8 +75,10 @@ if [[ "$failed" == "1" ]]; then
     cat <<'EOF'
 [pre-push] markdown quality gate failed.
 
-The files above were read from the commit, not from the working tree. Fix them
-(./bin/mdtools fmt --fix <file> for formatting), commit the fix, then push again.
+The files above were read from the commit, not from the working tree. If your
+commits caused the errors, edit the files, commit the fix, then push again. If
+another session's commit caused them, leave those files alone and follow the
+pre-push item in docs/rules/commit-push.md, section 推送.
 EOF
     exit 1
 fi

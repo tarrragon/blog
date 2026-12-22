@@ -196,6 +196,7 @@ bin/mdtools cards       # 跨文件檢查，失敗即阻擋
 `pre-push` 檢查要推的 commit，核心是把 commit 匯出到暫存目錄，在那裡跑同樣三個子命令：
 
 ```bash
+# local_sha 是要推的 commit，snap 是這次建的暫存目錄，MDTOOLS 是 bin/mdtools 的絕對路徑
 git archive "$local_sha" content data | tar -x -C "$snap"
 cd "$snap"
 "$MDTOOLS" fmt --check "${files[@]}"        # files 是這次推送改到的 content/ markdown
@@ -203,42 +204,38 @@ cd "$snap"
 "$MDTOOLS" cards -warn-summary content/     # 整份 content/
 ```
 
-讀 commit 而不讀工作樹，是因為幾個 session 共用同一個工作樹，直接檢查工作樹時，一個 session 寫到一半的檔案會擋住所有人的推送。`cards` 仍然檢查整份 `content/`，因為刪掉一頁之後，斷掉的連結寫在這次沒有改到的檔案裡。
+讀 commit 裡的文章而不讀工作樹裡的，是因為幾個 agent 的工作階段（session）共用同一個工作樹，直接檢查工作樹時，一個 session 寫到一半的文章會擋住所有人的推送。`cards` 仍然檢查整份 `content/`，因為刪掉一頁之後，斷掉的連結寫在這次沒有改到的檔案裡。
 
-`-warn-summary` 讓 `lint` 與 `cards` 把 error 逐條印出、warning 每條規則只印一行次數：全站累積的 warning 存量逐條印出時有幾百行，會把決定推送成敗的 error 數埋掉。要看每一條 warning，手動跑不帶參數的 `make check`；同時給 `-warn-as-error` 時 warning 會決定 exit code，所以照樣逐條列出。
+`-warn-summary` 讓 `lint` 與 `cards` 把 error 逐條印出、warning 每條規則只印一行次數：全站累積的 warning 多的時候，逐條印出會讓讀輸出的人難以找到決定推送成敗的 error。要看每一條 warning，手動跑不帶參數的 `make check`；同時給 `-warn-as-error` 時 warning 會決定 exit code，所以照樣逐條列出。
 
 關鍵設計：
 
 - `mdtools fmt --fix` 會改檔，改完後要 `git add` 回 staged，否則 commit 進去的還是舊內容。
 - `lint` 和 `cards` 不改檔，只讀與報告。
-- `pre-commit` 保持 staged-file scoped，讓 commit 回饋夠快；`pre-push` 檢查這次推送改到的檔案與整份 `content/` 的連結；CI 再對整個 `content/` 跑全部檢查。
+- `pre-commit` 保持 staged-file scoped，讓 commit 回饋夠快；`pre-push` 檢查這次推送改到的檔案與整份 `content/` 的連結；推送到 `main` 之後，CI 再對整個 `content/` 跑全部檢查。
 - Binary mtime 檢查避免每次 commit 都 rebuild。
 - `bin/mdtools` 本身 gitignore，不 commit 進 repo。
 
 ### CI：`.github/workflows/md-check.yml`
 
-```yaml
-name: md-check
-on: [push, pull_request]
+推送到 `main`，或對 `main` 開 pull request 時執行。下面只列跟這三個子命令有關的步驟：
 
-jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with: { go-version: 'stable' }
-      - name: Build mdtools
-        run: (cd scripts/mdtools && go build -o ../../bin/mdtools .)
-      - name: Format check
-        run: bin/mdtools fmt --check
-      - name: Structural lint
-        run: bin/mdtools lint
-      - name: Cross-file completeness
-        run: bin/mdtools cards
+```yaml
+- name: mdtools fmt --fix + auto-commit
+  run: |
+    ./bin/mdtools fmt --fix content/
+    if ! git diff --quiet; then
+      git add content/
+      git commit -m "style: mdtools fmt auto-fix"
+      git push
+    fi
+- name: mdtools lint
+  run: ./bin/mdtools lint content/
+- name: mdtools cards
+  run: ./bin/mdtools cards content/
 ```
 
-CI 用 `--check` 而非 `--fix` — 任何格式偏差都 fail，不自動修（避免 CI 把修復 commit 推回去造成誤會）。
+格式偏差由 CI 自己修好、提交並推回去，不讓 CI 失敗；`lint` 與 `cards` 的 error 沒有自動修法，出現時 CI 失敗。CI 推回去的 commit 本機還沒有，下一次推送之前要先把它併進本機的 `main`，否則遠端會拒絕推送。
 
 ### 安裝 hook
 

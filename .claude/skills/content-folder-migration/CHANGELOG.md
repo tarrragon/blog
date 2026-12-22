@@ -1,5 +1,7 @@
 # CHANGELOG
 
+**Version**: 1.6.0 — 「提交」那一步，搬移與規則兩個 commit 改成規則的改動審查完才依序提交、隨即一起推送。原因：`bin/push-main` 改成把本地 `main` 上別的 session 的 commit 一起推，先提交的搬移 commit 等審查時會被推出去，遠端就停在規則指向舊路徑的狀態。
+
 **Version**: 1.5.0 — 「搬移之後」的 blogsearch 那一項改指 `blogsearch-lifecycle`〈什麼時候更新〉：原本指的〈何時提醒 vs 何時自動執行〉在該 skill 2.0.0 刪除，處置也從提示使用者改成推送之後直接增量更新。
 
 **Version**: 1.4.0 — 驗證表的 `bin/autolink-dict` 那一列改寫：第一層資料夾沒有登記在 `data/autolink.toml` 的 `[scopes]` 或 `[unlisted]` 時，工具印出要改的資料夾並 exit 2（原本沒列進去的資料夾不做自動連結而沒有警告）；詞典的編輯紀錄對照改由生成器重算，不再每次交給使用者決定。

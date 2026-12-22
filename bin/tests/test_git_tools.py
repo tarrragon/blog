@@ -700,8 +700,10 @@ class PushMain(Base):
         r = tool("push-main", "--mine", c[:8], cwd=self.root)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         self.assertEqual(self.remote_head(), c)
-
         self.assertNotIn("[INCLUDED]", r.stdout)  # 全部都是自己的
+        r = tool("push-main", "--mine", c[:8], cwd=self.root)  # 別的 session 先推走時，看到的也是這個輸出
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("nothing to push", r.stdout)
 
     def test_foreign_commit_on_main_is_pushed_and_listed(self):
         other = self.commit(self.root, "other.md")  # 別的 session 的
@@ -738,11 +740,24 @@ class PushMain(Base):
         main_before = sh(["git", "rev-parse", "main"], self.root).stdout
         wt = os.path.join(self.base, "wt2")
         sh(["git", "worktree", "add", "-q", "-b", "feat2", wt], self.root)
-        self.commit(wt, "other.md")
+        other = self.commit(wt, "other.md")
         c = self.commit(wt, "x.md")
         r = tool("push-main", "--mine", c, cwd=wt)
         self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        listed = r.stdout.split("[ASK-USER]", 1)[1].splitlines()[1:]
+        self.assertEqual(listed, [f"  {other[:7]} other.md"])
         self.assertEqual(sh(["git", "rev-parse", "main"], self.root).stdout, main_before)
+        r = tool("push-main", "--mine", c, other, cwd=wt)  # 使用者同意一起推之後，加進 --mine 重跑
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.remote_head(), c)
+
+    def test_detached_main_worktree_has_no_empty_cleanup(self):
+        sh(["git", "checkout", "-q", "--detach"], self.root)
+        c = self.commit(self.root, "d.md")
+        r = tool("push-main", "--mine", c, cwd=self.root)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(self.remote_head(), c)
+        self.assertNotIn("[CLEANUP]", r.stdout)
 
     def test_detached_head_in_worktree_is_pushed(self):
         wt = os.path.join(self.base, "wtd")
@@ -866,6 +881,13 @@ class PrePushHook(Base):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("linker.md", r.stderr)
 
+    def test_deleting_an_unlinked_page_passes(self):
+        os.remove(os.path.join(self.root, "content/posts/base.md"))
+        self.save("delete")
+        r = self.push()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("fmt and lint on 0 changed file(s)", r.stderr)
+
     def test_new_branch_and_branch_deletion(self):
         sh(["git", "checkout", "-q", "-b", "feat"], self.root)
         write(self.root, "content/posts/new.md", GOOD_PAGE)
@@ -884,7 +906,7 @@ class PrePushHook(Base):
         self.assertIn("content/posts/new.md", r.stderr)
 
 
-AFTER ="2099-01-01T00:00:00.000Z"  # 晚於測試 repo 的任何 commit
+AFTER = "2099-01-01T00:00:00.000Z"  # 晚於測試 repo 的任何 commit
 BEFORE = "2000-01-01T00:00:00.000Z"  # 早於測試 repo 的任何 commit
 
 

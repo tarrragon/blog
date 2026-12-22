@@ -5,8 +5,9 @@
 
 用法：
   bin/push-main --mine <這次 session 提交的 commit...>   併進 main 並推送
-  bin/push-main --list-unpushed                          列出還沒推到任何遠端的 commit（含 detached HEAD 上的），不推送
-  --mine 列出這次 session 自己提交的每一個 commit（hash 前綴即可；bin/commit-files 每次都印出來）。
+  bin/push-main --list-unpushed                          列出還沒推到任何遠端的 commit（含目前這個工作樹的 detached HEAD 上的），不推送
+  --mine 列出這次 session 自己提交的每一個 commit（hash 前綴即可；bin/commit-files 每次都印出來）；
+  印過 [ASK-USER] 而使用者同意一起推的 commit 也加進來。
 
 行為：
 1. `git fetch -q origin`；失敗就 exit 2（沒有新的 origin/main，推送範圍判不準）。
@@ -145,17 +146,20 @@ def main():
         die("git push 失敗：" + r.stderr.strip(), 1)
     print(f"push-main: pushed {len(pending)} commit(s)")
     if included:
-        print(f"[INCLUDED] 其中 {len(included)} 個不在 --mine 裡，是本地 main 上別的 session 的 commit，已經一起推送。把下面幾行寫進給使用者的最後一則總結：")
+        print(f"[INCLUDED] 其中 {len(included)} 個不在 --mine 裡、原本就在本地 main 上（別的 session 提交的，或 --mine 漏列的），已經一起推送。把下面幾行寫進給使用者的最後一則總結：")
         print_commits(included)
 
     if branch != "main":
         here = git("rev-parse", "--show-toplevel").stdout.strip()
         wt = main_worktree()
-        print("[CLEANUP] 這個分支或 worktree 用完時，在 main 所在的目錄跑：")
+        steps = []
         if wt and os.path.realpath(wt) != os.path.realpath(here):
-            print(f"  git -C {shlex.quote(wt)} worktree remove {shlex.quote(here)}")
+            steps.append(f"  git -C {shlex.quote(wt)} worktree remove {shlex.quote(here)}")
         if branch != "HEAD":
-            print(f"  git -C {shlex.quote(wt or here)} branch -d {shlex.quote(branch)}")
+            steps.append(f"  git -C {shlex.quote(wt or here)} branch -d {shlex.quote(branch)}")
+        if steps:  # 主工作樹停在 detached HEAD、main 沒被 checkout 時沒有東西要清
+            print("[CLEANUP] 這個分支或 worktree 用完時，在 main 所在的目錄跑：")
+            print("\n".join(steps))
 
 
 if __name__ == "__main__":
