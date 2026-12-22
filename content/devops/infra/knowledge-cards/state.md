@@ -7,7 +7,7 @@ tags: ["infra", "knowledge-cards", "state", "terraform"]
 aliases: ["/infra/knowledge-cards/state/"]
 ---
 
-State 是 [IaC](/devops/infra/knowledge-cards/iac/) 工具用來記錄「上一次 apply 之後，每個資源在雲端長什麼樣」的快照。它的作用是讓工具能算出「程式碼描述的目標」與「雲端上的現況」之間的最小差異。沒有 state，工具每次都得把所有資源重新查一遍才知道該不該動，而且無法分辨「這個資源是我建的、該由我管」還是「別人手動建的、不歸我管」。
+State 是 [IaC](/devops/infra/knowledge-cards/iac/) 工具用來記錄「上一次 apply 之後，每個資源在雲端長什麼樣」的快照。它的作用是讓工具能算出「程式碼描述的目標」與「雲端上的現況」之間的最小差異。State 記著每個資源在程式碼裡的名稱對應到雲端上的哪一個 ID，`plan` 靠這份對應逐一讀回納管資源的現況。沒有 state，工具不知道程式碼裡的資源是雲端上的哪一個，也無法分辨「這個資源是我建的、該由我管」還是「別人手動建的、不歸我管」。
 
 State 裡通常含有資源的真實 ID、相依關係，以及部分敏感屬性（例如資料庫的初始密碼、private key 的輸出值）。這帶來兩條硬邊界：state 不能進 git（含敏感值，推進版控等於把密碼寫進每個 clone 的歷史）、state 不能只放本地（本地 state 的失敗模式是記憶綁在一台筆電上，多人並行 apply 會互相覆蓋）。
 

@@ -15,9 +15,9 @@ Console 唯讀鐵律是一條操作紀律：雲端 Console 只用來觀察與排
 
 ### drift 的延遲浮現
 
-state 與現實的分歧叫 drift。drift 的後果在後續某次 apply 時才浮現——工具用過時的 state 比對雲端現況、把手動設定判定為「不該存在」並覆蓋掉，手動改的當下一切正常。手動改的當下一切正常，後果要等到下一次不相關的 apply 才出現。
+state 與現實的分歧叫 drift。drift 的後果在後續某次 apply 時才浮現——apply 前的 plan 讀回雲端現況、把跟程式碼不同的手動設定列成要改回的差異，跑 apply 的人沒有看出那一筆是別人的手動修改時，它就被覆蓋掉。手動改的當下一切正常，後果要等到下一次不相關的 apply 才出現。
 
-常見的 drift 路徑：在 Console 手動加了一條 security group 規則（例如讓外部監控系統連進來），state 不知道這條規則存在。規則寫在 `aws_security_group` 的 `ingress` 裡時，後續某次 apply 比對出這條規則沒有宣告過，就把它刪除；每條規則各自寫成一個資源時，plan 不會列出它，它會一直留在雲端上，兩種寫法的實測在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈security group 規則的兩種宣告方式，與 plan 對多出來的規則的反應〉。被改回宣告值的情形也發生在手動調整的 RDS parameter group（例如增加 `max_connections`）— 後續 apply 會把參數重設回程式碼裡的值。
+常見的 drift 路徑：在 Console 手動加了一條 security group 規則（例如讓外部監控系統連進來），state 不知道這條規則存在。規則寫在 `aws_security_group` 的 `ingress` 裡時，後續某次 apply 比對出這條規則沒有宣告過，就把它刪除；每條規則各自寫成一個資源時，plan 不會列出它，它會一直留在雲端上，兩種寫法的實測在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。被改回宣告值的情形也發生在手動調整的 RDS parameter group（例如增加 `max_connections`）— 後續 apply 會把參數重設回程式碼裡的值。
 
 Console 改得越多、與程式碼分歧越久，某次例行 apply 就越可能掃掉一批沒人記得的手動設定。drift 的累積是單調遞增的 — 每一次手動改動都加一筆，沒有任何自然機制會讓它減少。
 

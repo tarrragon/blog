@@ -43,9 +43,12 @@ plan 輸出的每一項 diff 歸屬三類，各自的風險等級與處理方式
 # state 裡有什麼（清單）
 terraform state list > managed-resources.txt
 
-# state 裡有什麼（結構化摘要：type + name + provider）
-terraform show -json | jq '.values.root_module.resources[] | {type, name, provider}' > managed-summary.json
+# state 裡有什麼（類型 + 雲端的 ID，含子模組，排除只讀取的 data 區塊）
+terraform show -json | jq -r '.values.root_module | recurse(.child_modules[]?)
+  | .resources[]? | select(.mode == "managed") | [.type, .values.id] | @tsv' > managed-ids.tsv
 ```
+
+跟雲端的清單比對時用 `managed-ids.tsv`：`state list` 印的是程式碼裡的名稱（`aws_security_group.web`），跟下面 AWS CLI 列出的 ID 對不起來。
 
 但 state 只是一份已知的清單 — 雲端上可能還有大量不在這份清單裡的資源。用 CLI 列舉雲端資源跟 state 做比對：
 

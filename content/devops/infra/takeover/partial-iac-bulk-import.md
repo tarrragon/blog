@@ -84,7 +84,7 @@ resource "aws_db_instance" "primary" {
 
 雲端資源有些屬性是由平台自動設定的（如 RDS 的 `ca_cert_identifier`、EC2 的 `credit_specification`），生成的 code 會把這些都寫出來。下次平台更新預設值時，plan 會顯示 drift。review 時判斷：這個屬性是刻意設定的（保留），還是平台預設的（刪掉、讓 Terraform 接受平台預設）。
 
-判斷方法：如果一個屬性的值跟 provider 文件裡的 default 一致，通常可以刪掉。如果不確定，先保留——保留多餘的屬性只是 code 冗長，刪錯屬性可能在下次 apply 時改變資源行為。影響存取、加密與資料保留的設定，等於預設值也留著：刪掉之後有人在 Console 改了它，plan 不一定列得出來，原因在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈沒宣告的屬性、沒納管的資源與 ignore_changes〉。
+判斷方法：如果一個屬性的值跟 provider 文件裡的 default 一致，通常可以刪掉。如果不確定，先保留——保留多餘的屬性只是 code 冗長，刪錯屬性可能在下次 apply 時改變資源行為。影響存取、加密與資料保留的設定，等於預設值也留著：刪掉之後有人在 Console 改了它，plan 不一定列得出來，原因在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈定期檢查 plan 不列的改動〉。
 
 ### provider 特有的 quirk
 
