@@ -39,7 +39,7 @@ CI step timeout 時、第一個本能是看「step 跑了多久」。15 分鐘 t
 2. step 跑了 `15m 6s`（幾乎等於 timeout 上限）
 3. step 名稱是 `Install Playwright browsers`（要下載 170 MiB）
 
-直覺合成的結論：「cache 缺失 + timeout 太緊」。這結論看起來「應該對」 — 因為這兩個都是「Install Playwright browsers」眾所周知的改善點。修法：加 `actions/cache` + bump timeout 25 min。
+直覺合成的結論：「cache 缺失 + timeout 太緊」。這結論看起來「應該對」 — 因為這兩個都是「Install Playwright browsers」眾所周知的改善點。修法：加 `actions/cache` + bump timeout 25 min。快取瀏覽器實際省下多少，另外量在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
 
 修完仍 timeout、但這次跑 `25m 6s`（一樣頂到上限）。
 

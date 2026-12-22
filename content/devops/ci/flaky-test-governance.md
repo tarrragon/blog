@@ -68,7 +68,7 @@ Tripwire 的責任是提示 flaky 已經從局部問題變成流程問題。
 
 - 團隊看到紅燈第一反應是 rerun：暫停重跑習慣，要求先分類失敗。
 - 同一測試一週內多次 quarantine：提升到測試架構或產品 race 檢討。
-- Required checks 常因環境問題失敗：檢查 runner、resource、cache 與外部依賴。
+- Required checks 常因環境問題失敗：檢查 runner、resource、cache 與外部依賴。變慢發生在安裝套件的步驟時，來源可能是 apt 鏡像站，一次從十幾秒變成 187 秒的紀錄與把安裝移到 job 之前的做法，在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
 - Flaky issue 沒 owner 或沒期限：把 quarantine 視為未完成修復，不視為已處理。
 
 ## 下一步路由

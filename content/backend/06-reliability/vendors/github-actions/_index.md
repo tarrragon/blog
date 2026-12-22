@@ -50,6 +50,7 @@ jobs:
 - actions/cache（語言依賴 / build cache）
 - Cache key 設計（hashFiles + version）
 - Cache scope（per branch / per repo）
+- key 怎麼寫、哪些分支讀得到快取、命中率多高才省時間，以及 Playwright 測試上量到的秒數：[量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)
 - 對應 build speed optimization
 
 ### Reusable workflows / composite actions
@@ -119,7 +120,7 @@ jobs:
 
 ### Cache miss
 
-操作原則：cache key 不穩定 / hashFiles input 變化。
+操作原則：cache key 不穩定 / hashFiles input 變化。`hashFiles` 找不到檔案時的跡象、分支之間讀不到快取，以及快取超過 7 天沒有被讀取而移除這幾種成因，寫在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/) 設定快取的那一節。
 
 ### Secret 沒生效
 

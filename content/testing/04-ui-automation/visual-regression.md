@@ -64,7 +64,7 @@ Baseline 檔案較大（PNG，數十 KB 到數百 KB）。Git LFS 適合管理�
 處理策略：
 
 - **一個平台一套 baseline**：macOS 和 Linux 各自維護 baseline。CI 環境固定在一個平台。
-- **只在 CI 比對**：本地開發不跑截圖比對（平台差異導致 flaky），CI 環境固定平台後比對。
+- **只在 CI 比對**：本地開發不跑截圖比對（平台差異導致 flaky），CI 環境固定平台後比對。固定平台要連作業系統版本與字型一起固定：GitHub 的 `ubuntu-24.04` runner 沒有另外安裝系統套件時，查不到支援中文與日文的字型，紀錄與固定字型版本的做法在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
 
 ### 動態內容
 

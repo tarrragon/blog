@@ -64,7 +64,7 @@ Deploy [dry-run](/devops/ci/knowledge-cards/deployment-dry-run/) 命令驗證發
 
 ## 常見處理情境
 
-CI 失敗但本機通過時，優先檢查環境差異。常見差異包括語言版本、套件管理器版本、缺少子模組、缺少 build artifact、測試依賴未安裝、時區或檔案大小寫差異。這類問題要把版本與建置前置條件寫進 workflow、Makefile 或 script，讓重現條件成為專案的一部分。
+CI 失敗但本機通過時，優先檢查環境差異。常見差異包括語言版本、套件管理器版本、缺少子模組、缺少 build artifact、測試依賴未安裝、時區或檔案大小寫差異。這類問題要把版本與建置前置條件寫進 workflow、Makefile 或 script，讓重現條件成為專案的一部分。安裝步驟顯示成功不代表套件已經安裝：Playwright 的 `install-deps` 在不支援的作業系統版本上沒有安裝任何套件，步驟仍然成功，紀錄在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
 
 測試不穩定時，優先把 [Flaky Test](/devops/ci/knowledge-cards/flaky-test/) 狀態標出來並建立 owner。短期可以隔離或重跑，長期要找到不穩定來源，例如等待條件錯誤、外部網路依賴、時間假設、測試資料不穩或動畫 transition 尚未完成。測試不穩定會降低 gate 信任度，因此它本身就是需要治理的 CI 問題。
 

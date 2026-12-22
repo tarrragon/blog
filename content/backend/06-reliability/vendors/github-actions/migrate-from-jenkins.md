@@ -174,6 +174,8 @@ Diff dashboard 列「test pass rate / build time / failure mode」三 metric、�
 2. **Self-hosted runner with cache**：critical pipeline 跑 self-hosted runner、persistent volume
 3. **Docker layer cache**：用 `docker/build-push-action` 配 BuildKit cache、不 rebuild full image
 
+還原快取本身也要下載與解壓縮，省下的時間因此比原本下載的時間少；怎麼量各步驟的秒數、命中率多高才划算，在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/)。
+
 ### Case 3：Plugin 不對等、CI feature 退化
 
 **徵兆**：Jenkins 用 50+ plugin、GHA action marketplace 找不到對應；team 對 SonarQube quality gate / Jira integration / custom report 等失去 first-class 支援。
