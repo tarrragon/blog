@@ -20,7 +20,7 @@ tags: ["backend", "message-queue", "rabbitmq", "dlq", "retry", "deep-article"]
 
 RabbitMQ 的失敗訊息處理建立在 dead-letter exchange（DLX）上。理解它要抓住「訊息在什麼條件下被 dead-letter、去哪裡」。
 
-**訊息在三種情況被 dead-letter**。一則訊息會從它所在的隊列被轉送到該隊列設定的 DLX：(1) 被 consumer `nack` / `reject` 且 `requeue=false`；(2) 訊息 TTL 到期（`x-message-ttl` 或 per-message expiration）；(3) 隊列達到長度上限（`x-max-length`）被擠掉。這三種 reason 會記在訊息的 `x-death` header 裡。
+**訊息被 dead-letter 的情況**。一則訊息會從它所在的隊列被轉送到該隊列設定的 DLX：(1) 被 consumer `nack` / `reject` 且 `requeue=false`；(2) 訊息 TTL 到期（`x-message-ttl` 或 per-message expiration）；(3) 隊列達到長度上限（`x-max-length`）被擠掉；(4) 在 quorum queue 裡投遞失敗超過次數上限（`x-delivery-limit`，RabbitMQ 4.0 起預設 20 次）。是哪一種 reason（`rejected`、`expired`、`maxlen`、`delivery_limit`）會記在訊息的 `x-death` header 裡。
 
 **DLX 是隊列的屬性、不是訊息的**。在宣告隊列時用 `x-dead-letter-exchange` 指定這個隊列的「死信要送去哪個 exchange」，搭配 `x-dead-letter-routing-key` 指定送過去時用什麼 routing key。死信被當成一則新訊息發布到那個 exchange，再依綁定路由到 DLQ。
 

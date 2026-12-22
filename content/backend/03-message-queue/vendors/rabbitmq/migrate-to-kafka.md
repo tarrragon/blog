@@ -170,7 +170,7 @@ for batch in iter_batches(consumer):
 
 1. **`max.poll.records` 配合單條處理時間設**：一批的總處理時間要明顯小於 `max.poll.interval.ms`；處理慢就把 batch 設小。
 2. **長處理 workload 調大 `max.poll.interval.ms`**：單條本來就慢（呼叫外部 API）的、把 interval 放寬、或把處理移到另一個 thread pool、poll 迴圈只負責拉取。
-3. **理解 push vs pull 的差異**：RabbitMQ 是 broker push、consumer 慢只是堆積；Kafka 是 consumer pull、consumer 慢會被誤判為死亡。這層差異是 prefetch 跟 max.poll.records 不能直接對映的根因。對應 [Consumer group](/backend/knowledge-cards/consumer-group/) 卡。
+3. **理解 push vs pull 的差異**：RabbitMQ 是 broker push、consumer 慢但在未確認期限內 ack 時只是堆積；Kafka 是 consumer pull、consumer 慢會被誤判為死亡。這層差異是 prefetch 跟 max.poll.records 不能直接對映的根因。對應 [Consumer group](/backend/knowledge-cards/consumer-group/) 卡。
 
 ### Case 5：RabbitMQ 即刪 vs Kafka retention、replay 行為差異炸出資料量
 
