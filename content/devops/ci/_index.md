@@ -52,6 +52,7 @@ Go、Python 或其他語言教材只需要保留測試寫法與本機命令。�
 - deploy 失敗時，團隊分不清 build artifact、部署權限與測試 gate 的責任。
 - 前端、後端、App 與 Docker 使用同一套發布說明，導致場域細節混在一起。
 - workflow 只有命令清單，沒有說明失敗後的處理路由與部署場域邊界。
+- 連續推送時部署被拒收，或部署都顯示成功而網站內容退回舊版。
 
 ## 下一步路由
 
@@ -69,6 +70,7 @@ Go、Python 或其他語言教材只需要保留測試寫法與本機命令。�
 - 想維護本 blog 的 workflow：讀 [本 blog 專案部署](/devops/ci/blog-project-deploy/)。
 - 想讓測試與發布共用同一份產物：讀 [Artifact 與可重播性](/devops/ci/artifact-reproducibility/)。
 - 想治理不穩定測試：讀 [Flaky test 治理](/devops/ci/flaky-test-governance/)。
+- 想決定連續推送時重疊的執行要取消、排隊還是各自跑完：讀 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
 - 想理解可靠性層的 CI 分層：讀 [6.1 CI pipeline](/backend/06-reliability/ci-pipeline/)。
 - 想理解發布 gate：讀 [6.8 Release Gate 與變更節奏](/backend/06-reliability/release-gate/)。
 - 想理解 infra 變更的 plan / apply 流程怎麼走 CI：讀 [Infra 走 PR 流程與自動化護欄](/devops/infra/07-infra-as-pr/)。
