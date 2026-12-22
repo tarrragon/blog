@@ -18,8 +18,8 @@ import (
 // Phase 2 rules (AST-guided, deferred): MD031 / MD032 / MD029 / MD034 / MD060.
 func Fmt(args []string) int {
 	fs := flag.NewFlagSet("fmt", flag.ExitOnError)
-	fix := fs.Bool("fix", false, "apply fixes in place (pre-commit mode)")
-	check := fs.Bool("check", false, "report-only; non-zero exit on pending changes (CI mode)")
+	fix := fs.Bool("fix", false, "apply fixes in place (used by pre-commit and CI)")
+	check := fs.Bool("check", false, "report-only; non-zero exit on pending changes (used by pre-push and make check)")
 	quiet := fs.Bool("quiet", false, "suppress per-file output in --fix mode")
 	_ = fs.Parse(args)
 

@@ -20,7 +20,7 @@
 
 使用者對這次的改動說「先不要推」時，在 blog repo 的 `main` 上工作的 session 也不提交：改動留在工作樹，把檔案清單寫進給使用者的最後一則總結，使用者同意推送之後才提交並推送。理由是提交到本地 `main` 的 commit，會被下一個跑 `bin/push-main` 的 session 一起推出去。
 
-- **blog repo**：跑 `bin/push-main --mine <這次 session 提交的 commit...>`（`bin/commit-files` 每次提交都印出它的 hash）。它先 fetch；目前在分支、worktree 或 detached HEAD 上時，推送之前先把目前的 commit fast-forward 進 `main`。輸出的處置：
+- **blog repo**：跑 `bin/push-main --mine <這次 session 提交的 commit...>`（`bin/commit-files` 每次提交都印出它的 hash）。它先 fetch、查推送範圍裡有沒有要問使用者的 commit（下面的 `[ASK-USER]`）；沒有時才動本地的 `main`：目前在分支、worktree 或 detached HEAD 上的話，把目前的 commit fast-forward 進 `main`，再推送。輸出的處置：
   - **`[INCLUDED]`**：本地 `main` 上 `--mine` 以外、還沒推送的 commit 已經一起推送。推送的 session 把列出的 commit 寫進給使用者的最後一則總結，不另外問：使用者已經授權把本地 `main` 上的 commit 一起推。
   - **`[ASK-USER]`**：推送範圍裡有 `--mine` 以外、還沒進本地 `main` 的 commit，它沒有推送，也沒有動本地的 `main`。照〈要先問使用者的情形〉「推送 blog 時」；使用者同意一起推時，把那些 commit 加進 `--mine` 重跑。
   - **`--mine 的這些 commit 不在目前所在的分支上`**（exit 2）：什麼都沒有推送。照它替每個 commit 印的那一句做：到所在的分支另跑一次，或換成改寫之後的新 hash。

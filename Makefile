@@ -1,8 +1,9 @@
 # Blog mdtools build and quality-gate targets.
 #
-# This Makefile wraps scripts/mdtools (Go + goldmark markdown toolchain)
-# so contributors and CI both invoke the same commands. See
-# content/posts/mdtools-design.md for architecture context.
+# This Makefile wraps scripts/mdtools (Go + goldmark markdown toolchain) and
+# the site build. The deploy and Playwright workflows call its targets; the
+# md-check workflow and the git hooks call bin/mdtools directly, with their own
+# arguments. See content/posts/mdtools-design.md for architecture context.
 
 MDTOOLS_SRC := $(shell find scripts/mdtools -type f -name '*.go' 2>/dev/null)
 MDTOOLS_MOD := scripts/mdtools/go.mod scripts/mdtools/go.sum

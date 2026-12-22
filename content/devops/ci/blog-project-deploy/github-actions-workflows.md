@@ -48,19 +48,44 @@ on:
 8. `./bin/mdtools cards content/`
 9. `bin/alias-check`
 
+自動修格式的那一步要能推回 repo，所以 workflow 開了寫入權限；沒有格式偏差時它什麼都不提交：
+
+```yaml
+permissions:
+  contents: write
+
+# jobs.md-check.steps 裡的格式步驟
+- name: mdtools fmt --fix + auto-commit
+  run: |
+    ./bin/mdtools fmt --fix content/
+
+    if git diff --quiet; then
+      echo "No formatting changes needed"
+    else
+      git config user.name "github-actions[bot]"
+      git config user.email "github-actions[bot]@users.noreply.github.com"
+      git add content/
+      git commit -m "style: mdtools fmt auto-fix"
+      git push
+      echo "::notice::Auto-fixed formatting and pushed"
+    fi
+```
+
 格式偏差的結果依觸發方式而不同。推送到 `main` 時，formatter 那一步把修正提交並推回 `main`，workflow 不會因為格式而失敗；這個 commit 本機還沒有，下一次推送之前要先把它併進本機的 `main`，否則遠端會拒絕推送。pull request 的執行取出的是合併預覽的 commit，不在任何分支上，`git push` 推不回去，這一步因此失敗，格式要在本機修好再推。
 
 `lint` 與 `cards` 的 error 沒有自動修法，兩種觸發下都會讓 workflow 失敗；warning 只印出來，不影響結果。各步驟失敗時代表的成因是：
 
-- **Go 測試**：mdtools 本身的規則程式壞了。
-- **`lint`**：正文出現 H1、同一層的標題重複、front matter 缺必填欄位、連結的顯示網域跟實際網址不一致，或用了禁用的縮寫術語。程式碼區塊沒標語言只是 warning。
+- **建置**：`scripts/mdtools` 編譯不過。
+- **Go 測試**：mdtools 編譯得過，而規則的程式行為跟測試預期的不同。
+- **`lint`**：正文出現 H1、同一個上層標題底下有兩個同名的標題、front matter 缺必填欄位、連結的顯示網域跟實際網址不一致，或用了禁用的縮寫術語。程式碼區塊沒標語言只是 warning。
 - **`autolink-dict`**：自動連結的詞典沒有跟著卡片重產生，或 `content/` 第一層有資料夾沒登記。
-- **`cards`**：站內連結指到不存在的頁面或段標、`slug` 跟檔名不一致，或 `weight` 設成 0。卡片沒有任何文章連到、卡片之間缺少互相的連結，都只是 warning。
+- **`cards`**：站內連結指到不存在的頁面或段標、`slug` 跟檔名不一致，或 `weight` 設成 0。卡片沒有任何文章連到、卡片沒有連到鄰近的卡片，都只是 warning。
 - **`alias-check`**：兩頁搶同一個網址。
 
 這些失敗可以在本機用下面這組命令重現。格式那一步在本機改用 `fmt --check`，只列出有偏差的檔案、不改檔；要修就跑 `fmt --fix`。
 
 ```bash
+make build    # bin/mdtools 不在版本控制裡，原始碼比它新時也會重新建置
 (cd scripts/mdtools && go vet ./... && go test ./...)
 ./bin/mdtools fmt --check content/
 ./bin/mdtools lint content/
@@ -225,7 +250,7 @@ on:
 
 | 紅燈位置               | 優先看什麼                          | 本機重現命令                        |
 | ---------------------- | ----------------------------------- | ----------------------------------- |
-| `md-check`             | mdtools 訊息                        | `./bin/mdtools lint content/`       |
+| `md-check`             | 失敗的那一步印的訊息                | `md-check` 一節列的對應指令         |
 | `Playwright tests`     | `playwright-report` / error context | `make site` 後 `npm test`           |
 | `Deploy` 的 Hugo build | `hugo-build-output.txt`             | `hugo --minify`                     |
 | `Deploy` 的 Pagefind   | Pagefind command output             | `make site`                         |

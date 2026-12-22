@@ -23,7 +23,7 @@ import (
 // completes in under a second.
 func Cards(args []string) int {
 	fs := flag.NewFlagSet("cards", flag.ExitOnError)
-	warnAsError := fs.Bool("warn-as-error", false, "treat warnings as errors (CI strict mode)")
+	warnAsError := fs.Bool("warn-as-error", false, "treat warnings as errors")
 	warnSummary := fs.Bool("warn-summary", false, "list errors in full but collapse warnings into one count per rule (ignored with -warn-as-error)")
 	_ = fs.Parse(args)
 

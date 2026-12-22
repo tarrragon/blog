@@ -32,7 +32,7 @@ aliases: ["/go/09-tooling-and-analysis/pre-commit-and-ci/"]
 
 ## Makefile 作為開發者手動檢查的入口
 
-Makefile 把「建置最新的 binary，再對整個 `content/` 跑三項檢查」包成一條 `make check`，開發者不必記住每個子命令的參數。hook 與 CI 用同一個 binary，但各自直接呼叫它，因為三個場合要給的參數不同：hook 只給 staged 的檔案，CI 用 `fmt --fix` 修格式，手動檢查用 `fmt --check` 只看不改。
+Makefile 把「建置最新的 binary，再對整個 `content/` 跑三項檢查」包成一條 `make check`，開發者不必記住每個子命令的參數。hook 與 CI 用同一個 binary，但各自直接呼叫它，因為三個場合要給的參數不同：hook 的 `fmt` 與 `lint` 只給 staged 的檔案，CI 用 `fmt --fix` 修整個 `content/` 的格式，手動檢查用 `fmt --check` 只看不改。
 
 ```makefile
 # Makefile
@@ -62,7 +62,7 @@ install-hooks:
 - 開發者本機：`make check` 手動檢查整個 `content/`
 - Pre-commit：hook 呼叫 `bin/mdtools`，`fmt` 與 `lint` 只給 staged 的檔案
 - CI：workflow 呼叫 `./bin/mdtools`，對象是整個 `content/`
-- 規則寫在 binary 裡，所以同一個違規在三處印出相同的訊息
+- 規則寫在 binary 裡，所以 `lint` 與 `cards` 的同一個違規在三處印出相同的訊息
 
 Make 的依賴 timestamp 機制也剛好解決「binary 什麼時候重 build」— `MDTOOLS_BIN` 依賴 `MDTOOLS_SRC`，source 新於 binary 才重 build。
 
@@ -173,7 +173,7 @@ jobs:
         run: |
           mkdir -p bin
           (cd scripts/mdtools && go build -o ../../bin/mdtools .)
-      # 格式那一步在這裡，見下文
+      # 格式那一步在這裡；完整寫法在上面連到的 md-check 一節
       - name: mdtools lint
         run: ./bin/mdtools lint content/
       - name: mdtools cards
@@ -193,7 +193,12 @@ jobs:
 - **`fmt --check`，直接失敗**：CI 只讀不寫，分支上的每個 commit 都是作者自己提交的。代價是每一次格式偏差都要作者在本機修好、再推一次，等 CI 重跑。
 - **`fmt --fix`，由 CI 提交並推回分支**：作者不必為了格式再推一次。代價是分支上多了一個作者本機沒有的 commit，作者下一次推送之前要先併進來；workflow 還要有寫入 repo 的權限（`permissions: contents: write`），而且只在執行時取出的是分支、推得回去的觸發方式下有效。
 
-多人各自開 pull request 時，CI 改動作者的分支會讓作者下一次推送被拒絕，直接失敗比較容易理解；推送幾乎都直接進 `main` 的個人 repo，自動提交省下的來回比較多。本站的 `md-check` 用的是自動提交。
+兩種觸發方式適合的做法不同，依據是 CI 執行時偏差是否已經進了 `main`，以及修正能不能推回分支：
+
+- **pull request**：偏差還沒進 `main`，直接失敗就能在合併之前擋下它。GitHub Actions 預設取出的是合併預覽的 commit，不在作者的分支上，要自動提交得另外設定成取出作者的分支。
+- **直接推送到 `main`**：CI 開始跑的時候偏差已經在 `main` 上，失敗擋不住它，要等作者再推一次才會消失；自動提交在同一次執行就把 `main` 修好。
+
+本站的 `md-check` 在兩種觸發下都跑自動提交那一步：推送到 `main` 時修正推得回去；pull request 上推不回去，結果等於直接失敗。
 
 這個選擇只適用於有唯一正確結果的檢查。`lint` 與 `cards` 找到的違規要由作者決定怎麼改（標題重複要改哪一個、斷掉的連結要指到哪裡），兩種做法下都直接失敗。
 

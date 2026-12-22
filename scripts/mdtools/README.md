@@ -28,7 +28,7 @@ When no paths are given, defaults to `content/**` (`autolink-gaps` requires path
 
 `lint` and `cards` share two flags:
 
-- `-warn-as-error` treats warnings as errors (CI strict mode).
+- `-warn-as-error` treats warnings as errors. Neither CI nor the git hooks pass it.
 - `-warn-summary` lists errors in full but collapses warnings into one
   count per rule. The pre-push hook passes it to both, on an export of the
   pushed commit, so the standing warning backlog does not bury the error count; run

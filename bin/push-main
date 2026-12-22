@@ -27,7 +27,7 @@
    `[FOLLOW-UP]` 時不再重跑，寫進總結。鎖可能還有程序在用，判斷交給 index-lock-check。
 4. `git push origin <算推送範圍時的那個 commit>:refs/heads/main`：不推分支名，因為算完範圍之後別的 session
    可能又提交到 main，推分支名會帶上沒列出來的 commit。成功或沒有要推的時，不在 main 上就印 `[CLEANUP]` 與移除 worktree、刪分支的指令
-   （worktree 還在時刪不掉它的分支，所以先移除 worktree）。工具不自己執行它們：執行的目錄可能就是
+   （worktree 還在時刪不掉它的分支，所以先移除 worktree；沒有工作樹停在 main 時，先印切到 main 的指令）。工具不自己執行它們：執行的目錄可能就是
    要移除的那個 worktree。
 
 exit：0 推送完成或沒有要推的；1 fast-forward 或 push 失敗；2 fetch 失敗、--mine 有 commit 不在目前所在的分支上，或用法錯誤；
@@ -135,7 +135,7 @@ def main():
             else:
                 lines.append(
                     "    不在任何分支上：被 rebase 或 amend 改寫過時，用 git log origin/main..HEAD 找新的 hash 換進 --mine，"
-                    "找不到就用 git log origin/main 找同標題的 commit，有的話它已經推送，從 --mine 拿掉；"
+                    "找不到就用 git log origin/main 找同標題的 commit，有的話它已經推送，從 --mine 拿掉（只剩它時推送已經完成，不必重跑）；"
                     "在別的 worktree 的 detached HEAD 上提交時，到那個 worktree 跑"
                 )
         die("\n".join(lines), 2)

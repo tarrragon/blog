@@ -175,7 +175,7 @@ func CheckSiblingsOnlyHeadings(doc ast.Node, src []byte) []Violation {
 
 ### 本地開發：`.githooks/pre-commit` 與 `.githooks/pre-push`
 
-`pre-commit` 的核心是下面這段，省略了檔名過濾與跟這三個子命令無關的檢查：
+`pre-commit` 的核心是下面這段，省略了檔名過濾、「內容真的改變才 `git add`」的判斷，以及跟這三個子命令無關的檢查：
 
 ```bash
 # 任何一個 .go 檔比 binary 新，就重新建置

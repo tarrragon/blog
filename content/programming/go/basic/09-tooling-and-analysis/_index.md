@@ -23,7 +23,7 @@ aliases: ["/go/09-tooling-and-analysis/"]
 | [9.3 AST 驅動的 idempotent 文字改寫](/programming/go/basic/09-tooling-and-analysis/ast-idempotent-rewriting/)                 | AST 驅動的 idempotent 文字改寫                   | 多 rule 的執行順序；line-based vs AST-guided 的取捨；`--check` / `--fix` 雙模式 |
 | [9.4 跨檔案圖分析：從 lint 走到 static analysis](/programming/go/basic/09-tooling-and-analysis/cross-file-graph-analysis/)    | 跨檔案圖分析：從 lint 走到 static analysis       | 建 link graph；反向索引；slug 啟發式多層匹配                                    |
 | [9.5 工具決策：regex 到 AST、Python 到 Go 的 tripwire](/programming/go/basic/09-tooling-and-analysis/tool-decision-tripwire/) | 工具決策：regex 到 AST、Python 到 Go 的 tripwire | 用 WRAP 框架做技術決策；哪些訊號代表該升級；延遲決策的代價                      |
-| [9.6 Pre-commit hook 與 CI 整合](/programming/go/basic/09-tooling-and-analysis/pre-commit-and-ci/)                            | Pre-commit hook 與 CI 整合                       | 工具從 CLI 走到開發流程；re-staging；CI strict mode；不能繞過的邊界             |
+| [9.6 Pre-commit hook 與 CI 整合](/programming/go/basic/09-tooling-and-analysis/pre-commit-and-ci/)                            | Pre-commit hook 與 CI 整合                       | 工具從 CLI 走到開發流程；re-staging；CI 自動修格式或直接失敗；不能繞過的邊界    |
 
 ## 本模組的教學主軸
 
