@@ -120,7 +120,7 @@ jobs:
 
 ### Cache miss
 
-操作原則：cache key 不穩定 / hashFiles input 變化。`hashFiles` 找不到檔案時的跡象、分支之間讀不到快取，以及快取超過 7 天沒有被讀取而移除這幾種成因，寫在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/) 設定快取的那一節。
+操作原則：cache key 不穩定 / hashFiles input 變化。另外的成因是分支之間讀不到快取，以及快取超過 7 天沒有被讀取而移除。`hashFiles` 找不到檔案時相反：key 固定不變，每次都顯示命中，還原的卻是舊內容。三者都寫在 [量出 CI job 準備時間各段的佔比，並設定快取與自建映像檔：GitHub Actions 上 Playwright 測試的實測](/devops/ci/hands-on/job-setup-time-measurement/) 設定快取的那一節。
 
 ### Secret 沒生效
 
