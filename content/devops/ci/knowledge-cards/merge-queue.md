@@ -18,4 +18,6 @@ weight: 28
 
 ## 判斷條件與後果
 
-同時等著合併的 PR 數與 CI 的時長，是判斷合併佇列划不划算的條件。PR 少、合併很少撞在一起時，分支落後 main 的重跑本來就少，佇列帶進的成本佔多數：每個 PR 在合併前都要在暫存分支上多跑一次必要檢查，CI 的執行次數與費用跟著增加；佇列裡有一個 PR 失敗或跟 main 有文字衝突時，它被移出佇列，排在後面的 PR 的暫存分支要拿掉它的改動重建，已經跑到一半的 CI 重來一次。同時開很多 PR（多人或多個 AI coding agent 並行）時，依序手動更新分支造成的等待隨 PR 數累積，佇列省下的等待大於多跑的 CI。文字衝突在佇列裡一樣會讓 PR 失敗、作者一樣要 rebase，所以衝突多的 repo 要另外靠拆開共用的檔案降低衝突。重跑的各種成因、合併佇列與其他手段的分工，在 [CI pipeline 的成本面向](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈協作成本：重跑的成因與各自的降低手段〉。
+同時等著合併的 PR 數與 CI 的時長，是判斷合併佇列划不划算的條件。PR 少、合併很少撞在一起時，分支落後 main 的重跑本來就少，佇列帶進的成本佔多數：每個 PR 在合併前都要在暫存分支上多跑一次必要檢查，CI 的執行次數與費用跟著增加；佇列裡有一個 PR 失敗或跟 main 有文字衝突時，它被移出佇列，排在後面的 PR 的暫存分支要拿掉它的改動重建，已經跑到一半的 CI 重來一次。同時開很多 PR（多人或多個 AI coding agent 並行）時，依序手動更新分支造成的等待隨 PR 數累積，佇列省下的等待大於多跑的 CI。文字衝突在佇列裡一樣會讓 PR 失敗、作者一樣要 rebase，所以衝突多的 repo 要另外靠拆開共用的檔案降低衝突。重跑的各種成因、合併佇列與其他手段的分工，在 [CI pipeline 的成本面向：排隊、準備與執行時間、計費方式與合併造成的重跑各自的降低手段，以及 runner 配置的判斷](/devops/cost-dimensions/ci-pipeline-cost-dimensions/) 的〈協作成本：重跑的成因與各自的降低手段〉。
+
+GitHub 內建的合併佇列只開放給組織帳號（organization）擁有的公開 repo，以及使用 GitHub Enterprise Cloud 的組織的私有 repo（[Managing a merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue)），個人帳號擁有的 repo 開不了。這類 repo，以及不經 PR、直接推送主分支的 repo，連續推送時重疊的 CI 執行改用 GitHub Actions 的 `concurrency` 取消或排隊，寫在 [連續推送時重疊的 CI 執行：GitHub Actions concurrency 的取消與排隊、測試與部署各自適合的設定，以及較舊的 commit 較晚部署完成](/devops/ci/overlapping-runs-concurrency/)。
