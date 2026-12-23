@@ -30,7 +30,7 @@ Plan 跑到一半報錯（exit code 1）而非產出差異，通常代表更嚴�
 
 ### Orphaned entry 的辨認
 
-State 裡有一筆資源記錄，但雲端已經沒有對應的資源（手動刪除、帳號切換、或 region 不對），程式碼還宣告著它時，plan 把它列成 `+ create`，或直接報 `Error: reading ... NotFound`。列成 `+ create` 的實測（以 security group 規則為例）在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈plan 比對得到與比對不到的主控台改動〉。列成 `+ create` 時，決定重建就 apply，不要它就刪掉程式碼裡的宣告，兩種都不必動 state：宣告刪掉之後，plan 與 apply 都沒有差異。plan 直接報 NotFound 而中止時，才用下面的 `state rm` 移除那筆記錄。
+State 裡有一筆資源記錄，但雲端已經沒有對應的資源（手動刪除、帳號切換、或 region 不對），程式碼還宣告著它時，plan 把它列成 `+ create`，或直接報 `Error: reading ... NotFound`。列成 `+ create` 的實測（以 security group 規則為例）在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉。列成 `+ create` 時，決定重建就 apply，不要它就刪掉程式碼裡的宣告，兩種都不必動 state：宣告刪掉之後，plan 與 apply 都沒有差異。plan 直接報 NotFound 而中止時，才用下面的 `state rm` 移除那筆記錄。
 
 ```bash
 # 列出 state 裡所有資源，逐一確認是否還存在

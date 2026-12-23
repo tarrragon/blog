@@ -41,7 +41,7 @@ Stateful 資源在 retrofit 過程中的風險最高：如果 moved block 寫錯
 terraform plan -detailed-exitcode
 ```
 
-Exit code 0 代表納管資源上宣告過、沒有被 `ignore_changes` 忽略、provider 也讀得回現況的屬性跟雲端一致，後面每一步的差異因此都來自重構；它不代表沒有人在 Console 加過規則或資源，範圍在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈定期檢查 plan 不列的改動〉。如果此時就有 drift（exit code 2），先解決 drift 再做 retrofit——在已經有 drift 的基礎上做結構重構，plan 的差異訊號會被 drift 淹沒，無法區分「drift 造成的差異」和「retrofit 造成的差異」。
+Exit code 0 代表納管資源上宣告過、沒有被 `ignore_changes` 忽略、provider 也讀得回現況的屬性跟雲端一致，後面每一步的差異因此都來自重構；它不代表沒有人在 Console 加過規則或資源，範圍在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。如果此時就有 drift（exit code 2），先解決 drift 再做 retrofit——在已經有 drift 的基礎上做結構重構，plan 的差異訊號會被 drift 淹沒，無法區分「drift 造成的差異」和「retrofit 造成的差異」。
 
 ## 步驟一：把資源宣告抽成 module
 

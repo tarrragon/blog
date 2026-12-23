@@ -13,7 +13,7 @@ aliases: ["/infra/takeover/partial-iac-no-docs/"]
 
 ## state 與現實的差距盤點
 
-盤點的第一步是跑 `terraform plan` 但不 apply — plan 的輸出列出已納管資源的宣告值跟雲端之間的差距。不在 state 裡的資源、多加的獨立規則與部分沒宣告的設定不會列出，查法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈定期檢查 plan 不列的改動〉。
+盤點的第一步是跑 `terraform plan` 但不 apply — plan 的輸出列出已納管資源的宣告值跟雲端之間的差距。不在 state 裡的資源、多加的獨立規則與部分沒宣告的設定不會列出，查法在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。
 
 ```bash
 terraform plan -no-color > plan-baseline-$(date +%Y%m%d).txt

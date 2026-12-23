@@ -11,13 +11,13 @@ state 管好之後，下一件要釘死的事是保證 state 與現實不會分�
 
 ## Console 唯讀鐵律：把 Console 當儀表板，不當方向盤
 
-Console 唯讀鐵律是一條操作紀律：雲端 Console 只用來觀察與排查，所有會改變資源的動作都回到程式碼走 apply。這條紀律維護的是 state 與現實的一致 — IaC 工具能正確運作的前提，是它的 state 反映得了真實世界，而每一次在 Console 點按鈕改設定，都是在 state 不知情的情況下動了現實。這條紀律管的是 IaC 管理的資源；刻意只留在 Console 的設定要符合哪些條件、另外保存哪些紀錄，在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈寫進 IaC 或留在主控台的條件〉。
+Console 唯讀鐵律是一條操作紀律：雲端 Console 只用來觀察與排查，所有會改變資源的動作都回到程式碼走 apply。這條紀律維護的是 state 與現實的一致 — IaC 工具能正確運作的前提，是它的 state 反映得了真實世界，而每一次在 Console 點按鈕改設定，都是在 state 不知情的情況下動了現實。這條紀律管的是 IaC 管理的資源；刻意只留在 Console 的設定要符合哪些條件、另外保存哪些紀錄，在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，以及設定寫進 IaC 或只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈寫進 IaC 或留在主控台的條件〉。
 
 ### drift 的延遲浮現
 
 state 與現實的分歧叫 drift。drift 的後果在後續某次 apply 時才浮現——apply 前的 plan 讀回雲端現況、把跟程式碼不同的手動設定列成要改回的差異，跑 apply 的人沒有看出那一筆是別人的手動修改時，它就被覆蓋掉。手動改的當下一切正常，後果要等到下一次不相關的 apply 才出現。
 
-常見的 drift 路徑：在 Console 手動加了一條 security group 規則（例如讓外部監控系統連進來），state 不知道這條規則存在。規則寫在 `aws_security_group` 的 `ingress` 裡時，後續某次 apply 比對出這條規則沒有宣告過，就把它刪除；每條規則各自寫成一個資源時，plan 不會列出它，它會一直留在雲端上，兩種寫法的實測在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。被改回宣告值的情形也發生在手動調整的 RDS parameter group（例如增加 `max_connections`）— 後續 apply 會把參數重設回程式碼裡的值。
+常見的 drift 路徑：在 Console 手動加了一條 security group 規則（例如讓外部監控系統連進來），state 不知道這條規則存在。規則寫在 `aws_security_group` 的 `ingress` 裡時，後續某次 apply 比對出這條規則沒有宣告過，就把它刪除；每條規則各自寫成一個資源時，plan 不會列出它，它會一直留在雲端上，兩種寫法的實測在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。被改回宣告值的情形也發生在手動調整的 RDS parameter group（例如增加 `max_connections`）— 後續 apply 會把參數重設回程式碼裡的值。
 
 Console 改得越多、與程式碼分歧越久，某次例行 apply 就越可能掃掉一批沒人記得的手動設定。drift 的累積是單調遞增的 — 每一次手動改動都加一筆，沒有任何自然機制會讓它減少。
 
@@ -58,7 +58,7 @@ import 成本隨資源數量非線性增長。一個資源的逆向工程可控�
 
 光靠約定「別在 Console 改」維持不了多久，救火當下手最快的永遠是 Console。真正讓鐵律有效的，是把人的日常身分收斂成唯讀、把寫入權限留給跑 apply 的自動化身分，讓「在 Console 改不動」變成預設狀態。
 
-這道權限地基屬於[模組二：身分與存取憑證地基](/devops/infra/02-identity-credentials/)的範圍，本階先確立紀律方向：人類日常用的 IAM 身分只有 `ReadOnlyAccess`，寫入權限只存在於 CI pipeline 使用的 role，這個 role 靠 OIDC 取得短期憑證（不存長期 key）。具體的 IAM 設計和 OIDC 信任關係在模組二展開。刻意留在 Console 的設定另外開範圍收窄的寫入角色，做法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈留在主控台的設定的寫入權限〉。
+這道權限地基屬於[模組二：身分與存取憑證地基](/devops/infra/02-identity-credentials/)的範圍，本階先確立紀律方向：人類日常用的 IAM 身分只有 `ReadOnlyAccess`，寫入權限只存在於 CI pipeline 使用的 role，這個 role 靠 OIDC 取得短期憑證（不存長期 key）。具體的 IAM 設計和 OIDC 信任關係在模組二展開。刻意留在 Console 的設定另外開範圍收窄的寫入角色，做法在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，以及設定寫進 IaC 或只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈留在主控台的設定的寫入權限〉。
 
 ## 最小可行：能 apply 出一個完整環境的最小資源集合
 

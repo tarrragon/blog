@@ -21,7 +21,7 @@ Terraform apply 只知道 state 裡有什麼。一個存在於雲端但不在 st
 
 ### 手動改動讓 managed 資源 drift
 
-有人在 Console 手動改了一個已經由 Terraform 管理的資源（例如加了一條 security group 規則），state 不知道這個改動。規則寫在 `aws_security_group` 的 `ingress` 裡時，下一次任何人跑 apply，Terraform 會把手動加的規則判定為「不該存在」並刪除。手動改動的人以為規則已經加好了，直到某次不相關的 apply 把它默默清掉。每條規則各自寫成一個資源時，手動加的規則不會被刪，plan 也不列，兩種寫法的實測在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。
+有人在 Console 手動改了一個已經由 Terraform 管理的資源（例如加了一條 security group 規則），state 不知道這個改動。規則寫在 `aws_security_group` 的 `ingress` 裡時，下一次任何人跑 apply，Terraform 會把手動加的規則判定為「不該存在」並刪除。手動改動的人以為規則已經加好了，直到某次不相關的 apply 把它默默清掉。每條規則各自寫成一個資源時，手動加的規則不會被刪，plan 也不列，兩種寫法的實測在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。
 
 這兩個風險的交叉效應是：團隊對「能不能跑 apply」和「能不能手動改」都缺乏信心，結果是兩邊都不敢動，變更停滯，技術債累積速度比全手動還快。
 
@@ -48,7 +48,7 @@ Terraform apply 只知道 state 裡有什麼。一個存在於雲端但不在 st
 1. 在 Console 做緊急變更
 2. 立刻在變更日誌記錄：時間、資源、改了什麼、為什麼，並通知其他會跑 apply 的人先不要 apply
 3. 在 HCL 裡同步這個變更，提 PR；下一次 apply 之前要完成，否則那次 apply 會把緊急變更蓋回去
-4. PR 裡的 plan 應該顯示零變更，或只有 import（HCL 已經對齊了手動改動；HCL 把每條規則各寫成一個資源時，手動新增的規則要用 `import` 區塊納入）。plan 不會列出漏寫回的獨立規則，所以要拿變更日誌逐筆核對；要撤回還是寫回的判斷，以及刪掉規則與有獨占清單時的做法，在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉
+4. PR 裡的 plan 應該顯示零變更，或只有 import（HCL 已經對齊了手動改動；HCL 把每條規則各寫成一個資源時，手動新增的規則要用 `import` 區塊納入）。plan 不會列出漏寫回的獨立規則，所以要拿變更日誌逐筆核對；要撤回還是寫回的判斷，以及刪掉規則與有獨占清單時的做法，在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉
 5. 合併 PR，state 透過下一次 apply 或 refresh 更新
 
 ### 規則三：記錄哪些資源歸誰管
@@ -129,7 +129,7 @@ import sprint 的目標是「納管」，不是「重構」。一個手動建的
 
 過渡期結束的定義是兩個條件同時滿足：
 
-1. **`terraform plan` 在無 code 變更時顯示零差異**：代表納管資源上 plan 比對得到的屬性跟雲端一致；plan 不列的改動在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈定期檢查 plan 不列的改動〉
+1. **`terraform plan` 在無 code 變更時顯示零差異**：代表納管資源上 plan 比對得到的屬性跟雲端一致；plan 不列的改動在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉
 2. **管理歸屬清單上的「手動」資源都有定案**：待 import 的都進了 Terraform state，還留在「手動」的只有備註欄寫了保留原因的資源
 
 第一個條件用定期排程驗證（每天跑一次 plan，非零就告警）。第二個條件用資源盤點比對——雲端的 resource inventory 減去 state 裡的資源，差集只剩清單上寫了保留原因的那些就完成。

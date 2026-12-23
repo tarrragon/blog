@@ -124,7 +124,7 @@ aws elbv2 describe-load-balancers \
 
 ### 標記候選
 
-先分出哪些 SG 由 IaC 管理：比對 state 裡的 ID，指令在 [有半套 IaC 但文件缺失的環境接管](/devops/infra/takeover/partial-iac-no-docs/) 的〈哪些資源在 state 裡、哪些不在〉。下面的標記與刪除只用在 IaC 沒有管理的 SG；IaC 管理的 SG 在 repo 刪掉宣告、走 PR 與 apply，因為直接加的標籤會被下一次 apply 移除（實測在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，plan 比對不到的改動，以及設定只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈plan 比對得到與比對不到的主控台改動〉），直接刪掉的 SG 會被 plan 列成要新建（從 security group 規則的實測推論）。
+先分出哪些 SG 由 IaC 管理：比對 state 裡的 ID，指令在 [有半套 IaC 但文件缺失的環境接管](/devops/infra/takeover/partial-iac-no-docs/) 的〈哪些資源在 state 裡、哪些不在〉。下面的標記與刪除只用在 IaC 沒有管理的 SG；IaC 管理的 SG 在 repo 刪掉宣告、走 PR 與 apply，因為直接加的標籤會被下一次 apply 移除（實測在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉），直接刪掉的 SG 會被 plan 列成要新建（從 security group 規則的實測推論）。
 
 對每個要清理的 SG 加一個 tag 標明狀態和預定刪除日期：
 
