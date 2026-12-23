@@ -127,7 +127,7 @@ resource "aws_vpc_security_group_ingress_rule" "https" {
 
 獨立規則（每條規則各寫一個資源，例如 `aws_vpc_security_group_ingress_rule`）宣告的是「有這幾條規則」，State 裡沒有的規則不在比對範圍內。多出來的一條不會被刪，一般的 `plan` 也不列（加上 `-refresh-only` 的結果不同，在〈定期檢查 plan 不列的改動〉）：臨時對外開放的連接埠因此一直開著，而定期的 `plan` 每次都回報沒有差異。較早的 `aws_security_group_rule` 也是一條規則一個資源，實跑時多加一條規則同樣是 `No changes`，在這裡屬於獨立規則。
 
-使用獨立規則、又要發現多出來的規則時，可以加一個 `aws_vpc_security_group_rules_exclusive` 資源當**獨占清單**：它列出這個 security group 准許的全部規則 ID，清單以外的規則都算多出來的，由 `plan` 列出、由 `apply` 刪掉。適合加的前提，是沒有別的來源往這個 security group 寫入規則，否則別的來源加的規則也會被刪掉；別的來源指另一份設定檔，或在執行期加規則的程式。
+使用獨立規則、又要發現多出來的規則時，可以加一個 `aws_vpc_security_group_rules_exclusive` 資源當**獨占清單**，它是 [Authoritative Resource（權威資源）](/devops/infra/knowledge-cards/authoritative-resource/) 的一種：它列出這個 security group 准許的全部規則 ID，清單以外的規則都算多出來的，由 `plan` 列出、由 `apply` 刪掉。適合加的前提，是沒有別的來源往這個 security group 寫入規則，否則別的來源加的規則也會被刪掉；別的來源指另一份設定檔，或在執行期加規則的程式。
 
 ### 加獨占清單之前查別的來源
 

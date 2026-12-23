@@ -50,14 +50,6 @@ Backend 教「服務怎麼設計」、維運教「設計好的服務怎麼營運
 | [模組八：治理好習慣](/devops/infra/08-governance-habits/)            | tagging、secrets、成本可見性、最小可行節奏                                            | 規模長大後怎麼不失控                         |
 | [模組九：怎麼把 infra 推動起來](/devops/infra/09-driving-adoption/)  | 技術正確 ≠ 推得動、期望值對齊、知識共享                                               | 為什麼 infra 常推不動、怎麼推得動            |
 
-## 後續候選
-
-還沒決定要不要建的知識卡，用法散在三篇以上而站上沒有對應的卡：
-
-- 完整宣告與部分宣告的資源（英文文件用 authoritative、exclusive）：宣告的是「全部」還是「其中幾條」，決定多出來的項目會被刪掉，還是留著而 plan 不列；涵蓋 AWS 的內嵌規則與名稱以 `_exclusive` 結尾的資源、GCP 的 `google_project_iam_policy`。中文名稱還沒有定案。
-- 沒有納管的資源（unmanaged resource）：跟 State、State 裡有而雲端沒有的資源、刻意不納管的資源之間的分界。
-- 用 `import` 把既有資源納入 State：指令與區塊兩種寫法、只寫 State 不改雲端、匯入後零變更不涵蓋的範圍。
-
 ## 學習路線
 
 | 路線         | 適合讀者                          | 建議順序                                                                                                                                                                                             |

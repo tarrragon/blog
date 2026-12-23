@@ -366,6 +366,11 @@
    "module": "backend"
   },
   {
+   "name": "Authoritative Resource",
+   "card": "devops/infra/knowledge-cards/authoritative-resource",
+   "module": "devops"
+  },
+  {
    "name": "Authorization",
    "card": "backend/knowledge-cards/authorization",
    "module": "backend"
@@ -5976,6 +5981,11 @@
    "module": "linux"
   },
   {
+   "name": "terraform import",
+   "card": "devops/infra/knowledge-cards/terraform-import",
+   "module": "devops"
+  },
+  {
    "name": "terraform plan",
    "card": "devops/infra/knowledge-cards/terraform-plan-apply",
    "module": "devops"
@@ -6349,6 +6359,11 @@
    "name": "Universal Scalability Law (USL)",
    "card": "backend/knowledge-cards/universal-scalability-law",
    "module": "backend"
+  },
+  {
+   "name": "Unmanaged Resource",
+   "card": "devops/infra/knowledge-cards/unmanaged-resource",
+   "module": "devops"
   },
   {
    "name": "Unrestricted Resource Consumption",
@@ -7621,6 +7636,11 @@
    "module": "devops"
   },
   {
+   "name": "未納管資源",
+   "card": "devops/infra/knowledge-cards/unmanaged-resource",
+   "module": "devops"
+  },
+  {
    "name": "本地回顯預測",
    "card": "linux/dotfile/knowledge-cards/mosh-local-echo-prediction",
    "module": "linux"
@@ -7686,6 +7706,11 @@
    "module": "backend"
   },
   {
+   "name": "權威資源",
+   "card": "devops/infra/knowledge-cards/authoritative-resource",
+   "module": "devops"
+  },
+  {
    "name": "權益法",
    "card": "business/knowledge-cards/equity-method",
    "module": "business"
@@ -7724,6 +7749,11 @@
    "name": "每股盈餘",
    "card": "business/knowledge-cards/eps",
    "module": "business"
+  },
+  {
+   "name": "沒有納管的資源",
+   "card": "devops/infra/knowledge-cards/unmanaged-resource",
+   "module": "devops"
   },
   {
    "name": "沖洗交易",

@@ -27,7 +27,7 @@ aliases: ["/infra/takeover/partial-iac-bulk-import/"]
 
 ## import block 語法（Terraform 1.5+）
 
-Terraform 1.5 引入了宣告式 import block，取代舊版的 `terraform import` CLI 指令。宣告式的優勢是 import 本身進版本控制、可 review、可回滾。
+Terraform 1.5 引入了宣告式 import block，取代舊版的 `terraform import` CLI 指令。宣告式的優勢是 import 本身進版本控制、可 review、可回滾。兩種寫法各在什麼時候寫進 state，見 [terraform import](/devops/infra/knowledge-cards/terraform-import/) 卡。
 
 ```hcl
 import {

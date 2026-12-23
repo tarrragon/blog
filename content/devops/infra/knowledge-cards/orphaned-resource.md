@@ -31,7 +31,7 @@ DNS 層有一個對應的情形：主機與 IP 都刪了，DNS 紀錄還指著�
 - **建立時記下歸屬**：替主機與它的附屬資源加上同一組標籤（專案名、用途、建立者），刪除主機之後依標籤查得出還剩哪些資源；沒有標籤的磁碟只能靠名稱與建立時間猜，猜錯就刪到還在用的資料。
 - **刪除時逐項決定**：終止主機的對話框裡，開機磁碟要不要一起刪是一個選項，選了保留就代表之後要回來處理它；保留 IP 與快照不在那個對話框裡，要另外到各自的列表刪。
 - **定期盤點**：依資源類型列出沒有附在任何主機上的項目，跟標籤比對；確認不再需要之後才刪，磁碟與快照刪了就救不回來，所以刪之前先確認裡面的資料有沒有另外的備份。
-- **用 IaC 管理時**：[Infrastructure as Code (IaC)](/devops/infra/knowledge-cards/iac/) 的 [State（IaC 狀態檔）](/devops/infra/knowledge-cards/state/) 記著它建過的資源，`terraform destroy` 會連同附屬資源一起刪；在主控台手動建、沒有寫進狀態檔的資源不在它的範圍內，destroy 之後照樣留在帳號裡。主控台手動改過 IaC 建的資源，則是 [Drift（設定漂移）](/devops/infra/knowledge-cards/drift/)。
+- **用 IaC 管理時**：[Infrastructure as Code (IaC)](/devops/infra/knowledge-cards/iac/) 的 [State（IaC 狀態檔）](/devops/infra/knowledge-cards/state/) 記著它建過的資源，`terraform destroy` 會連同附屬資源一起刪；在主控台手動建、沒有寫進狀態檔的資源（[Unmanaged Resource（未納管資源）](/devops/infra/knowledge-cards/unmanaged-resource/)）不在它的範圍內，destroy 之後照樣留在帳號裡。主控台手動改過 IaC 建的資源，則是 [Drift（設定漂移）](/devops/infra/knowledge-cards/drift/)。
 
 ## 鄰卡
 

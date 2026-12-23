@@ -21,7 +21,7 @@ aliases: ["/infra/takeover/partial-iac-drift-triage/"]
 
 # forces replacement（-/+）：刪除後重建，新資源取得新 ID
 -/+ resource "aws_db_instance" "primary" {
-    ~ identifier = "app-prod" -> "app-prod-v2" # forces replacement
+    ~ storage_encrypted = true -> false # forces replacement
   }
 
 # destroy（-）：刪除資源
@@ -79,9 +79,9 @@ aws cloudtrail lookup-events \
 
 ```hcl
 resource "aws_db_instance" "primary" {
-  # drift: identifier 被手動改過，forces replacement
-  # 擱置原因：直接 apply 會觸發 RDS 重建、資料遺失
-  # 預計處理：確認新 identifier 後更新 HCL + 用 moved block
+  # drift: 有人在 Console 改了資料庫的名稱，HCL 還是舊名稱
+  # 擱置原因：直接 apply 會改回舊名稱，資料庫重新啟動、連線端點改變
+  # 預計處理：查出各服務連的是哪一個端點，再把 HCL 改成現在的名稱
   lifecycle {
     ignore_changes = [identifier]
   }
@@ -94,17 +94,21 @@ resource "aws_db_instance" "primary" {
 
 stateful 資源（RDS、EBS volume、DynamoDB table）的 drift 需要特別處理，因為 forces replacement 意味著資料遺失。以下屬性的改動在 plan 裡會顯示 `-/+`（forces replacement），直接 apply 會先刪除再重建：
 
-| 資源類型   | 觸發 replacement 的屬性                          | 後果                        |
-| ---------- | ------------------------------------------------ | --------------------------- |
-| RDS        | `identifier`、`engine`、某些 `storage_type` 變更 | 資料庫被刪除重建，資料遺失  |
-| EBS volume | `availability_zone`、`size`（縮小）              | volume 被刪除重建，資料遺失 |
-| DynamoDB   | `hash_key`、`range_key`                          | table 被刪除重建，資料遺失  |
+| 資源類型   | 觸發 replacement 的屬性                         | 後果                        |
+| ---------- | ----------------------------------------------- | --------------------------- |
+| RDS        | `engine`、`storage_encrypted`、`username`       | 資料庫被刪除重建，資料遺失  |
+| EBS volume | `availability_zone`、`encrypted`、`snapshot_id` | volume 被刪除重建，資料遺失 |
+| DynamoDB   | `hash_key`、`range_key`                         | table 被刪除重建，資料遺失  |
+
+表裡的屬性取自 AWS provider 6.75.0 的原始碼，其他版本以 plan 的輸出為準。接手的環境裡，這類差異常來自 HCL 跟現況不符，而不是有人改了雲端：資料庫是加密的，而補寫的 HCL 漏了 `storage_encrypted`，provider 就當成 `false`，plan 列成要重建。
+
+plan 標成 `~` 的差異也可能中斷服務或無法套用。RDS 的 `identifier`（資料庫名稱）是就地改名，資料庫會重新啟動，連線端點也跟著改變，還連著舊端點的服務會斷線（[Renaming a DB instance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_RenameInstance.html)）。EBS volume 的 `size` 改小時，AWS 不接受縮小（[Modify an Amazon EBS volume](https://docs.aws.amazon.com/ebs/latest/userguide/ebs-modify-volume.html)），推論 apply 會失敗，volume 維持原樣。
 
 發現 stateful 資源的 forces replacement 時，處理步驟：
 
 1. 在 `lifecycle` 加 `ignore_changes` 暫時跳過
 2. 備份資源（RDS snapshot、EBS snapshot）
-3. 確認正確的目標狀態後，用 `moved` block 或 `terraform state mv` 處理 identity 變更
+3. 確認正確的目標狀態後，把 HCL 的值改成跟雲端一致；重建的原因是 HCL 裡的資源改了名稱或搬進 module 時，用 `moved` block 或 `terraform state mv` 對應新舊位址
 4. 用 `terraform plan` 驗證變更類型從 `-/+` 變成 `~`（in-place）或零差異
 5. 移除 `ignore_changes`
 

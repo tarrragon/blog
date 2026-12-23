@@ -72,18 +72,19 @@ stateless 資源（ECS service、ALB、無狀態運算）重建只是換一組�
 
 stateless 資源的 drift 可以靠重建抹平 — apply 一次就回到程式碼的狀態，副作用只是新實例的短暫滾動更新。stateful 資源的 drift 要謹慎處理，因為 IaC 的「修正回程式碼狀態」動作可能觸發重啟甚至重建。
 
-一個常見的情境：某人手動改了 RDS 的 parameter group，Terraform plan 顯示要把它改回程式碼的版本。這個改回動作是 `update in-place`（改設定、不重建）還是 `replace`（先刪後建），取決於哪個參數被改了 — 某些 parameter 的修改需要重啟，而某些需要整個 instance 重建。判讀方式是先跑 plan、看 drift 修正的結果，`update in-place` 通常安全（可能觸發重啟），`replace` 對資料庫意味著先刪後建，在 prod 上需要額外的確認。
+一個常見的情境：某人手動改了 RDS 的 parameter group，Terraform plan 顯示要把它改回程式碼的版本。參數值的修改是 `update in-place`（改設定、不重建），差別在生效的時機：有些參數立即生效，有些要等資料庫重啟才生效，plan 不會標出是哪一種。會讓資料庫 `replace`（先刪後建）的是資料庫資源本身的某些屬性，例如下一節表裡的 `engine`。判讀方式是先跑 plan、看 drift 修正的結果：`update in-place` 要另外查會不會重啟，`replace` 對資料庫意味著先刪後建，在 prod 上需要額外的確認。
 
 ### 變更審查強度
 
-改動 stateful 資源的 plan 輸出要逐行看，特別警惕任何顯示為 `replace`（`-/+`）或標記 `forces replacement` 的項目。某些欄位的改動看似無害但會觸發 replace：
+改動 stateful 資源的 plan 輸出要逐行看，特別警惕任何顯示為 `replace`（`-/+`）或標記 `forces replacement` 的項目。某些欄位的改動看似無害但會觸發 replace，有些不會觸發而仍然中斷服務（依 AWS provider 6.75.0 的原始碼，其他版本以 plan 的輸出為準）：
 
-| 欄位                        | 預期行為     | 實際行為                    |
-| --------------------------- | ------------ | --------------------------- |
-| RDS `identifier` 改名       | 改個名字而已 | forces replacement          |
-| RDS `engine_version` 大版本 | 升級引擎版本 | 可能 replace 或 in-place    |
-| RDS `storage_type` 變更     | 換儲存類型   | 部分組合 forces replacement |
-| S3 bucket `bucket` 改名     | 改個名字而已 | forces replacement          |
+| 欄位                                | 預期行為             | 實際行為                                                                                                                                                  |
+| ----------------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| S3 bucket `bucket` 改名             | 改個名字而已         | forces replacement                                                                                                                                        |
+| RDS `storage_encrypted` 改成 `true` | 替既有資料庫開啟加密 | forces replacement                                                                                                                                        |
+| RDS `engine` 變更                   | 換資料庫引擎         | forces replacement                                                                                                                                        |
+| RDS `identifier` 改名               | 改個名字而已         | in-place，但資料庫會重新啟動，連線端點也改變（[Renaming a DB instance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_RenameInstance.html)） |
+| RDS `engine_version` 大版本         | 升級引擎版本         | in-place，但升級期間資料庫停機，要先把 `allow_major_version_upgrade` 設成 `true`                                                                          |
 
 Review 時看到 stateful 資源出現 `forces replacement`，在 prod 路徑上幾乎都該先暫停、確認回退路徑（手動快照是否已拍）再決定是否繼續。常見做法是把這個差別寫進流程：stateful 資源的變更走更嚴格的 PR review 與分階段套用（先在 dev apply 驗證、確認是 in-place 後再推 prod），自動化護欄在[模組七：infra 走 PR 流程](/devops/infra/07-infra-as-pr/)展開。
 

@@ -95,3 +95,6 @@ PHP 執行模型的術語（SAPI、mod_php、PHP-FPM、OPcache）在 [PHP 知識
 | [VNIC（虛擬網路卡）](/devops/infra/knowledge-cards/vnic/)                                                 | 主機接上虛擬網路的網卡，私有 IP 與網卡層的防火牆規則掛在它上面，主機重建時跟著換新          |
 | [CGNAT（電信業者級 NAT）](/devops/infra/knowledge-cards/cgnat/)                                           | 電信業者讓多戶共用一個公開 IPv4 位址的位址轉換，家用主機在它後面時連接埠轉送沒有作用        |
 | [Mesh VPN（網狀 VPN）](/devops/infra/knowledge-cards/mesh-vpn/)                                           | 每台裝置裝用戶端、裝置之間各自加密互連的 VPN，加入網路之後預設全部互通                      |
+| [Authoritative Resource（權威資源）](/devops/infra/knowledge-cards/authoritative-resource/)               | 宣告內容等於某個範圍完整清單的 IaC 資源，範圍裡多出來的規則、政策或成員由 apply 移除        |
+| [Unmanaged Resource（未納管資源）](/devops/infra/knowledge-cards/unmanaged-resource/)                     | 雲端上存在而沒有登記在 State 裡的資源，被新建、修改或刪除時 plan 都不列                     |
+| [terraform import](/devops/infra/knowledge-cards/terraform-import/)                                       | 把雲端上既有的資源登記進 State，指令與 import 區塊兩種寫法，以及匯入後零變更不涵蓋的範圍    |

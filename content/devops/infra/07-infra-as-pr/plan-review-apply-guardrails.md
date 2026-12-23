@@ -17,7 +17,7 @@ infra 變更的標準路徑是 PR → plan → review diff → 合併 → apply�
 
 `terraform plan` 把當前 state、雲端實際資源、與目標設定三方比對，產出一份「會新增 / 修改 / 刪除哪些資源」的 diff。這份 diff 是 review 的對象：reviewer 直接看 plan 算出來的實際變更，而非讀 HCL 自行想像結果。
 
-plan 輸出裡最關鍵的判讀訊號是操作類型。`+` 是新增，`~` 是就地更新，`-` 是銷毀，`-/+` 是先銷毀再重建。前兩者多數情境是安全的（例外之一是獨占清單直接新建，它會移除清單以外的既有規則，見 [terraform plan / apply](/devops/infra/knowledge-cards/terraform-plan-apply/) 卡），後兩者需要逐行細看。改一個看似無害的欄位可能觸發整個資源重建（`-/+`），例如某些雲資源的 `name` 或 `identifier` 是 immutable 屬性，改它的唯一方式就是銷毀再建。對有狀態的服務（RDS、帶資料的 EBS volume），`-/+` 代表資料遺失或停機。Review 階段抓到這個 `-/+`，比 apply 到一半才發現便宜太多。
+plan 輸出裡最關鍵的判讀訊號是操作類型。`+` 是新增，`~` 是就地更新，`-` 是銷毀，`-/+` 是先銷毀再重建。前兩者多數情境是安全的（例外之一是獨占清單直接新建，它會移除清單以外的既有規則，見 [terraform plan / apply](/devops/infra/knowledge-cards/terraform-plan-apply/) 卡），後兩者需要逐行細看。改一個看似無害的欄位可能觸發整個資源重建（`-/+`），例如 S3 bucket 的 `bucket`（名稱）與 RDS 資料庫的 `storage_encrypted`（儲存加密）是 immutable 屬性，建立之後不能修改，Terraform 只能銷毀再建。provider 文件不一定標出哪些屬性屬於這一種，以 plan 的輸出為準。對有狀態的服務（RDS、帶資料的 EBS volume），`-/+` 代表資料遺失或停機。Review 階段抓到這個 `-/+`，比 apply 到一半才發現便宜太多。
 
 ```text
 # plan 輸出中要特別警惕的標記
@@ -27,7 +27,7 @@ plan 輸出裡最關鍵的判讀訊號是操作類型。`+` 是新增，`~` 是�
 
   # aws_db_instance.primary must be replaced
   -/+ resource "aws_db_instance" "primary" {
-      ~ identifier = "app-prod" -> "app-production"  # forces replacement
+      ~ storage_encrypted = false -> true  # forces replacement
         ...
     }
 ```
@@ -181,7 +181,7 @@ jobs:
 這份 revert 能力的邊界要講清楚。revert code 救得回的是「設定」，救不回已經被銷毀的狀態與資料：
 
 - revert 掉一個刪除 RDS 的 commit，只是讓設定回到「該資源應該存在」。apply 時 Terraform 會試圖建一個新的空資料庫 — 但被刪掉的資料庫裡的資料不會跟著回來。
-- rename 或 replace 類的變更 revert 後，可能再觸發一次資源重建 — 因為 `identifier` 又改回去了，而 identifier 是 immutable 屬性。
+- 觸發過重建的變更 revert 後，會再觸發一次重建，因為 immutable 屬性又改回去了。把 `storage_encrypted` 改成 `true` 而重建過的資料庫，revert 那個 commit 之後，plan 會再列一次 `-/+`。
 - apply 到一半失敗的 state 不能直接 revert code 修復，得先處理 state 與雲端現實的不一致。
 
 stateful 變更的真正回退仍然靠備份與快照，這正是[模組五：核心服務上 IaC](/devops/infra/05-core-services/) stateful 處理與[模組八：治理好習慣](/devops/infra/08-governance-habits/) secret / state 保護要顧的事。把 git revert 當「設定層回退」就誠實，把它當「資料層回退」就會在事故裡踩空。

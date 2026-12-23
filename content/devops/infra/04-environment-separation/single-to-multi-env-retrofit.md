@@ -254,15 +254,17 @@ terraform plan -detailed-exitcode
 
 某些 resource 的某些 attribute 是「改了就要重建」的（immutable attribute）。常見的觸發：
 
-| Resource          | Attribute    | 改了會怎樣                              |
-| ----------------- | ------------ | --------------------------------------- |
-| `aws_db_instance` | `identifier` | forces replacement（資料遺失）          |
-| `aws_db_instance` | `engine`     | forces replacement                      |
-| `aws_instance`    | `ami`        | forces replacement                      |
-| `aws_s3_bucket`   | `bucket`     | forces replacement（bucket 名稱不可改） |
-| `aws_vpc`         | `cidr_block` | forces replacement                      |
+| Resource          | Attribute           | 改了會怎樣                              |
+| ----------------- | ------------------- | --------------------------------------- |
+| `aws_db_instance` | `storage_encrypted` | forces replacement（資料遺失）          |
+| `aws_db_instance` | `engine`            | forces replacement（資料遺失）          |
+| `aws_instance`    | `ami`               | forces replacement                      |
+| `aws_s3_bucket`   | `bucket`            | forces replacement（bucket 名稱不可改） |
+| `aws_vpc`         | `cidr_block`        | forces replacement                      |
 
-Retrofit 過程中如果不小心改了這些 attribute（例如把 `identifier = "mydb"` 參數化時打錯了值），plan 會顯示 `must be replaced`。stateful 資源的 replacement 代表先刪後建——對 RDS 來說就是資料遺失。所以每一步 plan 都要特別檢查有沒有 `forces replacement` 的輸出。
+Retrofit 過程中如果不小心改了這些 attribute（例如把 `storage_encrypted = true` 換成變數，而 prod 的 tfvars 漏填、變數的預設值是 `false`），plan 會顯示 `must be replaced`。stateful 資源的 replacement 代表先刪後建——對 RDS 來說就是資料遺失。所以每一步 plan 都要特別檢查有沒有 `forces replacement` 的輸出。
+
+plan 列成就地修改（`~`）的差異同樣要修到零。`aws_db_instance` 的 `identifier` 參數化時打錯了值，apply 會就地改掉資料庫的名稱，資料還在，但資料庫會重新啟動，連線端點也跟著改變，還連著舊端點的服務會斷線（[Renaming a DB instance](https://docs.aws.amazon.com/AmazonRDS/latest/UserGuide/USER_RenameInstance.html)）。
 
 ### State locking 與並行操作
 
