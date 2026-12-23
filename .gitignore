@@ -90,3 +90,6 @@ scripts/mcp-demo/__pycache__/
 .impeccable/hook.cache.json
 .impeccable/hook.pending.json
 .impeccable/config.local.json
+
+# Mira 終端機在本機產生的專案索引快取（index.json、map.json 這類），不入版控。
+.miraterminal/
