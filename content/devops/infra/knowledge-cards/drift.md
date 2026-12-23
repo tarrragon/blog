@@ -19,13 +19,13 @@ Drift 是 Console 唯讀鐵律存在的根本理由。[模組一：Console 唯�
 
 Drift 存在的訊號：`terraform plan` 在沒人改過程式碼的情況下顯示變更（代表有人在 Console 動了東西）、團隊開始說「跑 plan 前先看看有沒有奇怪的差異」、某次例行 apply 意外改掉了不該改的設定。
 
-偵測 drift 的主動方式是定期跑 `terraform plan` 但不 apply，把 diff 輸出當成 drift 偵測的報告。plan 只比對 state 裡有的資源：有人在主控台另外新增、不在 state 裡的資源（例如寫成獨立資源的一條防火牆規則），plan 照樣回報 `No changes`，範圍見 [多台主機的維護清單：值的分層與合併的位置、用 Ansible 的 inventory 與範本產生每台的清單、由 Terraform 的輸出產生 inventory、跨主機執行的 exit code，以及單台清單的適用範圍](/devops/operations/09-host-lifecycle/multi-host-manifest/)〈清單裡要到主控台確認的項目與 terraform plan 的比對範圍〉；各種手動修改在 `plan` 與 `apply` 的結果，實測在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/)〈plan 比對得到與比對不到的主控台改動〉。Terraform Cloud 有內建的 drift detection 功能，定期比對 state 與雲端現實。
+偵測 drift 的主動方式是定期跑 `terraform plan` 但不 apply，把 diff 輸出當成 drift 偵測的報告。plan 只比對 state 裡有的資源：有人在主控台另外新增、不在 state 裡的資源（例如寫成獨立資源的一條防火牆規則），plan 照樣回報 `No changes`，範圍見 [多台主機的維護清單：值的分層與合併的位置、用 Ansible 的 inventory 與範本產生每台的清單、由 Terraform 的輸出產生 inventory、跨主機執行的 exit code，以及單台清單的適用範圍](/devops/operations/09-host-lifecycle/multi-host-manifest/)〈清單裡要到主控台確認的項目與 terraform plan 的比對範圍〉；各種手動修改在 `plan` 與 `apply` 的結果，實測在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/)〈plan 比對得到與比對不到的主控台改動〉。Terraform Cloud 有內建的 drift detection 功能，定期比對 state 與雲端現實。
 
 ## 判斷條件與後果
 
 Drift 的修正方向取決於 Console 上那次手動修改的性質。手動修改是失誤時，程式碼仍是正確的版本，`apply` 把雲端改回程式碼的版本；手動修改是有理由的修正時，`apply` 會把那個修正覆蓋掉，原本修好的狀況再發生一次，所以要把那次改動寫回 HCL，讓程式碼跟上雲端。
 
-偵測頻率決定 drift 在被發現之前累積多久。只在 PR 觸發 plan 時，沒有人開 PR 的模組可以一直帶著 drift，直到某次不相關的 apply 把手動設定覆蓋掉；定期排程跑 plan 時，drift 最晚在下一次排程被發現。
+偵測頻率決定 drift 在被發現之前累積多久。只在 PR 觸發 plan 時，沒有人開 PR 的模組可以一直帶著 drift，直到某次不相關的 apply 把手動設定覆蓋掉；定期排程跑 plan 時，plan 比對得到的 drift 最晚在下一次排程被發現。plan 比對不到的改動（例如在主控台多加、設定檔把每條規則各寫成一個資源的防火牆規則）不會出現在排程的輸出裡，要另外拿雲端的清單比對。
 
 Drift 的來源是 Console 上的寫入權限。人類身分只有唯讀權限、寫入只經過有 review 的 CI gate 時，手動修改從源頭就做不到，偵測與修正要處理的 drift 跟著變少。
 

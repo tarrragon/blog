@@ -13,7 +13,7 @@ aliases: ["/infra/takeover/partial-iac-no-docs/"]
 
 ## state 與現實的差距盤點
 
-盤點的第一步是跑 `terraform plan` 但不 apply — plan 的輸出列出已納管資源的宣告值跟雲端之間的差距。不在 state 裡的資源、多加的獨立規則與部分沒宣告的設定不會列出，查法在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。
+盤點的第一步是跑 `terraform plan` 但不 apply — plan 的輸出列出已納管資源的宣告值跟雲端之間的差距。不在 state 裡的資源、多加的獨立規則與部分沒宣告的設定不會列出，查法在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。
 
 ```bash
 terraform plan -no-color > plan-baseline-$(date +%Y%m%d).txt
@@ -55,8 +55,9 @@ terraform show -json | jq -r '.values.root_module | recurse(.child_modules[]?)
 ```bash
 
 # 雲端上有什麼（以 EC2 + RDS + SG 為例）
+# RDS 取 DbiResourceId：state 裡 aws_db_instance 的 id 是 db- 開頭的資源 ID，不是資料庫的名稱
 aws ec2 describe-instances --query 'Reservations[].Instances[].InstanceId' --output text > cloud-ec2.txt
-aws rds describe-db-instances --query 'DBInstances[].DBInstanceIdentifier' --output text > cloud-rds.txt
+aws rds describe-db-instances --query 'DBInstances[].DbiResourceId' --output text > cloud-rds.txt
 aws ec2 describe-security-groups --query 'SecurityGroups[].GroupId' --output text > cloud-sg.txt
 ```
 
@@ -136,7 +137,7 @@ terraform show -json | jq -r '
 ### 操作步驟
 
 ```bash
-# 1. 先存下 state 記錄與雲端現況的差異：它列得出一般 plan 不列的改動
+# 1. 先存下 state 記錄與雲端現況的差異：它列得出一部分一般 plan 不列的改動
 terraform plan -refresh-only -no-color > refresh-only-diff.txt
 
 # 2. 跑一次 plan，存下程式碼與雲端的差異
@@ -150,7 +151,7 @@ terraform plan -no-color > plan-diff.txt
 
 只出現在 refresh-only 輸出的項目，處理完之後 plan 本來就不列，要到雲端再查一次現況確認。
 
-第一步要在任何一次 `apply` 之前做，寫成 `terraform apply -refresh-only` 的也算。`apply -refresh-only` 不會改動雲端資源，但它把手動變更「記進」state；多加的獨立規則、程式碼沒有宣告的屬性這類一般 plan 不列的改動，記進 state 之後就再也列不出來。
+第一步要在任何一次 `apply` 之前做，寫成 `terraform apply -refresh-only` 的也算。`apply -refresh-only` 不會改動雲端資源，但它把手動變更「記進」state；多加的獨立規則、程式碼沒有宣告的屬性這類一般 plan 不列的改動，記進 state 之後就再也列不出來。S3 的公開存取封鎖沒有寫進程式碼時，兩份輸出都不會有它，要到雲端查。
 
 ### import 未管理的資源
 

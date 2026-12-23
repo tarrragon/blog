@@ -172,7 +172,7 @@ jobs:
 
 ## 知識留在 code，而不是留在個人腦中
 
-走完整套 PR 流程後，infra 的真正收穫是知識從個人的記憶移到了 repo 裡。每一次「為什麼這個 security group 開這個埠」「為什麼這台機器選這個 instance type」的決策，都以 code + PR 描述 + review 討論的形式留下，新人讀 repo 就能還原當初的判斷，不必去問那個「只有他懂 infra」的人。基礎設施可被閱讀，等於它可被交接。PR 流程上線後，管理層可以從 repo 的 PR merge 歷史與 plan comment 確認經過 repo 的 infra 變更都有提案與審查——這本身就是稽核要求的變更紀錄證據。要證明沒有人繞過 PR，另外要查稽核紀錄裡 CI 角色以外的寫入操作，因為主控台上的修改不會留在 repo 裡；repo、plan 與稽核紀錄各看得到什麼，在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，以及設定寫進 IaC 或只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈查一項雲端設定時要的資訊：現在的值、改的人與時間、原因、跟 repo 的差異〉。
+走完整套 PR 流程後，infra 的真正收穫是知識從個人的記憶移到了 repo 裡。每一次「為什麼這個 security group 開這個埠」「為什麼這台機器選這個 instance type」的決策，都以 code + PR 描述 + review 討論的形式留下，接手的人讀 repo 就能還原當初的判斷，不必去問那個「只有他懂 infra」的人。基礎設施可被閱讀，等於它可被交接。PR 流程上線後，管理層可以從 repo 的 PR merge 歷史與 plan comment 確認經過 repo 的 infra 變更都有提案與審查——這本身就是稽核要求的變更紀錄證據。要證明沒有人繞過 PR，另外要查稽核紀錄裡 CI 角色以外的寫入操作，因為主控台上的修改不會留在 repo 裡；repo、plan 與稽核紀錄各看得到什麼，在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，以及設定寫進 IaC 或只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈查一項雲端設定時要的資訊：現在的值、改的人與時間、原因、跟 repo 的差異〉。
 
 ### git revert 的能力與邊界
 

@@ -11,7 +11,7 @@ aliases: ["/infra/takeover/partial-iac-state-repair/"]
 
 ## 診斷 state 的健康狀態
 
-`terraform plan` 的輸出是診斷 state 健康度的主要工具。在不做任何 code 變更的前提下跑 plan，輸出的每一行差異都代表 state 與現實的落差：
+`terraform plan` 的輸出是診斷 state 健康度的主要工具。在不做任何 code 變更的前提下跑 plan，輸出的每一行差異都代表程式碼或 state 跟現實的落差：
 
 ```bash
 terraform plan -detailed-exitcode -no-color > plan-diagnosis.txt 2>&1
@@ -22,7 +22,7 @@ Plan 的差異分三類，每一類的處理方式不同：
 
 | Plan 顯示           | 意義                                                                       | 處理方式                                                                 |
 | ------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `~ update in-place` | state 記錄的屬性跟雲端不同（drift）                                        | 判斷要保留手動改的值還是回退到 code                                      |
+| `~ update in-place` | 程式碼宣告的值跟雲端不同（drift）                                          | 判斷要保留手動改的值還是回退到 code                                      |
 | `+ create`          | code 裡有，但 state 沒有記錄（漏 import），或 state 有記錄而雲端上已被刪掉 | 確認資源是否在雲端：在就 import；不在就查是誰刪的，再決定重建或刪掉 code |
 | `- destroy`         | state 裡有但 code 裡沒有（orphan）                                         | 確認資源是否還在雲端、是否還在用                                         |
 
@@ -30,7 +30,7 @@ Plan 跑到一半報錯（exit code 1）而非產出差異，通常代表更嚴�
 
 ### Orphaned entry 的辨認
 
-State 裡有一筆資源記錄，但雲端已經沒有對應的資源（手動刪除、帳號切換、或 region 不對），程式碼還宣告著它時，plan 把它列成 `+ create`，或直接報 `Error: reading ... NotFound`。列成 `+ create` 的實測（以 security group 規則為例）在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉。列成 `+ create` 時，決定重建就 apply，不要它就刪掉程式碼裡的宣告，兩種都不必動 state：宣告刪掉之後，plan 與 apply 都沒有差異。plan 直接報 NotFound 而中止時，才用下面的 `state rm` 移除那筆記錄。
+State 裡有一筆資源記錄，但雲端已經沒有對應的資源（手動刪除、帳號切換、或 region 不對），程式碼還宣告著它時，plan 把它列成 `+ create`，或直接報 `Error: reading ... NotFound`。列成 `+ create` 的實測（以 security group 規則為例）在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉。列成 `+ create` 時，決定重建就 apply，不要它就刪掉程式碼裡的宣告，兩種都不必動 state：宣告刪掉之後，plan 與 apply 都沒有差異。plan 直接報 NotFound 而中止時，才用下面的 `state rm` 移除那筆記錄。
 
 ```bash
 # 列出 state 裡所有資源，逐一確認是否還存在

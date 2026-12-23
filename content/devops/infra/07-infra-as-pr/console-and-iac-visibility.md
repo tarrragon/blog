@@ -16,15 +16,15 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 
 `plan` 列出 repo 宣告的值跟雲端上的值之間的差異，不改動雲端；`apply` 依這份差異改動雲端（見 [terraform plan / apply](/devops/infra/knowledge-cards/terraform-plan-apply/) 卡）。兩個指令都經由 provider 讀寫雲端，provider 是 IaC 工具用來呼叫某一家業者 API 的外掛。
 
-這篇寫的 `plan` 行為用 OpenTofu 1.13.12 與 AWS provider 6.75.0 實跑，雲端換成在本機模擬 AWS API 的 moto 5.2.7，主控台上的修改換成直接呼叫同一組 API。主控台的畫面與稽核紀錄不在模擬的範圍裡，那兩項依 AWS 文件寫。
+這篇寫的 `plan` 行為用 OpenTofu 1.13.12 與 AWS provider 6.75.0 實跑，雲端換成在本機模擬 AWS API 的 moto 5.2.7，主控台上的修改換成直接呼叫同一組 API。主控台的畫面與稽核紀錄不在模擬的範圍裡，那兩項依 AWS 文件寫。這次沒有在 Terraform 上重跑。
 
-有人在主控台改了設定之後，`plan` 是否列出、`apply` 是否改回去、`plan` 不列時怎麼查，以及緊急修改怎麼撤回或寫回 repo，在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/)；已經累積的差異怎麼逐條分類，在 [Drift 分類處理指南](/devops/infra/takeover/partial-iac-drift-triage/)；既有資源怎麼成批納入 IaC，在 [Unmanaged Resource 批次 Import 工作流](/devops/infra/takeover/partial-iac-bulk-import/)；`plan` 與 `apply` 怎麼放進 CI，在 [Terraform CI Pipeline 設定指南](/devops/infra/07-infra-as-pr/terraform-ci-pipeline-setup/)。
+有人在主控台改了設定之後，`plan` 是否列出、`apply` 是否改回去、`plan` 不列時怎麼查，以及緊急修改怎麼撤回或寫回 repo，在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/)；已經累積的差異怎麼逐條分類，在 [Drift 分類處理指南](/devops/infra/takeover/partial-iac-drift-triage/)；既有資源怎麼成批納入 IaC，在 [Unmanaged Resource 批次 Import 工作流](/devops/infra/takeover/partial-iac-bulk-import/)；`plan` 與 `apply` 怎麼放進 CI，在 [Terraform CI Pipeline 設定指南](/devops/infra/07-infra-as-pr/terraform-ci-pipeline-setup/)。
 
 ## 查一項雲端設定時要的資訊：現在的值、改的人與時間、原因、跟 repo 的差異
 
 可見性成本是一個人從想知道系統狀態到知道之間花的時間，這個定義寫在 [技術的成本面向與降低手段：知識、重複與遺忘、可見性、等待、資源、財務、協作成本與故障面，以及 AI、腳本、圖形介面、程式結構與流程、計費方式在各時點的作用](/devops/cost-dimensions/cost-dimensions-framework/) 的〈可見性成本：看出系統現在處在什麼狀態〉。套到雲端設定上，「狀態」要拆成幾項資訊，因為它們存放的位置不同。
 
-以監控主機收不到 API 主機的指標為例。值班的工程師要先知道 API 主機的 [Security Group](/devops/infra/knowledge-cards/security-group/) 現在有哪些規則，一條規則由一個來源與它連得到的連接埠組成；看到少了一條規則之後，要知道是誰在什麼時候刪掉的；決定要不要加回去之前，要知道當初為什麼刪；加回去之後，還要知道這條規則會不會在下一次部署時又消失。這些資訊分散在主控台、稽核紀錄、repo 與 `plan`；表的最後一列另外列出 IaC 沒有管理的資源（沒有登記在 [State（IaC 狀態檔）](/devops/infra/knowledge-cards/state/) 裡，下文稱沒有納管的資源）在哪裡看得到，因為這種資源在 repo 裡查不到任何一項：
+排查一個故障時，這幾項資訊會在不同的時間點用到。以監控主機收不到 API 主機的指標為例，值班的工程師要先知道 API 主機的 [Security Group](/devops/infra/knowledge-cards/security-group/) 現在有哪些規則，一條規則由一個來源與它連得到的連接埠組成；看到少了一條規則之後，要知道是誰在什麼時候刪掉的；決定要不要加回去之前，要知道當初為什麼刪；加回去之後，還要知道這條規則會不會在下一次部署時又消失。這些資訊分散在主控台、稽核紀錄、repo 與 `plan`；表的最後一列另外列出 IaC 沒有管理的資源（沒有用 `apply` 建立、也沒有用 `import` 納入，所以沒有登記在 [State（IaC 狀態檔）](/devops/infra/knowledge-cards/state/) 裡，下文稱沒有納管的資源）在哪裡看得到，因為這種資源在 repo 裡查不到任何一項：
 
 | 要知道的事       | 主控台                                        | 稽核紀錄（AWS 是 CloudTrail）              | repo 裡的 IaC 設定                             | `plan`                                         |
 | ---------------- | --------------------------------------------- | ------------------------------------------ | ---------------------------------------------- | ---------------------------------------------- |
@@ -34,15 +34,15 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 | 跟 repo 的差異   | 看不到                                        | 看不到                                     | 看不到                                         | 看得到納管的資源跟 repo 的差異，有幾種改動不列 |
 | 沒有納管的資源   | 看得到，要逐個服務與區域找                    | 看得到建立它的那次操作，超過保存期限就沒有 | 看不到                                         | 看不到                                         |
 
-表裡沒有一欄涵蓋全部的列，所以查的人要依資訊的種類分別到兩邊看。主控台上的修改由誰、在什麼時候做的，在 security group 的頁面與 repo 都查不到，要查稽核紀錄。
+表裡沒有一欄涵蓋全部的列，所以查的人要依資訊的種類，分別到主控台、稽核紀錄、repo 與 `plan` 查。主控台上的修改由誰、在什麼時候做的，在 security group 的頁面與 repo 都查不到，要查稽核紀錄。
 
 ## 主控台縮短的查詢時間與帶進的成本
 
 主控台把資源現在的值、關聯的資源與監控圖表放在同一組頁面上。值班的工程師從 API 主機點進它的 security group，就看得到現在的規則；用 CLI 查同一件事，要先查主機套用了哪幾個 security group，再查那幾個 security group 的規則。
 
-在主控台上修改 security group 這類設定之後，資源頁面顯示的是新的值，舊的值與修改的原因都不在頁面上。各服務的頁面不同：IAM 的客戶管理政策最多保留五個版本，主控台看得到舊版（[Versioning IAM policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_managed-versioning.html)）。沒有版本紀錄的那些設定，之後要查這次修改時，要多花時間找下面幾項：
+在主控台上修改 security group 這類設定之後，資源頁面顯示的是新的值，舊的值與修改的原因都不在頁面上。各服務的頁面不同：IAM 的客戶管理政策最多保留五個版本，主控台看得到舊版（[Versioning IAM policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_managed-versioning.html)）。沒有版本紀錄的那些設定，之後要查其中某一次修改時，要多花時間找下面幾項：
 
-- **舊的值**：AWS 的稽核紀錄 CloudTrail 記下每次修改呼叫的 API 與參數，舊的值多半要從更早的一次修改推回來。事先開啟 AWS Config 並設定要記錄的資源時，它會留下每次改動前後的設定，就不必推（[What Is AWS Config?](https://docs.aws.amazon.com/config/latest/developerguide/WhatIsConfig.html)）。
+- **舊的值**：AWS 的稽核紀錄 CloudTrail 記下每次修改呼叫的 API 與參數，事件裡沒有舊的值時，要從更早的一次修改推回來。事先開啟 AWS Config、設定要記錄的資源並用連續記錄時，它會留下每次改動前後的設定，就不必推；設成每日記錄時，只留下當天最後的狀態（[Recording AWS Resources](https://docs.aws.amazon.com/config/latest/developerguide/select-resources.html)）。
 - **修改者**：CloudTrail 的事件帶著呼叫者的身分。沒有另外建立 trail（把事件持續存到 S3 的設定）時，事件歷史只涵蓋每個區域最近 90 天的管理事件（management event，建立、修改、刪除資源這類呼叫），更早的修改查不到是誰做的（[Working with CloudTrail event history](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html)）。IAM 這類全球服務的事件記在 `us-east-1`，要切到那個區域查（[CloudTrail concepts](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-concepts.html)）。
 - **修改的來源**：用主控台工作階段的憑證發出的呼叫，事件會另外帶 `sessionCredentialFromConsole` 欄位，值是 `true`；這是選填的欄位，沒有出現不代表那次操作不是從主控台做的（[CloudTrail record contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html)）。
 - **原因**：稽核紀錄不含原因，要靠修改的人另外寫下來。
@@ -53,8 +53,8 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 
 用 IaC 管理時，查詢上帶進的成本如下：
 
-- **讀 repo 的人可能讀到過期的值**：repo 記的是宣告的值，不是現況。有人在主控台改過之後，repo 與現況就不同，這種差異稱為 [Drift（設定漂移）](/devops/infra/knowledge-cards/drift/)。還沒跑 `plan` 之前，repo 裡沒有任何訊號，只看 repo 排查的人，會依一條在雲端上不存在的規則往下推論。
-- **`plan` 不列的改動要另外查**：`plan` 只比對納管的資源。宣告過、沒有設定成忽略、provider 也讀得回現況的屬性，跟現況不同時 `plan` 會列出來；沒有宣告的屬性是否比對，依 provider 怎麼定義那個屬性而不同。實跑時，替 IAM 角色多附加一份政策、開啟設定檔沒有宣告的 S3 物件版本控制，`plan` 都回報 `No changes`。各種改動的結果與查法在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/)。
+- **讀 repo 的人可能讀到過期的值**：repo 記的是宣告的值，不是現況。有人在主控台改過之後，repo 與現況就不同，這種差異稱為 [Drift（設定漂移）](/devops/infra/knowledge-cards/drift/)。還沒跑 `plan` 之前，從 repo 看不出現況已經不同，只看 repo 排查的人，會依一條在雲端上不存在的規則往下推論。
+- **`plan` 不列的改動要另外查**：`plan` 只比對納管的資源。宣告過、沒有列進 `ignore_changes`（要 `plan` 不比對的屬性）、provider 也讀得回現況的屬性，跟現況不同時 `plan` 會列出來；沒有宣告的屬性是否比對，依 provider 怎麼定義那個屬性而不同。實跑時，替 IAM 角色多附加一份政策、開啟設定檔沒有宣告的 S3 物件版本控制（S3 Versioning），`plan` 都回報 `No changes`。監控主機那個例子裡，加回去的規則寫在設定檔裡時，下一次 `apply` 會保留它；設定檔裡沒有時，是否被刪掉依規則的宣告方式而不同。各種改動的結果在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉，查法在同一篇的〈定期檢查 plan 不列的改動〉。
 - **看差異要先有執行環境**：`plan` 需要讀得到 State 與雲端資源的權限、對應版本的 provider，以及等它逐一讀取資源的時間。只想看一條規則現在的值時，這比打開主控台慢。
 - **查修改者時多一步**：CI 執行 `apply` 時，CloudTrail 記下的呼叫者是 CI 使用的角色，預設看不出是誰提出修改的，修改的人與原因要從 repo 查。CI 取得角色時可以把 PR 編號寫進工作階段的名稱（role session name），稽核紀錄就對得回那個 PR。
 
@@ -62,15 +62,15 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 
 ## 寫進 IaC 或留在主控台的條件
 
-設定寫進 IaC 要付出寫 HCL、審查與等待 `apply` 的時間，換到的是生效之前看得到差異、改動有紀錄，以及同一份設定可以再執行一次。整個環境什麼時候開始導入 IaC，在 [手動環境的可控底線與納管準備](/devops/infra/before-infra/manual-environment-baseline/) 的〈該開始導入 IaC 的訊號〉；下面的條件用來判斷單獨一項還沒有納管的設定，有兩種情形不必判斷：
+設定寫進 IaC 要付出寫 HCL（設定檔用的語言）、審查與等待 `apply` 的時間，換到的是生效之前看得到差異、改動有紀錄，以及同一份設定可以再執行一次。整個環境什麼時候開始導入 IaC，在 [手動環境的可控底線與納管準備](/devops/infra/before-infra/manual-environment-baseline/) 的〈該開始導入 IaC 的訊號〉；下面的條件用來判斷單獨一項還沒有納管的設定，有兩種情形不必判斷：
 
-- **資源已經納管，而且 provider 支援要改的那項設定**：在 repo 改。在主控台改它，修改會在下一次 `apply` 被蓋掉，或是留在雲端上而 `plan` 列不出來，依改到的內容與設定檔的寫法而不同，實測在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉。
+- **資源已經納管，而且 provider 支援要改的那項設定**：在 repo 改。在主控台改它，修改會在下一次 `apply` 被蓋掉，或是留在雲端上而 `plan` 列不出來，依改到的內容與設定檔的寫法而不同，實測在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉。
 - **資源由另一個工具或服務建立並維護**：Kubernetes 的 controller 建立的 security group、自動擴展開出的主機、另一份 State 管的資源都是。把它 `import` 進來，兩邊會互相覆蓋；要納管的是產生它的那份設定。
 
 **寫進 IaC 的條件**，下列任一項成立時，只留在主控台的後果是外洩、中斷、資料遺失、整套重做或改掉別人的修正，大於寫 HCL 花的時間：
 
 - **改錯時會造成外洩、中斷或資料遺失**：防火牆規則、IAM 政策、bucket 的公開存取設定、DNS 紀錄、備份的保留天數、唯一一台提供服務的主機。在主控台上按下儲存就生效；寫進 IaC 之後，改的人在 `apply` 之前看得到差異，之後有人改掉宣告過的值，`plan` 也列得出來。團隊不只一個人時，還換到另一個人的審查。
-- **同一組設定要建立超過一次**：dev 與 prod 各一套、另一個區域再建一套、每週開一次再刪掉的壓測環境，或故障後要在來不及逐頁重做的時間內重建。在主控台重做一次要逐頁對照舊環境，漏改一個有預設值的欄位時，主控台不會提示，兩套環境從那一刻起就不同。
+- **同一組設定要建立超過一次**：dev 與 prod 各一套、另一個區域再建一套、每週開一次再刪掉的壓測環境，或故障後要重建、而允許的時間不夠在主控台逐頁重做的環境。在主控台重做一次要逐頁對照舊環境，漏改一個有預設值的欄位時，主控台不會提示，兩套環境從那一刻起就不同。
 - **之後會由別人來改，或稽核的範圍包含它**：後改的人在主控台上看不到前一個人為什麼這樣設，會把別人的修正改掉；稽核要的變更紀錄，在 repo 裡是 commit 與 PR，在主控台上要從稽核紀錄與聊天紀錄拼出來。
 - **納管的資源依賴它**：設定檔裡寫著一把手動建立的加密金鑰的 ID，有人在主控台刪掉它再另建一把，ID 就改變，設定檔仍然指向舊的那一把，要到用這把金鑰的操作失敗時才會發現（從機制推論，沒有實跑）。
 
@@ -81,15 +81,15 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 
 **IaC 暫時做不到，所以先留在主控台的條件**，下列任一項成立時，即使寫進 IaC 的條件也成立，設定仍然先留在主控台，因為還寫不出可以執行的設定檔：
 
-- **業者要求先手動建立的資源**：第一個雲端帳號。存放 State 的 bucket 與 CI 登入用的角色看起來也有先後的難題，但可以用一份 State 放在本機的小設定檔建立，做法在 [IaC 工具選型與 state 地基](/devops/infra/01-minimal-iac/iac-tool-state-backend/) 的〈自管 backend 的雞生蛋問題〉；已經手動建好的，之後用 `import` 納管。
+- **業者要求先手動建立的資源**：第一個雲端帳號。存放 State 的 bucket 與 CI 登入用的角色，在 CI 第一次執行 `apply` 之前就要存在，但不必在主控台建立：用一份 State 放在本機的小設定檔就能建，bucket 的做法在 [IaC 工具選型與 state 地基](/devops/infra/01-minimal-iac/iac-tool-state-backend/) 的〈自管 backend 的雞生蛋問題〉，角色可以寫進同一份設定檔；已經手動建好的，之後用 `import` 納管。
 - **provider 還沒有支援這項設定**：主控台上有這個選項，而在 provider 文件裡查不到，這個資源的參數沒有，名稱相近的其他資源也沒有。S3 的物件版本控制在 bucket 的參數裡看起來像沒有支援，實際由另一個資源宣告，所以要連名稱相近的資源一起找。AWS 另有依 Cloud Control API 產生的 `awscc` provider，`aws` 沒有而 `awscc` 有時，這項設定仍然寫得進 IaC，不屬於這一類。沒有支援的只是資源的一項設定時，留在主控台的也只有那一項，資源的其餘屬性照樣在 repo 改。
 
-資源寫進 IaC 時，其中一個值可能要留在外面，常見的有兩種：
+資源寫進 IaC 時，其中一個值可能要留在設定檔外面，下面這些值屬於這一類：
 
 - **值由另一個系統持續調整**：自動擴展的機器台數是一例。實跑時在設定檔寫死台數 1、雲端上已經調整成 3，`plan` 就列出要改回 1，`apply` 會蓋掉自動擴展算出來的台數。設定檔宣告上限與下限，台數省略不寫，或寫了初始值再列進資源 `lifecycle` 區塊的 `ignore_changes`（列在裡面的屬性，`plan` 不比對），兩種寫法實跑都是 `No changes`。
 - **值是機密**：資料庫的密碼、第三方的 API key 符合上面「改錯時會造成外洩」的條件，寫進設定檔卻會讓明文同時留在 repo 與 State 裡。寫進 IaC 的是存放機密的資源與它的存取權限，值另外寫入，做法在 [Tagging 規範與 Secrets 不進 code](/devops/infra/08-governance-habits/tagging-secrets/) 的〈IaC 怎麼引用 secret〉。
 
-重新啟動主機、手動觸發一次備份這類操作做完就結束，沒有要維持的值，不屬於設定，在主控台上做與這裡的條件無關。它們會重複發生時，花時間的是每次重做與重新查步驟，寫成腳本可以省下這段時間。
+重新啟動主機、手動觸發一次備份這類操作做完就結束，沒有要維持的值，不屬於設定，這裡的條件不適用，在主控台上做就可以。它們會重複發生時，花時間的是每次重做與重新查步驟，寫成腳本可以省下這段時間。
 
 一項資源可能同時符合「寫進 IaC」與「紀錄沒有人用」兩邊的條件，這時寫進 IaC 的條件優先，範圍是符合條件的那個資源。臨時開的測試主機有確定的刪除時間，但它的防火牆規則對整個網際網路開放 22 埠，改錯會外洩，而外洩的後果不會隨主機刪除而消失：寫進 IaC 的是那個 security group，主機本身可以留在主控台。
 
@@ -118,7 +118,7 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 
 ### 留在主控台的設定的寫入權限
 
-修改留在主控台的設定，需要主控台的寫入權限。團隊成員平常只有唯讀權限時，在主控台上什麼都改不了，這能防止有人繞過 repo 改納管的資源，理由在 [Console 唯讀鐵律與最小可行資源集合](/devops/infra/01-minimal-iac/console-readonly-minimal-viable/) 的〈鐵律靠權限落地，不靠自律〉。負責維護留在主控台的設定的人，因此要另外有一個寫入角色，範圍只包含不納管清單上的項目、帶到期日標籤的臨時資源，以及查詢與圖表這類只影響自己畫面的項目；分級的方式在 [團隊權限分級與存取管理](/devops/infra/02-identity-credentials/team-access-management/) 的〈權限分級：admin / operator / viewer〉。
+修改留在主控台的設定，需要主控台的寫入權限。團隊成員平常只有唯讀權限時，在主控台上什麼都改不了，這能防止有人繞過 repo 改納管的資源，理由在 [Console 唯讀鐵律與最小可行資源集合](/devops/infra/01-minimal-iac/console-readonly-minimal-viable/) 的〈鐵律靠權限落地，不靠自律〉。負責維護留在主控台的設定的人，因此要另外有一個寫入角色，範圍只包含不納管清單上的項目、帶到期日標籤的臨時資源，以及查詢與圖表這類只影響自己畫面的項目；分級的方式在 [團隊權限分級與存取管理](/devops/infra/02-identity-credentials/team-access-management/) 的〈權限分級：admin / operator / viewer〉。緊急時要改納管的資源，用臨時提權取得有時效的寫入權限，做法在同一篇的〈臨時提權（break-glass）〉。
 
 不納管的只是納管資源上的一項設定時，權限要縮到修改那一項的 API 動作。同一個動作也改得到其他屬性時縮不到那麼細，這個角色改得動納管的屬性，要靠改動前的第二個人確認與定期的 `plan` 補上。
 
@@ -136,8 +136,10 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 | 協作成本       | 帶進：兩個人先後改同一項設定時，後改的人看不到前一個人的理由；交接要逐頁說明             | 降低：交接的人讀 repo 與 PR                                                                                                |
 | 故障面與責任   | 帶進：改錯的設定在生效之前沒有人審查                                                     | 降低：改錯的設定在生效之前看得到差異，生效的次數減少。帶進：`apply` 蓋掉沒寫回的緊急修改；State 遺失或外洩                 |
 
-知識成本那一列的重建，與故障面那一列的 State 遺失或外洩，後果如下。會讓資源先刪除再重建的修改，在 `plan` 裡標成 `-/+`，資料庫這類有狀態的資源因此會遺失資料，哪些屬性會觸發重建在 [Drift 分類處理指南](/devops/infra/takeover/partial-iac-drift-triage/) 的〈Stateful 資源的高風險 drift〉。State 記著每個資源的 ID 與全部屬性，遺失之後雲端上的資源都還在，但工具對不出設定檔裡的資源是雲端上的哪一個，下一次 `plan` 會把設定檔裡的資源全部列成要新建（從機制推論，沒有實跑）；外洩時，屬性裡的密碼也會外洩。State 的加密、版本保留與鎖定在 [IaC 工具選型與 state 地基](/devops/infra/01-minimal-iac/iac-tool-state-backend/) 的〈remote state backend：自管 vs 託管〉。
+會讓資源先刪除再重建的修改，在 `plan` 裡標成 `-/+`，資料庫這類有狀態的資源因此會遺失資料，哪些屬性會觸發重建在 [Drift 分類處理指南](/devops/infra/takeover/partial-iac-drift-triage/) 的〈Stateful 資源的高風險 drift〉。
+
+State 記著每個資源的 ID 與全部屬性，遺失之後雲端上的資源都還在，但工具對不出設定檔裡的資源是雲端上的哪一個，下一次 `plan` 會把設定檔裡的資源全部列成要新建（從機制推論，沒有實跑）；外洩時，屬性裡的密碼也會外洩。State 的加密、版本保留與鎖定在 [IaC 工具選型與 state 地基](/devops/infra/01-minimal-iac/iac-tool-state-backend/) 的〈remote state backend：自管 vs 託管〉。
 
 寫出 HCL 本身要花的工時不在這組面向裡，比較時另外算在 IaC 那一邊。
 
-兩邊降低的項目不重疊：主控台縮短的是看現況、第一次上手與等修改生效的時間，IaC 縮短的是查改動來源、比對差異、重做與交接的時間，所以兩邊都留著用。看現況在主控台看。在哪一邊改，由資源是否納管決定：納管的資源在 repo 改，因為主控台上的修改會被 `apply` 蓋掉，或留在雲端上而 `plan` 列不出來，緊急時才先在主控台改，再撤回或寫回；沒有納管的資源，以及 provider 還沒有支援的那一項設定，在主控台改，依留下的理由補紀錄。這個分工要維持有效，還要有人定期檢查 `plan` 不列的改動，因為多附加到 IAM 角色的政策、沒有納管的資源這類修改，不加選項的 `plan` 每次都回報 `No changes`。撤回或寫回的判斷與做法，以及定期檢查的查法，在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/)。
+兩邊降低的項目不重疊：主控台縮短的是看現況、第一次上手與等修改生效的時間，IaC 縮短的是查改動來源、比對差異、重做與交接的時間，所以兩邊都留著用。看現況在主控台看。在哪一邊改，由資源是否納管決定：納管的資源在 repo 改，因為主控台上的修改會被 `apply` 蓋掉，或留在雲端上而 `plan` 列不出來，緊急時才先在主控台改，再撤回或寫回；沒有納管的資源，以及 provider 還沒有支援的那一項設定，在主控台改，依留下的理由補紀錄。這個分工要維持有效，還要有人定期檢查 `plan` 不列的改動，因為沒有另外宣告准許清單時多附加到 IAM 角色的政策、沒有納管的資源這類修改，一般的 `plan` 每次都回報 `No changes`。定期檢查的查法在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉，撤回或寫回的判斷與做法在同一篇的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉。

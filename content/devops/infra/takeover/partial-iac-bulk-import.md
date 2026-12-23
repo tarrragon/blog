@@ -84,7 +84,7 @@ resource "aws_db_instance" "primary" {
 
 雲端資源有些屬性是由平台自動設定的（如 RDS 的 `ca_cert_identifier`、EC2 的 `credit_specification`），生成的 code 會把這些都寫出來。下次平台更新預設值時，plan 會顯示 drift。review 時判斷：這個屬性是刻意設定的（保留），還是平台預設的（刪掉、讓 Terraform 接受平台預設）。
 
-判斷方法：如果一個屬性的值跟 provider 文件裡的 default 一致，通常可以刪掉。如果不確定，先保留——保留多餘的屬性只是 code 冗長，刪錯屬性可能在下次 apply 時改變資源行為。影響存取、加密與資料保留的設定，等於預設值也留著：刪掉之後有人在 Console 改了它，plan 不一定列得出來，原因在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。
+判斷方法：如果一個屬性的值跟 provider 文件裡的 default 一致，通常可以刪掉。如果不確定，先保留——保留多餘的屬性只是 code 冗長，刪錯屬性可能在下次 apply 時改變資源行為。影響存取、加密與資料保留的設定，等於預設值也留著：刪掉之後有人在 Console 改了它，plan 不一定列得出來，原因在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。
 
 ### provider 特有的 quirk
 
@@ -97,7 +97,7 @@ resource "aws_db_instance" "primary" {
 | `aws_iam_role`       | `assume_role_policy` 是 JSON 字串，生成的 code 可能把 JSON 格式化方式跟 provider 預期不一致 |
 | `aws_db_instance`    | `password` 屬性不會被 import（敏感值），需要手動設定或引用 Secrets Manager                  |
 
-security group 的 inline vs 獨立規則問題最常見：如果生成的 code 用 inline `ingress` block，但環境裡同時有獨立的 `aws_security_group_rule` 指向同一個 SG，兩者會互相打架。統一選一種寫法——多數情況用獨立 rule 更彈性，代價是有人在 Console 多加的規則 plan 不會列出，要不要加獨占清單的判斷在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。
+security group 的 inline vs 獨立規則問題最常見：如果生成的 code 用 inline `ingress` block，但環境裡同時有獨立的 `aws_security_group_rule` 指向同一個 SG，兩者會互相覆蓋。統一選一種寫法——多數情況用獨立 rule 更彈性，代價是有人在 Console 多加的規則 plan 不會列出，要不要加獨占清單的判斷在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。
 
 ## 批次策略
 
@@ -128,7 +128,7 @@ security group 的 inline vs 獨立規則問題最常見：如果生成的 code 
 
 import 完成的判斷標準是 `terraform plan` 輸出只有兩種結果之一：
 
-- **完全零變更**（"No changes"）— 最理想，代表已納入的資源上、HCL 寫出來的屬性跟雲端一致。漏掉的獨立規則與沒寫進 HCL 的設定不會列出，所以 security group 這一批另外拿 `aws ec2 describe-security-group-rules` 列出的規則 ID 跟 state 裡的逐條核對，取 ID 的欄位在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉
+- **完全零變更**（"No changes"）— 最理想，代表已納入的資源上、HCL 寫出來的屬性跟雲端一致。漏掉的獨立規則與沒寫進 HCL 的設定不會列出，所以 security group 這一批另外拿 `aws ec2 describe-security-group-rules` 列出的規則 ID 跟 state 裡的逐條核對，取 ID 的欄位在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉
 - **只有已知且可接受的差異** — 某些屬性在 HCL 裡省略了（用平台預設）、或 provider 的 plan 行為跟雲端有已知的格式差異（如 JSON 排序不同）
 
 出現 `change`（要修改屬性）代表 HCL 跟雲端有落差，apply 會把雲端改成 HCL 的版本。在確認這個修改是安全的之前，不要 apply。

@@ -7,7 +7,7 @@ tags: ["infra", "takeover", "terraform", "drift"]
 aliases: ["/infra/takeover/partial-iac-drift-triage/"]
 ---
 
-`terraform plan` 跑完後如果出現非零差異，每一行差異都需要判斷：這是該保留的手動改動，還是該回退的意外漂移。這些差異就是 [drift](/devops/infra/knowledge-cards/drift/) — state 記錄的狀態跟雲端實際狀態之間的落差。判斷錯誤的代價從「設定被覆蓋」到「stateful 資源被重建導致資料遺失」不等，所以分類要在 apply 之前完成。半套 IaC 環境的 drift 通常比全 IaC 環境更多，因為有人在 Console 改了已經納管的資源。
+`terraform plan` 跑完後如果出現非零差異，每一行差異都需要判斷：這是該保留的手動改動，還是該回退的意外漂移。這些差異就是 [drift](/devops/infra/knowledge-cards/drift/) — 程式碼宣告的設定跟雲端實際狀態之間的落差。判斷錯誤的代價從「設定被覆蓋」到「stateful 資源被重建導致資料遺失」不等，所以分類要在 apply 之前完成。半套 IaC 環境的 drift 通常比全 IaC 環境更多，因為有人在 Console 改了已經納管的資源。
 
 ## 讀 plan 輸出：三種變更類型
 
@@ -65,7 +65,7 @@ aws cloudtrail lookup-events \
 
 適用條件：手動改動是正確的操作決策，雲端的現況是期望狀態。處理方式是把 HCL 改成跟雲端一致，讓下次 plan 對這項顯示零差異。
 
-多數 drift 應該走這條路。前任維護者調大了 instance type、加了一條 security group 規則、改了 RDS parameter——這些改動通常有操作上的理由。把 code 對齊現實，比把現實改回 code 安全。規則各自寫成一個資源時，手動多加的規則不會出現在 plan 裡，要另外查；保留它要補 HCL 並用 `import` 區塊納入，只補 HCL 會被當成新建而 apply 失敗。新增、修改、刪除各自的做法在 [在雲端主控台改了設定之後：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉。
+多數 drift 應該走這條路。前任維護者調大了 instance type、加了一條 security group 規則、改了 RDS parameter——這些改動通常有操作上的理由。把 code 對齊現實，比把現實改回 code 安全。規則各自寫成一個資源時，手動多加的規則不會出現在 plan 裡，要另外查；保留它要補 HCL 並用 `import` 區塊納入，只補 HCL 會被當成新建而 apply 失敗。新增、修改、刪除各自的做法在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉。
 
 ### 回退（apply to revert）
 
@@ -118,7 +118,7 @@ terraform plan -refresh-only -no-color > refresh-only-diff.txt
 terraform apply -refresh-only
 ```
 
-先存輸出，是因為 `plan -refresh-only` 列得出一般 plan 不列的改動（多加的獨立規則、程式碼沒有宣告的屬性），`apply -refresh-only` 把現況寫進 state 之後，這些改動就再也列不出來。
+先存輸出，是因為 `plan -refresh-only` 列得出一般 plan 不列的改動（多加的獨立規則、一部分程式碼沒有宣告的屬性；S3 的公開存取封鎖與沒有納管的資源仍然不列），`apply -refresh-only` 把現況寫進 state 之後，這些改動就再也列不出來。
 
 refresh-only 之後，state 跟雲端一致了，但 state 跟 HCL 之間的差異仍然存在——下次跑 plan 仍會看到 drift。它解的是「state 過時」的問題，不是「code 跟現實不一致」的問題。兩者要分開處理：先存下 `plan -refresh-only` 的輸出，再用 `apply -refresh-only` 更新 state，之後逐項決定 HCL 要不要對齊。
 
