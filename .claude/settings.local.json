@@ -153,6 +153,9 @@
   },
   "description": "Impeccable design detector: immediate-tier checks after Edit/Write on UI files, full-rule deep pass on Stop.",
   "sandbox": {
+     "network": {
+      "allowLocalBinding": true
+    },
     "enabled": true,
     "autoAllowBashIfSandboxed": true,
     "excludedCommands": [
