@@ -65,7 +65,7 @@ aws cloudtrail lookup-events \
 
 適用條件：手動改動是正確的操作決策，雲端的現況是期望狀態。處理方式是把 HCL 改成跟雲端一致，讓下次 plan 對這項顯示零差異。
 
-多數 drift 應該走這條路。前任維護者調大了 instance type、加了一條 security group 規則、改了 RDS parameter——這些改動通常有操作上的理由。把 code 對齊現實，比把現實改回 code 安全。規則各自寫成一個資源時，手動多加的規則不會出現在 plan 裡，要另外查；保留它要補 HCL 並用 `import` 區塊納入，只補 HCL 會被當成新建而 apply 失敗。新增、修改、刪除各自的做法在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉。
+多數 drift 應該走這條路。前任維護者調大了 instance type、加了一條 security group 規則、改了 RDS parameter——這些改動通常有操作上的理由。把 code 對齊現實，比把現實改回 code 安全。規則各自寫成一個資源時，手動多加的規則不會出現在 plan 裡，要另外查；保留它要補 HCL 並用 `import` 區塊納入，只補 HCL 會被當成新建而 apply 失敗。新增、修改、刪除各自的做法在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈緊急修改撤回或寫回 repo：判斷的依據、各類修改寫回的做法，以及寫回之後的核對〉。
 
 ### 回退（apply to revert）
 

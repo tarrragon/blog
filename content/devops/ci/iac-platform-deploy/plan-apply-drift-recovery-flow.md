@@ -58,7 +58,7 @@ Drift 處理的責任是把現況重新帶回可管理狀態。Drift 發現後�
 4. 修正宣告或 state：必要時使用 import、state mv 或 provider-specific repair。
 5. 重新 plan，確認差異收斂到預期。
 
-這個路由讓 drift 修復具備審查性。直接在 console 裡補到看起來正常，改到宣告過的值時，下一次 CI apply 會把修復覆蓋掉；宣告檔把每條規則各寫成一個資源時，在 console 多加的規則結果相反，apply 不會動它，plan 也不列，兩種結果的實測在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉，寫回的做法在同一篇的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉。
+這個路由讓 drift 修復具備審查性。直接在 console 裡補到看起來正常，改到宣告過的值時，下一次 CI apply 會把修復覆蓋掉；宣告檔把每條規則各寫成一個資源時，在 console 多加的規則結果相反，apply 不會動它，plan 也不列，兩種結果的實測在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉，寫回的做法在同一篇的〈緊急修改撤回或寫回 repo：判斷的依據、各類修改寫回的做法，以及寫回之後的核對〉。
 
 ## 常見反模式
 

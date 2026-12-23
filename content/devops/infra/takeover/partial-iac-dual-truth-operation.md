@@ -48,7 +48,7 @@ Terraform apply 只知道 state 裡有什麼。一個存在於雲端但不在 st
 1. 在 Console 做緊急變更
 2. 立刻在變更日誌記錄：時間、資源、改了什麼、為什麼，並通知其他會跑 apply 的人先不要 apply
 3. 判斷這個變更要撤回還是寫回，要寫回的在 HCL 裡同步並提 PR；下一次 apply 之前要完成，否則 plan 列得出來的變更會被那次 apply 蓋回去
-4. PR 裡的 plan 應該顯示零變更，或只有 import（HCL 已經對齊了手動改動；HCL 把每條規則各寫成一個資源時，手動新增的規則要用 `import` 區塊納入）。plan 不會列出漏寫回的獨立規則，所以要拿變更日誌逐筆核對；要撤回還是寫回的判斷，以及刪掉規則與有獨占清單時的做法，在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈緊急修改撤回或寫回 repo：判斷的依據，以及 security group 的內嵌規則、獨立規則與有獨占清單時的做法〉
+4. PR 裡的 plan 應該顯示零變更，或只有 import（HCL 已經對齊了手動改動；HCL 把每條規則各寫成一個資源時，手動新增的規則要用 `import` 區塊納入）。plan 不會列出漏寫回的獨立規則，所以要拿變更日誌逐筆核對；要撤回還是寫回的判斷，以及刪掉規則與有獨占清單時的做法，在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈緊急修改撤回或寫回 repo：判斷的依據、各類修改寫回的做法，以及寫回之後的核對〉
 5. 合併 PR，state 透過下一次 apply 或 refresh 更新
 
 ### 規則三：記錄哪些資源歸誰管
