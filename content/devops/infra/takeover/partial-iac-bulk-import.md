@@ -15,11 +15,13 @@ aliases: ["/infra/takeover/partial-iac-bulk-import/"]
 
 | 優先級 | 資源類型                          | 理由                                                                        |
 | ------ | --------------------------------- | --------------------------------------------------------------------------- |
-| 1      | Security group、IAM role / policy | 安全邊界資源，手動改動的風險最高；import 後另外核對規則 ID                  |
+| 1      | Security group、IAM role / policy | 安全邊界資源，手動改動的風險最高                                            |
 | 2      | VPC、subnet、route table          | 網路地基，其他資源依賴它們，import 後上層資源的引用才能從 hardcode 換成引用 |
 | 3      | RDS、ElastiCache                  | 有狀態資源，import 操作本身不改資源，但 plan 不匹配時的修正要謹慎           |
 | 4      | S3 bucket、CloudWatch log group   | 低風險、低依賴，但數量可能很多，適合最後批次處理                            |
 | 5      | EC2 instance、Lambda              | 變動頻繁、生命週期短，import 的 ROI 低——考慮是否改用 IaC 重建而非 import    |
+
+優先級 1 的資源 import 之後，plan 不列漏掉的獨立規則（每條規則各寫一個資源）與 IAM 政策：security group 核對規則 ID，IAM role 核對附加的政策與內嵌政策。
 
 優先級 1-2 的資源是地基層，import 後能讓後續的 IaC 引用鏈從 hardcode ID 換成資源屬性引用，這是 import 的結構性收益。優先級 5 的資源如果生命週期短（隨部署替換），用 IaC 重新定義再 apply 比逆向 import 划算。
 

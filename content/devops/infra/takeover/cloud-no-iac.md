@@ -304,11 +304,11 @@ aws cloudtrail describe-trails --query 'trailList[].{Name:Name,S3:S3BucketName,I
 | 優先級 | 資源類型                 | 理由                                            |
 | ------ | ------------------------ | ----------------------------------------------- |
 | 先做   | VPC、subnet、route table | 形狀穩定、幾乎不會改、import 風險低             |
-| 次做   | security group           | 規則明確；import 後要逐條核對規則 ID            |
+| 次做   | security group           | 規則明確                                        |
 | 後做   | RDS、EC2、ALB            | stateful 或與部署耦合、import 風險較高          |
 | 最後   | Lambda、API Gateway      | 通常跟應用程式碼耦合、import 後維護邊界需要釐清 |
 
-每批 import 的操作流程是：寫 HCL 與 `import` 區塊 → `terraform plan` 確認只有 import、沒有 change → `terraform apply` → 再跑 `plan` 確認零變更。零變更只代表寫進 HCL 的屬性跟雲端一致；漏寫的 security group 規則與 S3 設定不會列出，要另外拿雲端的清單核對，做法在 [Unmanaged Resource 批次 Import 工作流](/devops/infra/takeover/partial-iac-bulk-import/) 的〈驗證：plan 必須是零非預期變更〉。具體的 import 步驟和工具選型在[模組一：最小可行 IaC](/devops/infra/01-minimal-iac/)。
+每批 import 的操作流程是：寫 HCL 與 `import` 區塊 → `terraform plan` 確認只有 import、沒有 change → `terraform apply` → 再跑 `plan` 確認零變更。零變更只代表寫進 HCL 的屬性跟雲端一致；漏寫的 security group 規則（每條規則各寫一個資源時）與 S3 設定不會列出，要另外拿雲端的清單核對，做法在 [Unmanaged Resource 批次 Import 工作流](/devops/infra/takeover/partial-iac-bulk-import/) 的〈驗證：plan 必須是零非預期變更〉。具體的 import 步驟和工具選型在[模組一：最小可行 IaC](/devops/infra/01-minimal-iac/)。
 
 時程參考：10-20 個資源的環境，完成盤點 + credential 收斂 + 備份驗證約需 3-5 天；往 IaC 的 import 約需 1-2 週。兩者可以平行進行但建議先完成盤點 — 沒有完整的資源清單就開始 import，容易漏掉關鍵的依賴關係。
 

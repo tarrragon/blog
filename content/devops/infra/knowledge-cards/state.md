@@ -17,7 +17,7 @@ State 是 [IaC](/devops/infra/knowledge-cards/iac/) 的記憶機制。[模組一
 
 ## 可觀察訊號
 
-State 出問題的訊號包括：`terraform plan` 顯示大量非預期的變更（state 與現實不一致）、兩個人同時 apply 後環境出現矛盾狀態、State 裡有而雲端上已經不存在的資源。雲端上有而 State 裡沒有的，是沒有納管的資源，不代表 State 出問題；兩份清單怎麼比對，在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。
+State 出問題的訊號包括：`terraform plan` 顯示大量非預期的變更（state 與現實不一致）、兩個人同時 apply 後環境出現矛盾狀態、State 裡有而雲端上已經不存在的資源。雲端上有而 State 裡沒有的，多半是沒有納管的資源，不代表 State 出問題；例外是 `apply` 中途失敗，資源已經建好而沒有寫進 State。兩份清單怎麼比對，在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。
 
 ## 判斷條件與後果
 

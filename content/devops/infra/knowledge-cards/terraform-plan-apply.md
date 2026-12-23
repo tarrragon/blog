@@ -28,7 +28,7 @@ plan 輸出的三種動作標記：
 | `-/+` | 先刪後建（forces replacement） | 高（stateful 資源如 RDS 代表資料遺失）                   |
 | `-`   | 刪除資源                       | 高（不可逆）                                             |
 
-`+` 有兩種例外。一種是有人在主控台刪掉的資源要被重建，刪掉的原因要先查。另一種是獨占清單（列出准許的全部規則或政策的資源）直接新建：它會移除清單以外的既有項目，而 plan 不列出它們，實測在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。
+`+` 的例外有下面幾種。有人在主控台刪掉的資源要被重建時，先查刪掉的原因。資源已經在雲端上、只是沒有登記在 State 裡時，`apply` 會因為重複而失敗，或多建一份，要改用 `import`。獨占清單（列出准許的全部規則或政策的資源）直接新建時，會移除清單以外的既有項目，而 plan 不列出它們，實測在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。
 
 review plan 時最需要警惕的是 `-/+`（forces replacement）——看起來只是改一個屬性，但某些屬性的修改會觸發資源重建（例如 RDS 的 `identifier` 改名）。`local_file` 只改 `file_permission` 也會印 `# forces replacement`，實跑的輸出在 [多台主機維護清單的實作紀錄：在容器上安裝 ansible-core 與 Terraform、由 Terraform 產生 inventory、用 Ansible 的範本部署每台的清單、以 sudo 與 systemd-run 執行檢查腳本，以及清理](/devops/operations/09-host-lifecycle/hands-on/multi-host-manifest-walkthrough/)〈由 Terraform 產生 inventory：init、plan、apply 與 local_file 的檔案權限〉。
 

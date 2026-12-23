@@ -167,7 +167,7 @@ DependencyViolation 代表有遺漏的引用，跳過該 SG 並重新調查。
 
 ### AWS Config 規則
 
-`restricted-ssh` 和 `restricted-common-ports` 是 AWS Config 的 managed rule，啟用後會持續監控 SG 規則，新增的 0.0.0.0/0 規則會在幾分鐘內被標記為 non-compliant。
+`restricted-ssh` 和 `restricted-common-ports` 是 AWS Config 的 managed rule，啟用後會持續監控 SG 規則，把對整個網際網路開放的 22 埠與參數裡指定的埠標記為 non-compliant。這兩條不檢查其他的埠；要涵蓋任意埠時另外啟用 [vpc-sg-open-only-to-authorized-ports](https://docs.aws.amazon.com/config/latest/developerguide/vpc-sg-open-only-to-authorized-ports.html)，把准許對外開放的埠填進它的參數。
 
 ### Prowler 定期掃描
 
@@ -180,7 +180,7 @@ prowler aws --services ec2 --checks ec2_securitygroup_allow_ingress_from_interne
 
 ### PR 流程攔截
 
-[模組七的 checkov/tfsec 護欄](/devops/infra/07-infra-as-pr/plan-review-apply-guardrails/)在 PR 階段攔截新增的 0.0.0.0/0 規則。這是把治理從「事後稽核」推到「事前攔截」的關鍵一步：稽核能發現已存在的問題，PR 護欄能阻止新問題經由 repo 引入；在主控台加的規則不經過 PR，靠上面的 AWS Config 規則或定期稽核發現。
+[模組七的 checkov/tfsec 護欄](/devops/infra/07-infra-as-pr/plan-review-apply-guardrails/)在 PR 階段攔截新增的 0.0.0.0/0 規則。這是把治理從「事後稽核」推到「事前攔截」的關鍵一步：稽核能發現已存在的問題，PR 護欄能阻止新問題經由 repo 引入；在主控台加的規則不經過 PR，靠定期稽核與上面的 AWS Config 規則發現。
 
 AWS Security Hub 啟用 Foundational Security Best Practices 標準後，會自動聚合 SG 相關的合規 finding 並提供統一 dashboard，適合作為管理層報告的來源。Security Hub 整合了 Config rules 和 Prowler 各自能發現的問題，提供單一窗口追蹤合規趨勢。
 
@@ -188,11 +188,13 @@ AWS Security Hub 啟用 Foundational Security Best Practices 標準後，會自�
 
 第一次稽核最花時間（半天到一天，取決於 SG 數量）。之後的節奏取決於環境變動速度：
 
-| 環境類型                    | 建議節奏         | 理由                                                                                                          |
-| --------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| 有 PR 流程 + checkov 的環境 | 每季             | 寫進 repo 的規則已被 PR 檢查，稽核看的是在主控台加的規則；間隔超過 90 天時，沒有建立 trail 的帳號查不到修改者 |
-| 有 IaC 但沒有 PR 護欄       | 每月             | 手動 apply 可能繞過審查                                                                                       |
-| 全手動環境                  | 每月或每次事故後 | 沒有任何自動攔截機制                                                                                          |
+| 環境類型                    | 建議節奏         | 理由                                               |
+| --------------------------- | ---------------- | -------------------------------------------------- |
+| 有 PR 流程 + checkov 的環境 | 每季             | 寫進 repo 的規則已由 PR 檢查，稽核看主控台加的規則 |
+| 有 IaC 但沒有 PR 護欄       | 每月             | 手動 apply 可能繞過審查                            |
+| 全手動環境                  | 每月或每次事故後 | 沒有任何自動攔截機制                               |
+
+每季一次的間隔約 90 天，沒有建立 trail 的帳號，較早的修改到稽核時可能已經查不到修改者。
 
 稽核產出一份報告：SG 總數、0.0.0.0/0 規則數、未使用 SG 數、上次稽核以來的變化。這份報告可以作為治理進度的量化指標，納入月報。
 
