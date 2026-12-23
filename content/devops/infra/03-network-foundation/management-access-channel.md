@@ -100,7 +100,7 @@ Windows 主機用 RDP 登入時，這一層是 Windows 帳號而不是 SSH 金�
 
 舊路徑還在時，連通測試在兩種情形下會誤報成功。主機同時有公開 IP 與新通道時，連線工具可能優先走舊的直連路徑，所以測試要用工具的強制參數走新路徑（GCP 上是 `gcloud compute ssh --tunnel-through-iap`）。即使連線確實走了新通道，舊的全開規則（來源 `0.0.0.0/0`）也同時放行代理的位址段，放行這次測試連線的可能是舊規則，新規則寫錯了也測不出來。驗證新規則要先停用舊規則再測一次——停用的規則一行指令就能恢復原樣，刪除之後要重新建立、重建時可能寫錯——或查防火牆紀錄裡這次連線命中的是哪一條規則；防火牆沒有停用功能時，改用查紀錄這一種。規則在雲端防火牆上時，停用之後 SSH 連不上，管理員仍然能透過雲端廠商的 API 還原。規則在主機上的防火牆時，停用或改錯就只剩救援入口能進去，所以改之前先排一個自動還原：`iptables-apply` 套用新規則之後要操作者在時限內確認、逾時就自動回到舊規則，用 ufw 或 nftables 時用 `at` 排一個幾分鐘後還原的工作，確認新路徑可用再取消它。
 
-用 IaC 管防火牆的環境，切換要改在程式碼裡，落差有兩個方向：只在網頁管理介面或 CLI 刪掉的規則，IaC 工具下一次執行 apply 時會依程式碼建回來；只在 CLI 新增的設定（新規則、主機上的 tag、IAM 授權、metadata），所屬資源若在程式碼裡被完整定義，下一次 apply 會把它拿掉，舊規則這時已經刪了，新通道跟著消失。這種落差叫 [drift](/devops/infra/knowledge-cards/drift/)，處置的方式見[兩套真相並存的過渡期操作](/devops/infra/takeover/partial-iac-dual-truth-operation/)。在 CLI 上停用舊規則做驗證的期間，要暫停所有 apply，否則驗證中的規則會被改回去。
+用 IaC 管防火牆的環境，切換要改在程式碼裡，落差有下面幾種：只在網頁管理介面或 CLI 刪掉的規則，IaC 工具下一次執行 apply 時會依程式碼建回來；只在 CLI 新增的設定（新規則、主機上的 tag、IAM 授權、metadata），所屬資源若在程式碼裡被完整定義，下一次 apply 會把它拿掉，舊規則這時已經刪了，新通道跟著消失；防火牆規則在程式碼裡各自是一個資源時相反，只在 CLI 新增的規則會留著，plan 也不列，要寫回程式碼或刪掉，AWS security group 上的實測在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉。這種落差叫 [drift](/devops/infra/knowledge-cards/drift/)，處置的方式見[兩套真相並存的過渡期操作](/devops/infra/takeover/partial-iac-dual-truth-operation/)。在 CLI 上停用舊規則做驗證的期間，要暫停所有 apply，否則驗證中的規則會被改回去。
 
 ## 救援入口：管理通道斷掉時的備用路徑
 

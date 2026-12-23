@@ -57,6 +57,8 @@ jq -r '.[] | select(.IngressRules[]?.IpRanges[]?.CidrIp == "0.0.0.0/0") |
 | 資料庫埠 (5432/3306/6379) | 需收斂 — 資料庫不應從公網可達           | 改為只允許應用層 SG 來源                   |
 | 全埠 (0-65535 / -1)       | 需收斂 — 等於沒有防火牆                 | 拆成具體需要的埠和來源                     |
 
+要收斂的規則屬於 IaC 管理的 SG 時，先看它有沒有寫在設定檔裡：寫了的在 repo 改；沒寫、而規則各自寫成一個資源的，apply 不會刪它，要在主控台刪，各種宣告方式的結果在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈主控台多加的 security group 規則：內嵌規則、獨立規則與獨占清單各自的結果〉。
+
 管理埠的替代做法（跳板機、VPN、身分感知代理、代理程式反向連線）各自改變哪一層、切換時怎麼避免把自己鎖在外面，見[伺服器管理通道的設計](/devops/infra/03-network-foundation/management-access-channel/)。
 
 IPv6 的 `::/0` 也要一併查：
@@ -178,7 +180,7 @@ prowler aws --services ec2 --checks ec2_securitygroup_allow_ingress_from_interne
 
 ### PR 流程攔截
 
-[模組七的 checkov/tfsec 護欄](/devops/infra/07-infra-as-pr/plan-review-apply-guardrails/)在 PR 階段攔截新增的 0.0.0.0/0 規則。這是把治理從「事後稽核」推到「事前攔截」的關鍵一步：稽核能發現已存在的問題，PR 護欄能阻止新問題被引入。
+[模組七的 checkov/tfsec 護欄](/devops/infra/07-infra-as-pr/plan-review-apply-guardrails/)在 PR 階段攔截新增的 0.0.0.0/0 規則。這是把治理從「事後稽核」推到「事前攔截」的關鍵一步：稽核能發現已存在的問題，PR 護欄能阻止新問題經由 repo 引入；在主控台加的規則不經過 PR，靠上面的 AWS Config 規則或定期稽核發現。
 
 AWS Security Hub 啟用 Foundational Security Best Practices 標準後，會自動聚合 SG 相關的合規 finding 並提供統一 dashboard，適合作為管理層報告的來源。Security Hub 整合了 Config rules 和 Prowler 各自能發現的問題，提供單一窗口追蹤合規趨勢。
 
@@ -186,11 +188,11 @@ AWS Security Hub 啟用 Foundational Security Best Practices 標準後，會自�
 
 第一次稽核最花時間（半天到一天，取決於 SG 數量）。之後的節奏取決於環境變動速度：
 
-| 環境類型                    | 建議節奏         | 理由                                 |
-| --------------------------- | ---------------- | ------------------------------------ |
-| 有 PR 流程 + checkov 的環境 | 每季             | 新規則已被 PR 攔截，稽核主要看 drift |
-| 有 IaC 但沒有 PR 護欄       | 每月             | 手動 apply 可能繞過審查              |
-| 全手動環境                  | 每月或每次事故後 | 沒有任何自動攔截機制                 |
+| 環境類型                    | 建議節奏         | 理由                                                                                                          |
+| --------------------------- | ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| 有 PR 流程 + checkov 的環境 | 每季             | 寫進 repo 的規則已被 PR 檢查，稽核看的是在主控台加的規則；間隔超過 90 天時，沒有建立 trail 的帳號查不到修改者 |
+| 有 IaC 但沒有 PR 護欄       | 每月             | 手動 apply 可能繞過審查                                                                                       |
+| 全手動環境                  | 每月或每次事故後 | 沒有任何自動攔截機制                                                                                          |
 
 稽核產出一份報告：SG 總數、0.0.0.0/0 規則數、未使用 SG 數、上次稽核以來的變化。這份報告可以作為治理進度的量化指標，納入月報。
 

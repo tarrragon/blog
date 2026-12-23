@@ -51,7 +51,7 @@ infra 是一種看不到立即回報的投入，這是它在商業優先級裡�
 
 第二，切片不能切到讓中間態長期懸著 — 如果第一個切片是「import 網路」，但第二個切片（import IAM）排在三個月後，這三個月裡網路由 Terraform 管、IAM 還是手動，drift 風險每天都在。比較安全的節奏是把緊鄰的兩三個切片排在同一個 sprint 或同一個月裡，讓中間態存在的時間越短越好。
 
-一個實際可行的切片順序：先用 `terraform import` 把一組功能相關的資源（例如一個服務的 VPC + subnet + security group）整批納管，同一個 PR 裡完成。這批資源 import 完後跑 `plan` 確認零變更，就算一個完整的切片。這個切片的回退方式是 `terraform state rm` 把資源從 state 移除（資源本身不受影響），系統回到手動狀態。每完成一個切片且沒出事，下一步能拿到的授權就多一點，原本越不敢動就越不能動的循環才會倒過來轉。
+一個實際可行的切片順序：先用 `terraform import` 把一組功能相關的資源（例如一個服務的 VPC + subnet + security group）整批納管，同一個 PR 裡完成。這批資源 import 完後跑 `plan` 確認零變更，security group 另外核對規則 ID 有沒有漏掉的（做法在 [Unmanaged Resource 批次 Import 工作流](/devops/infra/takeover/partial-iac-bulk-import/) 的〈驗證：plan 必須是零非預期變更〉），就算一個完整的切片。這個切片的回退方式是 `terraform state rm` 把資源從 state 移除（資源本身不受影響），系統回到手動狀態。每完成一個切片且沒出事，下一步能拿到的授權就多一點，原本越不敢動就越不能動的循環才會倒過來轉。
 
 切片的排序有一條實務經驗可以參考：先納管唯讀性質的地基（VPC、subnet、route table），再納管 security group 與 IAM role，最後才碰 stateful 資源（RDS、S3）。原因是地基層的 import 風險最低 — 即使 plan 出現非零差異，VPC 或 subnet 的 update-in-place 不會中斷服務。security group 的風險稍高但仍可控。RDS 是風險最高的，因為任何觸發 replace 的欄位差異都意味著資料庫重建 — 這類資源留到信任累積足夠之後再處理，屆時團隊已經對 import 流程有經驗、對 plan 輸出的判讀有信心。
 

@@ -23,7 +23,7 @@ Console 改得越多、與程式碼分歧越久，某次例行 apply 就越可�
 
 ### drift 偵測
 
-主動偵測 drift 的方式是定期跑 `terraform plan` 而不做 apply — plan 的輸出會列出「code 描述的狀態」與「雲端現況」之間的差異。如果 plan 在沒有 code 變更的情況下顯示非零差異，代表有人在背後動了資源。
+主動偵測 drift 的方式是定期跑 `terraform plan` 而不做 apply — plan 的輸出會列出「code 描述的狀態」與「雲端現況」之間的差異。如果 plan 在沒有 code 變更的情況下顯示非零差異，可能是有人在 Console 改過，也可能是 PR 合併了而還沒 apply，要看差異在哪一處。沒有差異時，也不代表沒有人改過：plan 不列的改動與查法在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。
 
 ```bash
 # 定期 drift 偵測：plan 結果非零就告警
@@ -41,7 +41,7 @@ terraform plan -detailed-exitcode
 terraform import aws_security_group.web sg-0abc123def456
 ```
 
-import 只把資源 ID 寫進 state，不會幫忙生程式碼。那個資源在 Console 上被點出來的每一個屬性 — 每條 ingress 規則、每個 tag、每項關聯設定 — 都得一字不差地補成 HCL。任何一項對不上，下次 apply 就會試圖把現實改回程式碼寫的版本 — 對 security group 來說可能是把一條正在用的規則刪掉，對 RDS 來說可能是觸發一次重啟。
+import 只把資源 ID 寫進 state，不會幫忙生程式碼。那個資源在 Console 上被點出來的每一個屬性 — 每條 ingress 規則、每個 tag、每項關聯設定 — 都得一字不差地補成 HCL。寫了而對不上的，下次 apply 就會試圖把現實改回程式碼寫的版本 — 對 security group 來說可能是把一條正在用的規則刪掉，對 RDS 來說可能是觸發一次重啟。漏寫的，有些屬性 plan 不列、apply 也不改，之後有人改它也看不出來。
 
 Terraform 1.5 之後提供了 `import` 區塊，可以在 HCL 裡宣告式地寫 import，配合 `terraform plan -generate-config-out=generated.tf` 自動生成對應的資源描述。這比手寫減少了大量逆向工程，但生成的 code 仍然需要人工確認每一個屬性是否正確 — 自動生成是起點，不是終點。
 

@@ -7,7 +7,7 @@ tags: ["infra", "takeover", "terraform", "import"]
 aliases: ["/infra/takeover/partial-iac-bulk-import/"]
 ---
 
-盤點階段產出的 managed vs unmanaged 兩欄清單裡（見[盤點流程](/devops/infra/takeover/partial-iac-no-docs/)），unmanaged 那一欄的每個資源都要決定：納入 Terraform 管理、還是維持手動並記錄原因。這篇處理的是「決定要納管」的資源怎麼有系統地 import，而不是一次全部倒進去。
+盤點階段產出的 managed vs unmanaged 兩欄清單裡（見[盤點流程](/devops/infra/takeover/partial-iac-no-docs/)），unmanaged 那一欄的每個資源都要決定：納入 Terraform 管理、還是維持手動並記錄原因，判斷的條件在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，以及設定寫進 IaC 或只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈寫進 IaC 或留在主控台的條件〉。這篇處理的是「決定要納管」的資源怎麼有系統地 import，而不是一次全部倒進去。
 
 ## 優先序：先 import 什麼
 
@@ -15,7 +15,7 @@ aliases: ["/infra/takeover/partial-iac-bulk-import/"]
 
 | 優先級 | 資源類型                          | 理由                                                                        |
 | ------ | --------------------------------- | --------------------------------------------------------------------------- |
-| 1      | Security group、IAM role / policy | 安全邊界資源，手動改動的風險最高，且 import 後 plan 驗證直覺                |
+| 1      | Security group、IAM role / policy | 安全邊界資源，手動改動的風險最高；import 後另外核對規則 ID                  |
 | 2      | VPC、subnet、route table          | 網路地基，其他資源依賴它們，import 後上層資源的引用才能從 hardcode 換成引用 |
 | 3      | RDS、ElastiCache                  | 有狀態資源，import 操作本身不改資源，但 plan 不匹配時的修正要謹慎           |
 | 4      | S3 bucket、CloudWatch log group   | 低風險、低依賴，但數量可能很多，適合最後批次處理                            |

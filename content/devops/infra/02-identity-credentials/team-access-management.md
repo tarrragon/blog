@@ -134,7 +134,7 @@ resource "aws_iam_role" "break_glass" {
 
 每季做一次 access review 是多數團隊能維持的最小節奏。Review 的步驟：
 
-1. 拉出所有 IAM user 和 role 的清單，標注每個身分目前的分級（admin / operator / viewer）
+1. 拉出所有 IAM user 和 role 的清單，標注每個身分目前的分級（admin / operator / viewer）；IaC 管理的 role 另外比對附加的政策，因為在主控台多附加的政策 plan 不列，查法在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉
 2. 比對每個身分的實際角色——這個人現在還在做需要 operator 權限的工作嗎？
 3. 用 IAM Access Analyzer 檢查哪些權限在過去 90 天沒被使用過——沒用到的權限是收斂候選
 4. 特別檢查 break-glass 的使用紀錄——有沒有人的 break-glass 使用頻率高到代表他的基線權限該調整

@@ -19,8 +19,8 @@ CloudTrail 預設記錄 management event（建立、修改、刪除資源的 API
 
 以下狀況指向 CloudTrail 的使用場景：
 
-- 事故排查需要回答「誰在過去 24 小時改過這個 security group」— CloudTrail 的 `LookupEvents` API 可以按事件名稱、資源類型或使用者名稱查詢
-- 安全稽核要求提供「過去 90 天內所有 IAM policy 變更的紀錄」— CloudTrail 是標準的證據來源
+- 事故排查需要回答「誰在過去 24 小時改過這個 security group」— CloudTrail 的 `LookupEvents` API 可以按事件名稱、資源名稱、資源類型或使用者名稱查詢
+- 安全稽核要求提供「過去 90 天內所有 IAM policy 變更的紀錄」— CloudTrail 是標準的證據來源；IAM 這類全球服務的事件記在 `us-east-1`，要切到那個區域查
 - 發現不預期的資源變更（drift），需要確認是人為操作還是自動化觸發 — CloudTrail 的 `userIdentity` 欄位區分人類使用者和 assume-role 的服務
 
 ## 判斷條件與後果

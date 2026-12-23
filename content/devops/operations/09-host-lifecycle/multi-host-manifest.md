@@ -206,7 +206,7 @@ output "hosts" { value = local.hosts }
 
 ## 清單裡要到主控台確認的項目與 terraform plan 的比對範圍
 
-TOML 那一篇的清單裡，`where = "console"` 的項目（雲端的網路安全群組（Network Security Group，NSG）規則，概念見 [Security Group](/devops/infra/knowledge-cards/security-group/)）只印出來、等人到主控台確認。主機與防火牆規則都由 Terraform 建立時，那些規則的宣告就在 Terraform 的設定裡，[`terraform plan`](/devops/infra/knowledge-cards/terraform-plan-apply/) 會比對 State 裡每個資源的屬性跟雲端的實際值，有人在主控台改了某一條由 Terraform 建立的規則，plan 會列出差異（[Drift（設定漂移）](/devops/infra/knowledge-cards/drift/)）。plan 看不到的是 State 裡沒有的資源：規則在 Terraform 裡寫成各自獨立的資源時（Oracle Cloud 的 `oci_core_network_security_group_security_rule` 是一條規則一個資源），有人在主控台另外新增一條規則，那一條不在 State 裡，plan 照樣回報 `No changes`。所以 plan 能取代的是確認既有的規則沒有被改，確認沒有多出來的規則仍然要列出雲端上的規則跟宣告比對。這是從 plan 的比對機制推出的做法，這次沒有對雲端的防火牆規則實測。
+TOML 那一篇的清單裡，`where = "console"` 的項目（雲端的網路安全群組（Network Security Group，NSG）規則，概念見 [Security Group](/devops/infra/knowledge-cards/security-group/)）只印出來、等人到主控台確認。主機與防火牆規則都由 Terraform 建立時，那些規則的宣告就在 Terraform 的設定裡，[`terraform plan`](/devops/infra/knowledge-cards/terraform-plan-apply/) 會比對 State 裡的資源上宣告過的屬性跟雲端的實際值，有人在主控台改了某一條由 Terraform 建立的規則，plan 會列出差異（[Drift（設定漂移）](/devops/infra/knowledge-cards/drift/)）。plan 看不到的是 State 裡沒有的資源：規則在 Terraform 裡寫成各自獨立的資源時（Oracle Cloud 的 `oci_core_network_security_group_security_rule` 是一條規則一個資源），有人在主控台另外新增一條規則，那一條不在 State 裡，plan 照樣回報 `No changes`。所以 plan 能取代的是確認既有的規則沒有被改，確認沒有多出來的規則仍然要列出雲端上的規則跟宣告比對。這是從 plan 的比對機制推出的做法，這次沒有對雲端的防火牆規則實測；AWS security group 的規則接模擬的 AWS API 實測，結果在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉。
 
 ## 用 Ansible 對多台主機執行檢查腳本：整批的 exit code、每台的 rc 與執行身分的代價
 

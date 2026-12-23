@@ -44,7 +44,7 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 
 在主控台上修改 security group 這類設定之後，資源頁面顯示的是新的值，舊的值與修改的原因都不在頁面上。各服務的頁面不同：IAM 的客戶管理政策最多保留五個版本，主控台看得到舊版（[Versioning IAM policies](https://docs.aws.amazon.com/IAM/latest/UserGuide/access_policies_managed-versioning.html)）。沒有版本紀錄的那些設定，之後要查其中某一次修改時，要多花時間找下面幾項：
 
-- **舊的值**：AWS 的稽核紀錄 CloudTrail 記下每次修改呼叫的 API 與參數，事件裡沒有舊的值時，要從更早的一次修改推回來。事先開啟 AWS Config、設定要記錄的資源並用連續記錄時，它會留下每次改動前後的設定，就不必推；設成每日記錄時，只留下當天最後的狀態（[Recording AWS Resources](https://docs.aws.amazon.com/config/latest/developerguide/select-resources.html)）。
+- **舊的值**：AWS 的稽核紀錄 CloudTrail 記下每次修改呼叫的 API 與參數，事件裡沒有舊的值時，要從更早的一次修改推回來。事先開啟 AWS Config、設定要記錄的資源並用連續記錄（continuous recording）時，它會留下每次改動前後的設定，就不必推；設成每日記錄（daily recording）時，只留下當天最後的狀態（[Recording AWS Resources](https://docs.aws.amazon.com/config/latest/developerguide/select-resources.html)）。
 - **修改者**：CloudTrail 的事件帶著呼叫者的身分。沒有另外建立 trail（把事件持續存到 S3 的設定）時，事件歷史只涵蓋每個區域最近 90 天的管理事件（management event，建立、修改、刪除資源這類呼叫），更早的修改查不到是誰做的（[Working with CloudTrail event history](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/view-cloudtrail-events.html)）。IAM 這類全球服務的事件記在 `us-east-1`，要切到那個區域查（[CloudTrail concepts](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-concepts.html)）。
 - **修改的來源**：用主控台工作階段的憑證發出的呼叫，事件會另外帶 `sessionCredentialFromConsole` 欄位，值是 `true`；這是選填的欄位，沒有出現不代表那次操作不是從主控台做的（[CloudTrail record contents](https://docs.aws.amazon.com/awscloudtrail/latest/userguide/cloudtrail-event-reference-record-contents.html)）。
 - **原因**：稽核紀錄不含原因，要靠修改的人另外寫下來。
@@ -56,11 +56,11 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 用 IaC 管理時，查詢上帶進的成本如下：
 
 - **讀 repo 的人可能讀到過期的值**：repo 記的是宣告的值，不是現況。有人在主控台改過之後，repo 與現況就不同，這種差異稱為 [Drift（設定漂移）](/devops/infra/knowledge-cards/drift/)。還沒跑 `plan` 之前，從 repo 看不出現況已經不同，只看 repo 排查的人，會依一條在雲端上不存在的規則往下推論。
-- **`plan` 不列的改動要另外查**：`plan` 只比對納管的資源。宣告過、沒有列進 `ignore_changes`（要 `plan` 不比對的屬性）、provider 也讀得回現況的屬性，跟現況不同時 `plan` 會列出來；沒有宣告的屬性是否比對，依 provider 怎麼定義那個屬性而不同。實跑時，替 IAM 角色多附加一份政策、開啟設定檔沒有宣告的 S3 物件版本控制（S3 Versioning），`plan` 都回報 `No changes`。監控主機收不到指標、值班的工程師把規則加回去的例子裡，這條規則寫在設定檔裡時，下一次 `apply` 會保留它。設定檔裡沒有時，依規則的宣告方式而不同：規則寫在 security group 資源裡的，`apply` 會刪掉它；每條規則各寫一個資源的，預設會留著它，而 `plan` 不列。各種改動的結果在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉，查法在同一篇的〈定期檢查 plan 不列的改動〉。
+- **`plan` 不列的改動要另外查**：`plan` 只比對納管的資源。宣告過、沒有列進 `ignore_changes`（要 `plan` 不比對的屬性）、provider 也讀得回現況的屬性，跟現況不同時 `plan` 多半會列出來，少數由 provider 依設計略過；沒有宣告的屬性是否比對，依 provider 怎麼定義那個屬性而不同。實跑時，替 IAM 角色多附加一份政策、開啟設定檔沒有宣告的 S3 物件版本控制（S3 Versioning），`plan` 都回報 `No changes`。監控主機收不到指標、值班的工程師在主控台把規則加回去的例子裡，下一次 `apply` 的結果依規則的宣告方式而不同。規則寫在 security group 資源裡的，設定檔裡有這條規則時 `apply` 會保留它，沒有時會刪掉它。每條規則各寫一個資源的，設定檔裡沒有這條規則時，預設會留著它，而 `plan` 不列；設定檔裡有時，加回去的那一條 ID 跟 State 記的不同，`plan` 會列成要新建，`apply` 因為規則重複而失敗，要先用 `import` 納管（從新增規則沒有 `import` 的實測推論，沒有實跑）。各種改動的結果在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉，查法在同一篇的〈定期檢查 plan 不列的改動〉。
 - **看差異要先有執行環境**：`plan` 需要讀得到 State 與雲端資源的權限、對應版本的 provider，以及等它逐一讀取資源的時間。只想看一條規則現在的值時，這比打開主控台慢。由 CI 在 PR 上執行 `plan` 時，執行環境在 CI 的 runner 上，讀的人只看貼回 PR 的輸出，設定在 [Terraform CI Pipeline 設定指南](/devops/infra/07-infra-as-pr/terraform-ci-pipeline-setup/)。
 - **查修改者時多一步**：CI 執行 `apply` 時，CloudTrail 記下的呼叫者是 CI 使用的角色，預設看不出是誰提出修改的，修改的人與原因要從 repo 查。CI 取得角色時可以把 PR 編號寫進工作階段的名稱（role session name），稽核紀錄就對得回那個 PR。
 
-對一個納管的資源，稽核紀錄裡出現 CI 角色以外的寫入操作時，那一次沒有經過 CI。呼叫者是人時，可能是在主控台改的，也可能是在自己的電腦上跑 `apply`；呼叫者是自動擴展這類雲端服務時，是服務依設定調整資源，不是有人繞過 repo。
+對一個納管的資源，稽核紀錄裡出現 CI 角色以外的寫入操作時，那一次沒有經過 CI。呼叫者是人時，可能是在主控台改的，也可能是在自己的電腦上跑 `apply`；呼叫者是另一條 CI 或腳本的角色時，是另一份設定檔或程式寫入的；呼叫者是自動擴展這類雲端服務時，是服務依設定調整資源，不是有人繞過 repo。
 
 ## 寫進 IaC 或留在主控台的條件
 
@@ -68,12 +68,12 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 
 下面的條件用來判斷單獨一項還沒有納管的設定。資源屬於下列情形時不必判斷：
 
-- **資源已經納管，而且 provider 支援要改的那項設定**：在 repo 改。在主控台改它，修改會在下一次 `apply` 被蓋掉，或是留在雲端上而 `plan` 列不出來，依改到的內容與設定檔的寫法而不同，實測在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉。
-- **資源由另一個工具、服務或團隊建立並維護**：Kubernetes 的 controller 建立的 security group、自動擴展開出的主機、另一份 State 管的資源都是。把它 `import` 進來，兩邊會互相覆蓋；要納管的是產生它的那份設定。網路團隊在主控台建立的 VPC 這類別的團隊維護的資源，由那個團隊決定是否納管，自己的設定檔用 `data` 區塊引用它（只讀取，不納管）。看不出由誰維護時，查資源的標籤，以及稽核紀錄裡建立它的呼叫者。
+- **資源已經納管，而且 provider 支援要改的那項設定**：在 repo 改，被忽略的值與機密值除外，這兩種在這一節最後的分工裡。在主控台改它，修改會在下一次 `apply` 被蓋掉，或是留在雲端上而 `plan` 列不出來，依改到的內容與設定檔的寫法而不同，實測在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈plan 比對得到與比對不到的主控台改動〉。
+- **資源由另一個工具、服務或團隊建立並維護**：Kubernetes 的 controller 建立的 security group、自動擴展開出的主機、另一份 State 管的資源都是。把它 `import` 進來，兩邊會互相覆蓋；要納管的是產生它的那份設定。由別的團隊維護的資源，例如網路團隊在主控台建立的 VPC，由那個團隊決定是否納管；要用到它的設定檔以 `data` 區塊引用它（只讀取，不納管）。看不出由誰維護時，查資源的標籤，以及稽核紀錄裡建立它的呼叫者。
 
-**寫進 IaC 的條件**，下列任一項成立時寫進 IaC，因為只留在主控台可能造成外洩、中斷、資料遺失、整套重做，或改掉別人的修正，這些損失大於寫 HCL 的工時：
+**寫進 IaC 的條件**，下列任一項成立時寫進 IaC，因為只留在主控台可能造成外洩、中斷、資料遺失、整套重做，或改掉別人的修正，這些損失通常大於寫 HCL 的工時。環境裡沒有對外服務、也沒有真實資料時（例如一個人的試驗帳號），改照這一節後面「哪一種條件都不符合」的比較：
 
-- **改錯時會造成外洩、中斷或資料遺失**：防火牆規則、IAM 政策、bucket 的公開存取設定、DNS 紀錄、備份的保留天數、唯一一台提供服務的主機。在主控台上按下儲存就生效；寫進 IaC 之後，改的人在 `apply` 之前看得到差異，之後有人改掉宣告過的值，`plan` 也列得出來。團隊不只一個人時，還換到另一個人的審查。
+- **改錯時會造成外洩、中斷或資料遺失**：防火牆規則、IAM 政策、bucket 的公開存取設定、DNS 紀錄、備份的保留天數、唯一一台提供服務的主機。在主控台上按下儲存就生效；寫進 IaC 之後，改的人在 `apply` 之前看得到差異，之後有人改掉宣告過的值，`plan` 也多半列得出來。團隊不只一個人時，還換到另一個人的審查。
 - **同一組設定要建立超過一次**：dev 與 prod 各一套、另一個區域再建一套、每週開一次再刪掉的壓測環境，或故障後要重建、而允許的時間不夠在主控台逐頁重做的環境。在主控台重做一次要逐頁對照舊環境，漏改一個有預設值的欄位時，主控台不會提示，兩套環境從那一刻起就不同。
 - **之後會由別人來改，或稽核的範圍包含它**：後改的人在主控台上看不到前一個人為什麼這樣設，會把別人的修正改掉；稽核要的變更紀錄，在 repo 裡是 commit 與 PR，在主控台上要從稽核紀錄與聊天紀錄拼出來。
 - **納管的資源依賴它**：設定檔裡寫著一把手動建立的加密金鑰的 ID，有人在主控台刪掉它再另建一把，ID 就改變，設定檔仍然指向舊的那一把，要到用這把金鑰的操作失敗時才會發現（從機制推論，沒有實跑）。
@@ -88,12 +88,13 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 **IaC 暫時做不到，所以先留在主控台的條件**，下列任一項成立時，即使寫進 IaC 的條件也成立，設定仍然先留在主控台，因為還寫不出可以執行的設定檔：
 
 - **業者要求先手動建立的資源**：第一個雲端帳號屬於這一類。存放 State 的 bucket 與 CI 登入用的角色不屬於這一類：它們在 CI 第一次執行 `apply` 之前就要存在，但用一份 State 放在本機的小設定檔就能建，bucket 的做法在 [IaC 工具選型與 state 地基](/devops/infra/01-minimal-iac/iac-tool-state-backend/) 的〈自管 backend 的雞生蛋問題〉，角色可以寫進同一份設定檔；已經手動建好的，之後用 `import` 納管。
-- **provider 還沒有支援這項設定**：主控台上有這個選項，而在 provider 文件裡查不到，這個資源的參數沒有，名稱相近的其他資源也沒有。S3 的物件版本控制在 bucket 的參數裡看起來像沒有支援，實際由另一個資源宣告，所以要連名稱相近的資源一起找。AWS 另有依 Cloud Control API 產生的 `awscc` provider，`aws` 沒有而 `awscc` 有時，這項設定仍然寫得進 IaC，不屬於這一類。沒有支援的只是資源的一項設定時，留在主控台的也只有那一項，資源的其餘屬性照樣在 repo 改。
+- **provider 還沒有支援這項設定**：主控台上有這個選項，而在 provider 文件裡查不到，這個資源的參數沒有，名稱相近的其他資源也沒有。S3 的物件版本控制在 bucket 的參數裡看起來像沒有支援，實際由另一個資源宣告，所以要連名稱相近的資源一起找。AWS 另有依 Cloud Control API 產生的 `awscc` provider，`aws` 沒有而 `awscc` 有時，這項設定仍然寫得進 IaC，不屬於這一類；兩個都沒有時，`aws` 的 `aws_cloudformation_stack` 可以把 CloudFormation 支援的設定包成一份範本寫進設定檔，代價是維護的人要多會一種範本。沒有支援的只是資源的一項設定時，留在主控台的也只有那一項，資源的其餘屬性照樣在 repo 改。
 
 資源寫進 IaC 時，其中一個值可能要留在設定檔外面，下面這些值屬於這一類：
 
-- **值由另一個系統持續調整**：自動擴展的機器台數是一例。實跑時在設定檔寫死台數 1、雲端上已經調整成 3，`plan` 就列出要改回 1，`apply` 會蓋掉自動擴展算出來的台數。設定檔宣告上限與下限，台數省略不寫，或寫了初始值再列進資源 `lifecycle` 區塊的 `ignore_changes`（列在裡面的屬性，`plan` 不比對），兩種寫法實跑都是 `No changes`。省略時 AWS 以下限當建立時的台數（[CreateAutoScalingGroup](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_CreateAutoScalingGroup.html)），所以建立時要用別的台數才需要寫初始值。不設 `ignore_changes` 是預設的情形，`plan` 比對每一個宣告過的屬性，適合值只由 repo 決定的資源（從機制推論）。
-- **值是機密**：資料庫的密碼、第三方的 API key 符合上面「改錯時會造成外洩」的條件，寫進設定檔卻會讓明文同時留在 repo 與 State 裡。寫進 IaC 的是存放機密的資源與它的存取權限，值另外寫入，做法在 [Tagging 規範與 Secrets 不進 code](/devops/infra/08-governance-habits/tagging-secrets/) 的〈IaC 怎麼引用 secret〉。
+- **值由另一個系統持續調整**：自動擴展的機器台數是一例。實跑時在設定檔寫死台數 1、雲端上已經調整成 3，`plan` 就列出要改回 1，`apply` 會蓋掉自動擴展算出來的台數。設定檔宣告上限與下限，台數寫初始值，再列進資源 `lifecycle` 區塊的 `ignore_changes`（列在裡面的屬性，`plan` 不比對）。`aws_autoscaling_group` 的台數（`desired_capacity`）也可以省略不寫，AWS 以下限當建立時的台數（[CreateAutoScalingGroup](https://docs.aws.amazon.com/autoscaling/ec2/APIReference/API_CreateAutoScalingGroup.html)）；這兩種寫法實跑都是 `No changes`。別的資源不一定能省略：`aws_ecs_service` 的 `desired_count` 省略時預設是 0（[aws_ecs_service](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/ecs_service)），下一次 `apply` 會把執行中的 task 縮到 0（從 provider 的原始碼推論，沒有實跑），所以要寫初始值並列進 `ignore_changes`。不設 `ignore_changes` 是預設的情形，`plan` 比對每一個宣告過的屬性，適合值只由 repo 決定的資源（從機制推論，OpenTofu 的 [Resource Behavior](https://opentofu.org/docs/language/resources/behavior/) 沒有說明預設的理由）。
+- **值由值班的人在運作中頻繁調整**：攻擊期間逐筆增刪的封鎖 IP 清單是一例，等 PR 生效的時間裡攻擊還在進行。清單這個資源寫進 IaC，內容列進 `ignore_changes`，每次增刪另外記進變更日誌。
+- **值是機密**：資料庫的密碼、第三方的 API key 符合上面「改錯時會造成外洩」的條件，寫進設定檔卻會讓明文同時留在 repo 與 State 裡。寫進 IaC 的是存放機密的資源與它的存取權限，值在 IaC 之外寫入，做法是 [Tagging 規範與 Secrets 不進 code](/devops/infra/08-governance-habits/tagging-secrets/) 的〈IaC 怎麼引用 secret〉裡，IaC 只建立容器的那一種。
 
 重新啟動主機、手動觸發一次備份這類操作做完就結束，沒有要維持的值，不屬於設定，這裡的條件不適用，在主控台上做就可以。它們會重複發生時，花時間的是每次重做與重新查步驟，寫成腳本可以省下這段時間。
 
@@ -103,16 +104,16 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 
 照這些條件分完之後，修改的位置依資源的歸屬而不同，看現況則都在主控台看：
 
-- **納管的資源**：在 repo 改，因為主控台上的修改會被 `apply` 蓋掉，或留在雲端上而 `plan` 列不出來；緊急時才先在主控台改，再撤回或寫回。
-- **沒有納管、而符合寫進 IaC 的條件的資源**：先納管，之後在 repo 改。
-- **由另一個工具、服務或團隊維護的資源**：改產生它的那份設定，或請維護它的團隊改。
-- **其餘沒有納管的資源，以及 provider 還沒有支援的那一項設定**：在主控台改，依留下的理由補紀錄。
+- **納管的資源**：在 repo 改；緊急時才先在主控台改，再撤回或寫回。它的 `ignore_changes` 列出的值到調整它的系統改，因為在 repo 改沒有作用；機密值到存放機密的位置改，因為在 repo 改會留下明文。
+- **沒有納管、符合寫進 IaC 的條件、而且 IaC 做得到的資源**：先納管，之後在 repo 改。
+- **由另一個工具、服務或團隊維護的資源**：由維護它的一方改。
+- **其餘沒有納管的資源，以及 IaC 暫時做不到的資源與設定**：在主控台改，依留在主控台的理由，補上對應的紀錄。
 
-這個分工要維持有效，還要有人定期檢查 `plan` 不列的改動：沒有加獨占清單（列出准許的全部政策的資源）時多附加到 IAM 角色的政策、沒有納管的資源這類修改，一般的 `plan` 每次都回報 `No changes`。定期檢查的查法在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉，撤回或寫回的判斷在同一篇的〈緊急修改撤回或寫回 repo：判斷的依據、各類修改寫回的做法，以及寫回之後的核對〉。
+這個分工要維持有效，還要有人定期檢查 `plan` 不列的改動。沒有納管的資源被改過，或沒有加獨占清單（列出准許的全部政策的資源）的 IAM 角色多附加了政策，定期執行的 `plan` 每次都回報 `No changes`。定期檢查的查法在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉，撤回或寫回的判斷在同一篇的〈緊急修改撤回或寫回 repo：判斷的依據、各類修改寫回的做法，以及寫回之後的核對〉。
 
 ### 留在主控台的設定要另外保存的紀錄
 
-只留在主控台的設定，頁面上缺的是修改的原因、前後版本，以及它是刻意不納管的說明。原因寫進變更日誌，前後版本靠定期匯出，刻意不納管的說明寫進**不納管清單**，也就是 repo 裡列出哪些資源或設定只在主控台管理的一份清單。要補哪幾種，依留下的理由而不同：
+只留在主控台的設定，頁面上缺的是修改的原因、前後版本，以及它是刻意不納管的說明。原因寫進變更日誌，前後版本靠定期匯出，刻意不納管的說明寫進**不納管清單**，也就是 repo 裡列出哪些資源或設定只在主控台管理的一份清單。要補哪幾種，依設定留在主控台的理由而不同：
 
 | 留在主控台的理由                           | 要補的紀錄與檢查                                               | 理由                                         |
 | ------------------------------------------ | -------------------------------------------------------------- | -------------------------------------------- |
@@ -123,10 +124,10 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 | 哪一種條件都不符合                         | 變更日誌、不納管清單                                           | 之後查得到原因，盤點的人也知道不是忘記納管   |
 | 由另一個工具、服務或團隊建立並維護         | 不納管清單，寫出產生它的工具或維護它的團隊                     | 盤點的人知道它由誰管理                       |
 
-三種紀錄的做法如下：
+只有一個人維護時，沒有第二個人可以確認，改之前先存下舊的值，改完對照一次。三種紀錄的做法如下：
 
 - **變更日誌**：修改的人每改一次寫一筆，記下改了什麼與為什麼，欄位與範例在 [手動環境的可控底線與納管準備](/devops/infra/before-infra/manual-environment-baseline/) 的〈讓變更留下痕跡〉。資源有描述欄位時，把原因與負責人也寫進去，看主控台的人當場就讀得到。
-- **前後版本**：用唯讀的 API 把設定匯出成 JSON、排序之後提交到 repo，兩次匯出之間就能用 `diff` 比對；先排序，`diff` 才只列出值的改動，不列出順序的改動。這份檔案只用來看，修改仍然在主控台上做；它跟 IaC 的差別是沒有工具會依它把設定改回來。不想自己維護匯出的排程時，AWS Config 也記錄前後的設定，另外計費。同一種匯出做法用在 BI 工具的權限上的例子，在 [1.22 給不寫 SQL 的人看資料：BI 工具的權限、資料庫唯讀角色與兩者的分工](/backend/01-database/bi-tool-permissions-and-database-roles/) 的〈BI 工具自己保存的資料：連線密碼、查詢結果快取與只在介面裡的權限設定〉。
+- **前後版本**：用唯讀的 API 把設定匯出成 JSON、排序之後提交到 repo，兩次匯出之間就能用 `diff` 比對；先排序，`diff` 才只列出值的改動，不列出順序的改動。這份檔案只用來看，修改仍然在主控台上做；它跟 IaC 的差別是沒有工具會依它把設定改回來。服務沒有 API 時，改動前後各存一份主控台提供的匯出檔（DNS 是 zone file），或手抄設定。不想自己維護匯出的排程時，AWS Config 也記錄前後的設定，另外計費。同一種匯出做法用在 BI 工具的權限上的例子，在 [1.22 給不寫 SQL 的人看資料：BI 工具的權限、資料庫唯讀角色與兩者的分工](/backend/01-database/bi-tool-permissions-and-database-roles/) 的〈BI 工具自己保存的資料：連線密碼、查詢結果快取與只在介面裡的權限設定〉。
 - **不納管清單**：每一列寫出資源，只有其中一項設定不納管時也寫出那一項，並在備註欄寫出留下的理由。理由是 provider 還沒有支援時，寫出缺的參數，升級 provider 時逐項重查。沒有這份清單時，盤點的人看到一個不在 State 裡的資源，分不出它是刻意留下的還是忘記納管的。清單的格式在 [兩套真相並存的過渡期操作](/devops/infra/takeover/partial-iac-dual-truth-operation/) 的〈規則三：記錄哪些資源歸誰管〉，那一份同時列出已經納管的資源。
 
 決定把設定留在主控台時，也要決定稽核紀錄保存多久：漏寫變更日誌的那一次修改，修改者只有稽核紀錄查得到。沒有建立 trail 時只查得到最近 90 天的事件，不夠用時要事先建立 trail 把事件存到 S3，trail 只送出建立之後的事件。
@@ -135,11 +136,11 @@ tags: ["infra", "iac", "opentofu", "terraform", "drift", "cost", "aws"]
 
 修改留在主控台的設定，需要主控台的寫入權限。團隊成員平常只有唯讀權限時，在主控台上什麼都改不了，這能防止有人繞過 repo 改納管的資源，理由在 [Console 唯讀鐵律與最小可行資源集合](/devops/infra/01-minimal-iac/console-readonly-minimal-viable/) 的〈鐵律靠權限落地，不靠自律〉。負責維護留在主控台的設定的人，因此要另外有一個寫入角色，範圍只包含不納管清單上的項目、帶到期日標籤的臨時資源，以及查詢與圖表這類只影響自己畫面的項目；分級的方式在 [團隊權限分級與存取管理](/devops/infra/02-identity-credentials/team-access-management/) 的〈權限分級：admin / operator / viewer〉。緊急時要改納管的資源，用臨時提權取得有時效的寫入權限，做法在同一篇的〈臨時提權（break-glass）〉。
 
-資源已經納管、只有一項設定留在主控台時，權限要縮到修改那一項的 API 動作。有些 API 動作同時改得到其他屬性，權限縮不到只剩那一項，拿到這個角色的人就改得動納管的屬性；這種角色的修改要在動手之前由第二個人確認，並靠定期的 `plan` 發現改到納管屬性的情形。
+資源已經納管、只有一項設定留在主控台時，權限要縮到修改那一項的 API 動作。有些 API 動作同時改得到其他屬性，設定權限的人沒辦法只開放那一項，拿到這個角色的人就也改得動納管的屬性。用這種角色做的修改，要在動手之前由第二個人確認，並靠定期的 `plan` 發現改到納管屬性的情形。
 
 ## 主控台與 IaC 在各成本面向的作用
 
-成本面向把一項技術的成本依花時間、花錢或承擔風險的活動分開。前面〈主控台縮短的查詢時間與帶進的成本：現在的值，以及要到稽核紀錄查的舊值、修改者與來源〉與〈IaC 縮短的查詢時間與帶進的成本〉寫的是可見性成本：主控台縮短看現況的時間，IaC 縮短查改動來源與比對差異的時間。[技術的成本面向與降低手段：知識、重複與遺忘、可見性、等待、資源、財務、協作成本與故障面，以及 AI、腳本、圖形介面、程式結構與流程、計費方式在各時點的作用](/devops/cost-dimensions/cost-dimensions-framework/) 列的其他面向，兩邊的作用如下：
+一項技術的成本，依花時間、花錢或承擔風險的活動分成幾種，每一種稱為一個成本面向。前面〈主控台縮短的查詢時間與帶進的成本：現在的值，以及要到稽核紀錄查的舊值、修改者與來源〉與〈IaC 縮短的查詢時間與帶進的成本〉寫的是可見性成本：主控台縮短看現況的時間，IaC 縮短查改動來源與比對差異的時間。[技術的成本面向與降低手段：知識、重複與遺忘、可見性、等待、資源、財務、協作成本與故障面，以及 AI、腳本、圖形介面、程式結構與流程、計費方式在各時點的作用](/devops/cost-dimensions/cost-dimensions-framework/) 列的其他面向，兩邊的作用如下：
 
 | 面向           | 主控台                                                                                   | IaC                                                                                                                        |
 | -------------- | ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |

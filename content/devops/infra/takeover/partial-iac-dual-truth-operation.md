@@ -34,7 +34,7 @@ Terraform apply 只知道 state 裡有什麼。一個存在於雲端但不在 st
 過渡期的每一次 `terraform apply` 之前，都要完整讀 `terraform plan` 的輸出，逐行確認每一項變更是預期內的。特別警惕以下訊號：
 
 - `will be destroyed`：確認這個資源是否有其他依賴（即使它在 state 裡）
-- `will be updated in-place` 且變更的屬性不是這次修改的：代表有人手動改了這個屬性，apply 會覆蓋回去
+- `will be updated in-place` 且變更的屬性不是這次修改的：可能有人手動改了這個屬性，也可能前一個 PR 還沒 apply；是手動改的，apply 會覆蓋回去
 - `must be replaced`：資源會被先刪後建，stateful 資源（RDS、EBS）在這裡要暫停確認
 
 過渡期禁止 `terraform apply -auto-approve`。即使 CI pipeline 也要把 apply 設為手動觸發（GitHub Actions 的 environment protection rule），確保有人看過 plan。
@@ -115,7 +115,7 @@ Terraform apply 只知道 state 裡有什麼。一個存在於雲端但不在 st
 
 1. 用 `import` block + `terraform plan -generate-config-out` 產生 HCL
 2. 審查生成的 HCL，修正屬性差異
-3. `plan` 確認零變更
+3. `plan` 確認只有 import、沒有其他變更；security group 另外核對有沒有漏掉的規則，因為 plan 不列漏寫的獨立規則
 4. 合併 PR
 5. 更新管理歸屬清單
 
@@ -130,7 +130,7 @@ import sprint 的目標是「納管」，不是「重構」。一個手動建的
 過渡期結束的定義是兩個條件同時滿足：
 
 1. **`terraform plan` 在無 code 變更時顯示零差異**：代表納管資源上 plan 比對得到的屬性跟雲端一致；plan 不列的改動在 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉
-2. **管理歸屬清單上的「手動」資源都有定案**：待 import 的都進了 Terraform state，還留在「手動」的只有備註欄寫了保留原因的資源
+2. **管理歸屬清單上的「手動」資源都有定案**：待 import 的都進了 Terraform state，還留在「手動」的只有備註欄寫了保留原因的資源，可以保留的條件與要補的紀錄在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，以及設定寫進 IaC 或只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈寫進 IaC 或留在主控台的條件〉與〈留在主控台的設定要另外保存的紀錄〉
 
 第一個條件用定期排程驗證（每天跑一次 plan，非零就告警），plan 不列的改動照上面那一節的查法另外定期查。第二個條件用資源盤點比對——雲端的 resource inventory 減去 state 裡的資源，差集只剩清單上寫了保留原因的那些就完成。
 

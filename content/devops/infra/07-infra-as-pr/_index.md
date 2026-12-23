@@ -1,7 +1,7 @@
 ---
 title: "模組七：infra 走 PR 流程與自動化護欄"
 date: 2026-06-26
-description: "infra 變更走 PR → plan → review diff → 合併 → apply，配 fmt / validate / tflint / checkov / tfsec 與 Atlantis 自動化，讓基礎設施可審查、可回溯、可交接"
+description: "infra 變更走 PR → plan → review diff → 合併 → apply，配 fmt / validate / tflint / checkov / tfsec 與 Atlantis 自動化，讓基礎設施可審查、可回溯、可交接；以及主控台與 IaC 的分工、主控台上的手動修改怎麼查、怎麼撤回或寫回"
 weight: 8
 tags: ["infra", "ci-cd", "review", "tflint", "checkov"]
 aliases: ["/infra/07-infra-as-pr/"]
@@ -110,6 +110,13 @@ jobs:
 | [checkov 與 tfsec 規則配置](/devops/infra/07-infra-as-pr/checkov-tfsec-rule-customization/)                                                                                                                 | 三階段漸進啟用、規則選擇策略、inline vs 集中式豁免管理、自訂規則、false positive 處理                                                                                                                      |
 | [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，以及設定寫進 IaC 或只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/)                                  | 主控台、稽核紀錄、repo 與 plan 各看得到哪些資訊；寫進 IaC 或留在主控台的條件、留下時要補的紀錄與寫入權限；兩邊在各成本面向的作用                                                                           |
 | [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) | 主控台上的修改在 plan 與 apply 的結果（用 OpenTofu 與模擬的 AWS API 實測）；多加的 security group 規則在各種宣告方式下的結果，以及讓 plan 列得出它們的獨占清單；plan 不列時的查法；緊急修改撤回或寫回 repo |
+
+## Backlog
+
+| 項目                                                                                                                                                                                                                                                                                                                                                                 | 類型 | 前置條件                                                    | 規模 |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ----------------------------------------------------------- | ---- |
+| `terraform-ci-pipeline-setup.md` 補一節「排程執行 plan 偵測 drift」：排程觸發、唯讀角色、exit code 0、1、2 各自的處置與通知；完成後把 `console-changes-in-plan-and-apply.md`〈定期檢查 plan 不列的改動〉與 `console-readonly-minimal-viable.md`〈drift 偵測〉連過去                                                                                                  | 主章 | 無                                                          | 小   |
+| `console-changes-in-plan-and-apply.md` 與 `console-and-iac-visibility.md` 標「沒有實跑」「沒有實測」的項目補驗：IAM 獨占清單直接新建、`-refresh-only` 的箭頭方向、獨立規則搭配 `ingress = []`、內嵌規則被刪掉一條、獨立規則刪掉之後在主控台加回同一條、RDS 的 `engine_version` 只寫前綴與等待生效的修改、`aws_ecs_service` 省略 `desired_count`、在 Terraform 上重跑 | 主章 | 磁碟留得出 provider 解開的空間（約 770 MB），沿用 moto 環境 | 小   |
 
 ## 跨分類引用
 

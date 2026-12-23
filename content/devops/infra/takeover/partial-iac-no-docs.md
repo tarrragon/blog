@@ -69,7 +69,7 @@ aws ec2 describe-security-groups --query 'SecurityGroups[].GroupId' --output tex
 | 未管理 | 雲端有、state 裡沒有 | 評估是否需要 import                                                                            |
 | 孤兒   | state 裡有、雲端沒有 | 決定重建就 apply，不要它就刪掉程式碼裡的宣告；plan 直接報 NotFound 時才用 `terraform state rm` |
 
-未管理的資源需要逐一判斷：這個資源是前人刻意排除在 IaC 外的（例如一個還在實驗的測試機），還是應該納管但漏了？判斷依據是它的角色 — security group、IAM role、VPC 這類地基資源應該優先 import；一台跑完就該關的測試 EC2 可以暫時留在手動。
+未管理的資源需要逐一判斷：這個資源是前人刻意排除在 IaC 外的（例如一個還在實驗的測試機），還是應該納管但漏了？判斷依據是它的角色 — security group、IAM role、VPC 這類地基資源應該優先 import；一台跑完就該關的測試 EC2 可以暫時留在手動。完整的條件與留在手動時要補的紀錄，在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，以及設定寫進 IaC 或只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈寫進 IaC 或留在主控台的條件〉。
 
 手動比對 state list 與 CLI 輸出的效率有限，driftctl（現由 Snyk 維護、開源）可以自動掃描雲端資源與 Terraform state 的差異，一次列出所有 unmanaged resource。它跟 `terraform plan` 的差別在於 plan 只看已管理資源的 drift，driftctl 同時涵蓋根本不在 state 裡的資源。兩者互補：先用 driftctl 產出完整的 unmanaged 清單，再用 plan 處理已管理資源的 drift。
 
@@ -220,7 +220,7 @@ terraform-docs 用一條指令就能從現有 HCL 產出每個 module 的 inputs
 | 3    | drift 收斂  | 已管理資源的 plan 歸零                    | 1-2 週   |
 | 4    | 覆蓋率提升  | 應用層資源逐批 import                     | 持續     |
 
-每個階段的驗證方式相同：`terraform plan` 的輸出是否比上一階段乾淨。階段一完成後，plan 的可信度才成立；階段二和三是把 plan 的 diff 清到零；階段四是擴大 plan 的管轄範圍。
+每個階段的驗證方式相同：`terraform plan` 的輸出是否比上一階段乾淨。階段一完成後，plan 的可信度才成立；階段二和三是把 plan 的 diff 清到零，plan 不列的規則與設定另外核對；階段四是擴大 plan 的管轄範圍。
 
 每一步操作之前都先備份 state：
 

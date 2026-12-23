@@ -17,7 +17,7 @@ infra 變更的標準路徑是 PR → plan → review diff → 合併 → apply�
 
 `terraform plan` 把當前 state、雲端實際資源、與目標設定三方比對，產出一份「會新增 / 修改 / 刪除哪些資源」的 diff。這份 diff 是 review 的對象：reviewer 直接看 plan 算出來的實際變更，而非讀 HCL 自行想像結果。
 
-plan 輸出裡最關鍵的判讀訊號是操作類型。`+` 是新增，`~` 是就地更新，`-` 是銷毀，`-/+` 是先銷毀再重建。前兩者多數情境是安全的，後兩者需要逐行細看。改一個看似無害的欄位可能觸發整個資源重建（`-/+`），例如某些雲資源的 `name` 或 `identifier` 是 immutable 屬性，改它的唯一方式就是銷毀再建。對有狀態的服務（RDS、帶資料的 EBS volume），`-/+` 代表資料遺失或停機。Review 階段抓到這個 `-/+`，比 apply 到一半才發現便宜太多。
+plan 輸出裡最關鍵的判讀訊號是操作類型。`+` 是新增，`~` 是就地更新，`-` 是銷毀，`-/+` 是先銷毀再重建。前兩者多數情境是安全的（例外之一是獨占清單直接新建，它會移除清單以外的既有規則，見 [terraform plan / apply](/devops/infra/knowledge-cards/terraform-plan-apply/) 卡），後兩者需要逐行細看。改一個看似無害的欄位可能觸發整個資源重建（`-/+`），例如某些雲資源的 `name` 或 `identifier` 是 immutable 屬性，改它的唯一方式就是銷毀再建。對有狀態的服務（RDS、帶資料的 EBS volume），`-/+` 代表資料遺失或停機。Review 階段抓到這個 `-/+`，比 apply 到一半才發現便宜太多。
 
 ```text
 # plan 輸出中要特別警惕的標記

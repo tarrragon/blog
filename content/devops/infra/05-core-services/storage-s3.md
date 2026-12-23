@@ -57,7 +57,7 @@ versioning 開啟後會累積歷史版本的儲存量。搭配生命週期規則
 
 ### public access block
 
-`public_access_block` 的四個布林全設 true，等於從 bucket 層級封死對外公開的可能。即使有人之後誤加了一條公開的 bucket policy 或 ACL，這個 block 也會擋住。它是一道兜底機制 — 擋的是設定錯誤，不是正常操作。
+`public_access_block` 的四個布林全設 true，等於從 bucket 層級封死對外公開的可能。即使有人之後誤加了一條公開的 bucket policy 或 ACL，這個 block 也會擋住。它是一道兜底機制 — 擋的是設定錯誤，不是正常操作。這幾項的值跟預設相同時也要寫進程式碼：沒有宣告時，有人在主控台關掉它，`plan` 不列，見 [雲端主控台上的手動修改：plan 與 apply 的結果，security group 的內嵌規則、獨立規則與獨占清單，plan 不列時的查法，以及緊急修改的撤回與寫回](/devops/infra/07-infra-as-pr/console-changes-in-plan-and-apply/) 的〈定期檢查 plan 不列的改動〉。
 
 靜態掃描工具（checkov / tfsec）會標記缺少 public access block 的 bucket。這正是[模組七：infra 走 PR 流程](/devops/infra/07-infra-as-pr/)裡自動化護欄的典型攔截對象 — 漏設的 bucket 會在 PR 階段被擋下，而非部署到線上才發現。
 

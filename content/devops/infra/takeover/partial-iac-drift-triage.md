@@ -47,7 +47,7 @@ aliases: ["/infra/takeover/partial-iac-drift-triage/"]
 
 **意外的漂移**是無意中造成的。常見形態：在 Console 測試時改了某個設定但忘了改回來、另一個 Terraform workspace 的 apply 動到了共用的資源、AWS 自動更新了某些屬性（如 default security group 的描述）。
 
-區分兩者的方法是查 CloudTrail——看這個改動是誰做的、什麼時候、有沒有對應的 ticket 或 changelog 記錄。如果 CloudTrail 顯示改動發生在一次事故期間、由當時的值班工程師執行，大概率是故意的。如果改動來自一個不認識的 IAM user、或時間點跟任何已知事件對不上，可能是意外。
+區分兩者的方法是查 CloudTrail——看這個改動是誰做的、什麼時候、有沒有對應的 ticket 或 changelog 記錄。IAM 這類全球服務的事件要切到 `us-east-1` 查；沒有建立 trail 時只查得到最近 90 天，更早的改動查不到是誰做的，細節在 [雲端主控台與 IaC 的分工：資源現況、變更來源與 repo 差異各自在哪裡看得到，以及設定寫進 IaC 或只留在主控台的條件](/devops/infra/07-infra-as-pr/console-and-iac-visibility/) 的〈主控台縮短的查詢時間與帶進的成本：現在的值，以及要到稽核紀錄查的舊值、修改者與來源〉。如果 CloudTrail 顯示改動發生在一次事故期間、由當時的值班工程師執行，大概率是故意的。如果改動來自一個不認識的 IAM user、或時間點跟任何已知事件對不上，可能是意外。
 
 ```bash
 aws cloudtrail lookup-events \
@@ -120,7 +120,7 @@ terraform apply -refresh-only
 
 先存輸出，是因為 `plan -refresh-only` 列得出一般 plan 不列的改動（多加的獨立規則、一部分程式碼沒有宣告的屬性；S3 的公開存取封鎖與沒有納管的資源仍然不列），`apply -refresh-only` 把現況寫進 state 之後，這些改動就再也列不出來。
 
-refresh-only 之後，state 跟雲端一致了，但 state 跟 HCL 之間的差異仍然存在——下次跑 plan 仍會看到 drift。它解的是「state 過時」的問題，不是「code 跟現實不一致」的問題。兩者要分開處理：先存下 `plan -refresh-only` 的輸出，再用 `apply -refresh-only` 更新 state，之後逐項決定 HCL 要不要對齊。
+refresh-only 之後，state 跟雲端一致了，但 state 跟 HCL 之間的差異仍然存在——plan 列得出來的那些 drift，下次跑 plan 仍會看到。它解的是「state 過時」的問題，不是「code 跟現實不一致」的問題。兩者要分開處理：先存下 `plan -refresh-only` 的輸出，再用 `apply -refresh-only` 更新 state，之後逐項決定 HCL 要不要對齊。
 
 使用 refresh-only 的前提是確認 state backend 有 versioning——如果 refresh-only 把 state 改壞了（例如併發操作導致 state 衝突），需要能回捲到上一個版本。
 
@@ -136,7 +136,7 @@ refresh-only 之後，state 跟雲端一致了，但 state 跟 HCL 之間的差�
 
 **第四批：擱置項**。forces replacement、無法判斷的改動。加 `ignore_changes` 暫緩，排進 backlog 定期回顧。
 
-每一批處理完後跑一次 plan，確認該批的 drift 消失、其他批次的 drift 沒被影響。不要一次 apply 所有批次——分批的目的是控制每次 apply 的影響範圍。
+每一批處理完後跑一次 plan，確認該批的 drift 消失、其他批次的 drift 沒被影響；第一批裡 plan 不列的規則與政策，另外到雲端再查一次。不要一次 apply 所有批次——分批的目的是控制每次 apply 的影響範圍。
 
 整個 drift 收斂流程的時程取決於 drift 數量和 stateful 資源的比例。20 條以內的 drift、多數是 stateless 的 in-place 變更，2-3 天可以收完。50 條以上、含多個 stateful 資源的 forces replacement，需要 1-2 週分階段處理。
 
