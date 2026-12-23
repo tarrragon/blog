@@ -1,19 +1,22 @@
 ---
 title: "Drift（設定漂移）"
 date: 2026-06-26
-description: "IaC 宣告的設定與雲端實際狀態之間的不一致，通常因為有人繞過 IaC 直接在 Console 改設定"
+description: "沒有人改過程式碼而 plan 列出變更，或發現雲端上的設定跟 repo 宣告的不同，要判斷它從哪裡來、該改回去還是寫回程式碼時"
 weight: 3
 tags: ["infra", "knowledge-cards", "drift", "iac"]
-aliases: ["/infra/knowledge-cards/drift/"]
+autolink_terms: ["Infrastructure Drift"]
+aliases: ["/infra/knowledge-cards/drift/", "/devops/ci/knowledge-cards/infrastructure-drift/", "/ci/knowledge-cards/infrastructure-drift/"]
 ---
 
-Drift 指的是 IaC 宣告的設定（程式碼，與上一次 apply 記下的 [state](/devops/infra/knowledge-cards/state/)）跟雲端上的實際資源狀態之間的不一致。最常見的來源是有人繞過 IaC、直接在 Console 手動修改資源設定（這種操作方式英文常稱 ClickOps）——state 不知道這次改動發生了。改到的是 `plan` 比對得到的屬性時，下一次 `plan` 會把手動改的設定列成要修正回程式碼的版本；比對不到的改動，`plan` 不會列出。
+Drift 指的是 IaC 宣告的設定（程式碼，與上一次 apply 記下的 [state](/devops/infra/knowledge-cards/state/)）跟雲端上的實際資源狀態之間的不一致。最常見的來源是有人繞過 IaC、直接在 Console 手動修改資源設定（這種操作方式英文常稱 ClickOps）——state 不知道這次改動發生了。改到的是 `plan` 比對得到的屬性時，下一次 `plan` 會把手動改的設定列成要修正回程式碼的版本；比對不到的改動，`plan` 不會列出。人以外的來源也會造成 drift：自動擴展這類外部的控制程式調整了資源的值，或 provider 升級之後改了某個屬性的預設值。
 
 Drift 的代價會延遲浮現。手動改的當下看起來沒問題——設定改了、服務正常。問題出在後續某次不相關的 `apply`：那次的 `plan` 把手動改的設定列成要改回的差異，而跑 `apply` 的人沒有看出它跟這次的 PR 無關，設定就被改回程式碼的版本，服務因此斷線，PR 的程式碼差異裡看不到這件事。Drift 累積越多，每次 `apply` 的不確定性越高，最終團隊會開始害怕跑 `apply`，IaC 名存實亡。
 
 ## 跟其他概念的關係
 
 Drift 是 Console 唯讀鐵律存在的根本理由。[模組一：Console 唯讀鐵律](/devops/infra/01-minimal-iac/console-readonly-minimal-viable/)用權限機制（人類身分唯讀、寫入權限留給自動化身分，見 [IAM](/devops/infra/knowledge-cards/iam/)）讓「在 Console 改不動」成為預設狀態，從源頭消除 drift 的產生。
+
+部署前的審查也依賴宣告與現況一致。[Environment Protection](/devops/ci/knowledge-cards/environment-protection/) 要求部署到 production 之前由人核准，而核准的人看的是程式碼與 `plan`；有 `plan` 列不出來的 drift 時，他看到的內容跟真實環境不同。
 
 ## 可觀察訊號
 
@@ -27,10 +30,13 @@ Drift 的修正方向取決於 Console 上那次手動修改的性質。手動�
 
 偵測頻率決定 drift 在被發現之前累積多久。只在 PR 觸發 plan 時，沒有人開 PR 的模組可以一直帶著 drift，直到某次不相關的 apply 把手動設定覆蓋掉；定期排程跑 plan 時，plan 比對得到的 drift 最晚在下一次排程被發現。plan 比對不到的改動（例如在主控台多加、設定檔把每條規則各寫成一個資源的防火牆規則）不會出現在排程的輸出裡，要另外拿雲端的清單比對。
 
-Drift 的來源是 Console 上的寫入權限。人類身分只有唯讀權限、寫入只經過有 review 的 CI gate 時，手動修改從源頭就做不到，偵測與修正要處理的 drift 跟著變少。
+有沒有指定負責處理的人，決定發現之後 drift 會不會減少。沒有負責人時，`plan` 裡的非預期變更持續累積，之後每一次 `plan` 都要有人重新分辨哪些變更是這次 PR 帶來的。
+
+人手動造成的 drift，前提是 Console 上有寫入權限。人類身分只有唯讀權限、寫入只經過有 review 的 CI gate 時，手動修改從源頭就做不到，偵測與修正要處理的 drift 跟著變少。
 
 ## 鄰卡
 
 - [State](/devops/infra/knowledge-cards/state/) — 工具靠它認得納管的資源，再拿程式碼跟現況比對出 drift
 - [IaC](/devops/infra/knowledge-cards/iac/) — drift 破壞 IaC 的 source of truth 地位
+- [State Lock](/devops/ci/knowledge-cards/state-lock/) — 讓同一份 state 一次只被一個 apply 修改，避免併發寫入造成 state 與雲端不一致
 - [Configuration Management（組態管理）](/devops/infra/knowledge-cards/configuration-management/) — 主機內部的套件與設定檔跟宣告不一致，由組態管理工具處理

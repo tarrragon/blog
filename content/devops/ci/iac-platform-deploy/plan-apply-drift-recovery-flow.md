@@ -7,20 +7,20 @@ weight: 1
 aliases: ["/ci/iac-platform-deploy/plan-apply-drift-recovery-flow/"]
 ---
 
-IaC 發布流程的核心責任是把基礎設施變更變成可審查、可套用、可追溯的狀態轉移。Terraform、Pulumi、Helm 或平台自動化會改變網路、權限、資料庫、節點、DNS 與部署平台，因此 CI/CD 要把 plan、review、apply、[Infrastructure Drift](/devops/ci/knowledge-cards/infrastructure-drift/) 與 recovery 分成明確 gate。
+IaC 發布流程的核心責任是把基礎設施變更變成可審查、可套用、可追溯的狀態轉移。Terraform、Pulumi、Helm 或平台自動化會改變網路、權限、資料庫、節點、DNS 與部署平台，因此 CI/CD 要把 plan、review、apply、[Drift（設定漂移）](/devops/infra/knowledge-cards/drift/) 與 recovery 分成明確 gate。
 
 ## 流程定位
 
 IaC 的風險集中在共享狀態與不可逆資源。應用部署失敗常可回退 artifact；基礎設施變更可能刪除資料、替換節點、改掉 IAM 權限或讓 state 與真實環境分叉。發布流程應讓 reviewer 在 apply 前看到「將要改什麼」，並讓 apply 後能確認「環境是否真的符合宣告」。
 
-| 階段                                                                     | 責任                       | 判讀訊號                            |
-| ------------------------------------------------------------------------ | -------------------------- | ----------------------------------- |
-| Plan                                                                     | 預覽資源差異與風險         | create / update / replace / destroy |
-| Review                                                                   | 審核變更意圖、權限與影響面 | 高風險資源、跨環境、資料資源        |
-| Apply                                                                    | 在鎖定狀態下套用變更       | state lock、timeout、partial apply  |
-| Verify                                                                   | 確認環境符合預期           | health、policy、smoke、connectivity |
-| [Infrastructure Drift](/devops/ci/knowledge-cards/infrastructure-drift/) | 偵測真實環境與宣告分叉     | 手動 hotfix、console edit、外部系統 |
-| Recovery                                                                 | 回退、補正或 state repair  | 是否能安全恢復服務與 state          |
+| 階段                                                      | 責任                       | 判讀訊號                            |
+| --------------------------------------------------------- | -------------------------- | ----------------------------------- |
+| Plan                                                      | 預覽資源差異與風險         | create / update / replace / destroy |
+| Review                                                    | 審核變更意圖、權限與影響面 | 高風險資源、跨環境、資料資源        |
+| Apply                                                     | 在鎖定狀態下套用變更       | state lock、timeout、partial apply  |
+| Verify                                                    | 確認環境符合預期           | health、policy、smoke、connectivity |
+| [Drift（設定漂移）](/devops/infra/knowledge-cards/drift/) | 偵測真實環境與宣告分叉     | 手動 hotfix、console edit、外部系統 |
+| Recovery                                                  | 回退、補正或 state repair  | 是否能安全恢復服務與 state          |
 
 Plan 階段負責產生可審查差異。Plan 是 reviewer 判斷資源替換、權限擴大、資料刪除與網路暴露的主要材料。CI 應保留 plan artifact，讓 apply 使用同一份輸入與版本。
 
@@ -30,7 +30,7 @@ Apply 階段負責把宣告狀態寫入環境。[State Lock](/devops/ci/knowledg
 
 Verify 階段負責確認平台可用。Apply 成功只代表 provider API 接受變更；仍需要 connectivity test、policy check、service smoke test、DNS / certificate check 或 cluster health，確認服務真的能跑。
 
-[Infrastructure Drift](/devops/ci/knowledge-cards/infrastructure-drift/) 階段負責發現宣告與現況分叉。手動 hotfix、雲端 console 調整、外部 controller 或 provider 預設值都可能造成 drift；drift detection 要定期執行，並把修復責任導回宣告檔。
+[Drift（設定漂移）](/devops/infra/knowledge-cards/drift/) 階段負責發現宣告與現況分叉。手動 hotfix、雲端 console 調整、外部 controller 或 provider 預設值都可能造成 drift；drift detection 要定期執行，並把修復責任導回宣告檔。
 
 Recovery 階段負責處理失敗套用。IaC 回復不一定是 `git revert` 後 apply；可能需要 import、state mv、taint / untaint、手動修復資料資源或 forward fix。流程要先保護資料與服務，再修正宣告與 state。
 

@@ -2977,7 +2977,7 @@
   },
   {
    "name": "Infrastructure Drift",
-   "card": "devops/ci/knowledge-cards/infrastructure-drift",
+   "card": "devops/infra/knowledge-cards/drift",
    "module": "devops"
   },
   {

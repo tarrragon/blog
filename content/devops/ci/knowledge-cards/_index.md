@@ -37,10 +37,11 @@ CI/CD 知識卡片的核心責任是建立共同語言。流程文章會使用 p
 | [SBOM](/devops/ci/knowledge-cards/sbom/)                                           | artifact 內含元件如何被揭露           | image scan、release evidence、compliance    |
 | [Release Channel](/devops/ci/knowledge-cards/release-channel/)                     | 版本如何依使用者範圍分流              | app、desktop、beta、stable                  |
 | [Update Feed](/devops/ci/knowledge-cards/update-feed/)                             | 已安裝客戶端如何取得新版本            | desktop auto-update、rollback channel       |
-| [Infrastructure Drift](/devops/ci/knowledge-cards/infrastructure-drift/)           | 真實環境與 IaC 宣告如何分叉           | Terraform、Pulumi、manual hotfix            |
 | [State Lock](/devops/ci/knowledge-cards/state-lock/)                               | IaC apply 如何避免併發覆寫 state      | Terraform backend、workspace、apply         |
 | [Function Alias](/devops/ci/knowledge-cards/function-alias/)                       | serverless 入口如何指向特定版本       | alias rollback、traffic shift               |
 | [Event Source](/devops/ci/knowledge-cards/event-source/)                           | 事件來源如何影響 retry 與回復         | queue、topic、HTTP trigger、scheduler       |
 | [Merge Queue（合併佇列）](/devops/ci/knowledge-cards/merge-queue/)                 | PR 如何疊在最新的 main 上依序驗證合併 | merge_group、required checks、重跑          |
+
+真實環境與 IaC 宣告的差異，在 infra 模組的 [Drift（設定漂移）](/devops/infra/knowledge-cards/drift/) 卡，這裡不另建一張。
 
 卡片與流程文章分工清楚。卡片負責名詞與邊界，流程文章負責情境判讀與操作路由。

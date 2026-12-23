@@ -7,11 +7,11 @@ weight: 24
 aliases: ["/ci/knowledge-cards/state-lock/"]
 ---
 
-State Lock 的核心概念是「讓同一份基礎設施狀態一次只被一個 apply 修改」。它支撐 [Infrastructure Drift](/devops/ci/knowledge-cards/infrastructure-drift/) 的治理，避免 CI job 或人工操作併發覆寫 state。
+State Lock 的核心概念是「讓同一份基礎設施狀態一次只被一個 apply 修改」。它避免 [CD Pipeline](/devops/ci/knowledge-cards/cd-pipeline/) 的 job 或人工操作併發覆寫 state：state 被覆寫之後跟雲端對不上，`plan` 就會列出沒有人改過的差異，跟 [Drift（設定漂移）](/devops/infra/knowledge-cards/drift/) 混在一起。
 
 ## 跟其他概念的關係
 
-State Lock 位在 [IaC state](/devops/ci/knowledge-cards/infrastructure-drift/) backend、plan / apply workflow 與平台資源之間，常由 Terraform backend、Pulumi state 或平台鎖定機制提供。
+State Lock 位在 [State（IaC 狀態檔）](/devops/infra/knowledge-cards/state/) 的 backend、[CD Pipeline](/devops/ci/knowledge-cards/cd-pipeline/) 裡的 plan / apply 步驟與平台資源之間，常由 Terraform backend、Pulumi state 或平台鎖定機制提供。
 
 ## 可觀察訊號
 

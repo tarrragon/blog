@@ -14,7 +14,7 @@ CI/CD 的責任是提供一致的判讀入口。當 workflow 顯示失敗時，�
 
 ### [前置知識卡片](/devops/ci/knowledge-cards/)
 
-用原子化卡片整理 [Artifact](/devops/ci/knowledge-cards/artifact/)、[Required Checks](/devops/ci/knowledge-cards/required-checks/)、[Artifact Handoff](/devops/ci/knowledge-cards/artifact-handoff/)、[Environment Protection](/devops/ci/knowledge-cards/environment-protection/)、[Preview Environment](/devops/ci/knowledge-cards/preview-environment/)、[Rollout Strategy](/devops/ci/knowledge-cards/rollout-strategy/)、[Release Rollback（發布物回滾）](/devops/ci/knowledge-cards/release-rollback/)、[Migration](/devops/ci/knowledge-cards/migration/)、[Backfill](/devops/ci/knowledge-cards/backfill/)、[Image Digest](/devops/ci/knowledge-cards/image-digest/)、[Release Channel](/devops/ci/knowledge-cards/release-channel/)、[Infrastructure Drift](/devops/ci/knowledge-cards/infrastructure-drift/)、[Function Alias](/devops/ci/knowledge-cards/function-alias/) 與 [Flaky Test](/devops/ci/knowledge-cards/flaky-test/) 等核心術語。流程文章專注情境判讀與決策順序，術語背景交由卡片維持一致。
+用原子化卡片整理 [Artifact](/devops/ci/knowledge-cards/artifact/)、[Required Checks](/devops/ci/knowledge-cards/required-checks/)、[Artifact Handoff](/devops/ci/knowledge-cards/artifact-handoff/)、[Environment Protection](/devops/ci/knowledge-cards/environment-protection/)、[Preview Environment](/devops/ci/knowledge-cards/preview-environment/)、[Rollout Strategy](/devops/ci/knowledge-cards/rollout-strategy/)、[Release Rollback（發布物回滾）](/devops/ci/knowledge-cards/release-rollback/)、[Migration](/devops/ci/knowledge-cards/migration/)、[Backfill](/devops/ci/knowledge-cards/backfill/)、[Image Digest](/devops/ci/knowledge-cards/image-digest/)、[Release Channel](/devops/ci/knowledge-cards/release-channel/)、[State Lock](/devops/ci/knowledge-cards/state-lock/)、[Function Alias](/devops/ci/knowledge-cards/function-alias/) 與 [Flaky Test](/devops/ci/knowledge-cards/flaky-test/) 等核心術語。流程文章專注情境判讀與決策順序，術語背景交由卡片維持一致。
 
 ## 學習路線
 
@@ -41,12 +41,11 @@ CI/CD 的責任是提供一致的判讀入口。當 workflow 顯示失敗時，�
 
 ## Backlog
 
-| 項目                                                                                                                                                                                                                              | 類型   | 前置條件                                                | 規模 |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------- | ---- |
-| `hands-on/job-setup-time-measurement.md` 補實跑：合併成一個步驟的 `docker build` 與 `docker push`（在實驗分支 `ci-lab/wait-cost` 改 `ci/Dockerfile` 讓 tag 變新，跑一次建置的路徑），改寫〈自建映像檔〉裡這兩行還沒有執行過的說明 | 主章   | 無                                                      | 小   |
-| `hands-on/job-setup-time-measurement.md` 補量不必等建置 job 的兩種做法：Playwright 官方映像檔 `mcr.microsoft.com/playwright`，以及建置移到另一條 workflow、tag 寫在測試的 workflow 裡；在各做法的對照表各加一列                   | 主章   | 無                                                      | 小   |
-| `hands-on/job-setup-time-measurement.md` 補量相依套件多的專案：`npm ci` 在沒有快取與快取命中時的秒數，以及還原加安裝跟重新安裝的差距                                                                                              | 主章   | 有一個 `npm ci` 要跑 30 秒以上、能開實驗分支的公開 repo | 小   |
-| `knowledge-cards/infrastructure-drift.md` 跟 infra 模組的 `knowledge-cards/drift.md`（Drift（設定漂移））定義重疊：合併成一張，或把這一張改寫成只講部署 gate 的處置                                                               | 知識卡 | 無                                                      | 小   |
+| 項目                                                                                                                                                                                                                              | 類型 | 前置條件                                                | 規模 |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- | ------------------------------------------------------- | ---- |
+| `hands-on/job-setup-time-measurement.md` 補實跑：合併成一個步驟的 `docker build` 與 `docker push`（在實驗分支 `ci-lab/wait-cost` 改 `ci/Dockerfile` 讓 tag 變新，跑一次建置的路徑），改寫〈自建映像檔〉裡這兩行還沒有執行過的說明 | 主章 | 無                                                      | 小   |
+| `hands-on/job-setup-time-measurement.md` 補量不必等建置 job 的兩種做法：Playwright 官方映像檔 `mcr.microsoft.com/playwright`，以及建置移到另一條 workflow、tag 寫在測試的 workflow 裡；在各做法的對照表各加一列                   | 主章 | 無                                                      | 小   |
+| `hands-on/job-setup-time-measurement.md` 補量相依套件多的專案：`npm ci` 在沒有快取與快取命中時的秒數，以及還原加安裝跟重新安裝的差距                                                                                              | 主章 | 有一個 `npm ci` 要跑 30 秒以上、能開實驗分支的公開 repo | 小   |
 
 ## 與其他教學的分工
 
