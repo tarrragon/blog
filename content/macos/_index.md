@@ -1,11 +1,11 @@
 ---
 title: "macOS"
 slug: "macos"
-description: "macOS 系統架構、磁碟與程序資源、開發環境設定。從 APFS 卷結構到程序表配額，理解機制後自己判斷。"
+description: "macOS 系統架構、磁碟與程序資源、開發環境設定、捷徑與腳本的自動化。從 APFS 卷結構到程序表配額，理解機制後自己判斷。"
 tags: ["macos", "系統管理"]
 ---
 
-macOS 的系統架構、磁碟空間管理、程序資源配額、開發環境設定。每篇文章教一個獨立的機制或概念，讀者理解機制後能自己判斷問題、不需要查表。
+macOS 的系統架構、磁碟空間管理、程序資源配額、開發環境設定、捷徑與腳本的自動化。每篇文章教一個獨立的機制或概念，讀者理解機制後能自己判斷問題、不需要查表。
 
 ## 系統架構
 
@@ -29,6 +29,13 @@ macOS 的系統架構、磁碟空間管理、程序資源配額、開發環境�
 
 - [選單列的控制中心沒有回應](macos_control_center_unresponsive/) — 依位置查出選單列圖示的擁有程序、等待游標代表的狀態、從 ps 的 STAT 與 %CPU 分辨空轉與等待、launchd 的 KeepAlive 讓 killall 等於重啟（Dock、Finder、SystemUIServer 同一套設定）、重啟後用 launchctl print 與 top 確認、系統診斷報告與 sample 的呼叫堆疊讀法、重啟單一程序與登出、重新開機的取捨
 
+## 自動化與腳本的入口
+
+把腳本或一串操作變成點一下就執行、或由事件啟動的方式：
+
+- [把腳本變成 Dock 上點一下就執行的圖示](macos_script_as_dock_icon/) — Dock、選單列、鍵盤快速鍵與控制中心各從哪一版 macOS 能放、捷徑、`osacompile` 產生的 App 與用 Swift 寫的 App 的製作方式與維護成本、選擇的依據，以及同名的 App 被蓋掉、換圖示沒更新、輸出文字的權限詢問、點了沒執行的成因
+- [捷徑在 iPhone、iPad 與 Mac 上的觸發方式與範圍](macos_shortcuts_triggers_and_scope/) — 手動入口與自動化的事件、要先打開的設定、iCloud 同步、只有 Mac 能執行的動作與從 iPhone 執行 Mac 腳本、不適合的情形，以及依觸發與動作組合的用法
+
 ## 磁碟空間管理
 
 建立在系統架構上的排查與操作：
@@ -43,7 +50,13 @@ macOS 的系統架構、磁碟空間管理、程序資源配額、開發環境�
 
 - [新機基礎建設](macos_new_machine_setup/) — 一台新 Mac 從開箱到能開發的設定流程
 - [BSD userland 與 GNU 的差異](macos_bsd_userland_vs_gnu/) — 為何 GNU 習慣（timeout、sed -i、readlink -f、bash 語法）在 macOS 會撞、怎麼繞
-- [多桌面快捷鍵](macos_muti_spaces/) — Mission Control 的桌面切換設定
+- [多桌面錯置的重置](macos_muti_spaces/) — Sidecar 中斷再連之後，桌面跑到錯誤的螢幕或切換不了時，重置 Mission Control 的設定
+
+## 實作紀錄
+
+照著步驟就能重做一次的操作放在 [`hands-on/`](hands-on/)：
+
+- [用指令把腳本包成 Mac App 並加進 Dock](hands-on/wrap-script-as-dock-app/) — 主程式、`Info.plist`、圖示、簽署、寫進 Dock 設定、更新與移除
 
 ## Backlog
 

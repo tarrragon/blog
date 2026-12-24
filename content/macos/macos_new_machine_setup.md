@@ -67,7 +67,7 @@ export PATH="$HOME/.local/bin:$PATH"
 echo "$PATH" | tr ':' '\n' | grep "$HOME/.local/bin"
 ```
 
-之後把腳本 symlink 進這個目錄就能直接當指令用。
+之後把腳本 symlink 進這個目錄就能直接當指令用。想在 Dock、選單列或用鍵盤快速鍵啟動其中一支腳本時，做法的比較在[把腳本變成 Dock 上點一下就執行的圖示：捷徑與自製 App 的製作方式、維護成本，以及同名覆蓋、圖示不更新與輸出文字的權限詢問](/macos/macos_script_as_dock_icon/)。
 
 ## 後續項目
 

@@ -47,6 +47,7 @@ tags: ["work-log", "debug", "工具"]
 **環境、設定與架構觀念** — 開發環境一次性設定、規則檔維護、coding agent（Claude Code）執行指令的 shell 與 sandbox、shell 別名在非終端機環境的陷阱、與後端協作時整理出的設計觀念等。例：
 
 - [一行查詢放哪、一個測試留不留：結構改動後的兩次「還需要存在嗎」](flutter_query_ownership_and_structurally_immune_test/) — 查詢的責任歸屬（掛回資料擁有者）與被結構免疫掉的贅測
+- [用指令把 Mac 的 Sidecar 連到指定的 iPad：列出 SidecarCore 的方法、先斷線再重連的腳本，以及斷線後程式當掉與列不出裝置的排查](sidecar-connect-specific-ipad-from-command-line/) — 從執行期的類別資訊讀出私有 framework 的方法與參數，Swift 腳本依名稱選 iPad 並先斷線再重連，自己宣告的函式型別少寫 `@escaping` 讓程式停在斷線之後，裝置清單是空的時分辨附近沒有 iPad 與 sandbox 擋下系統服務，以及 iPad 還連著另一台 Mac 時的 `-455` 錯誤
 - [規則檔 AGENTS.md 的瘦身紀錄：逼近讀取上限的成因、分冊的按需載入、agent 失敗歸因與修法擴張](agents-md-slimming-and-failure-attribution/) — 規則檔接近工具的讀取上限、越補越長而 agent 仍然犯錯，或修規則時同一段越改越長時，判斷該從大小、載入、規則文字還是動筆前的對齊處理
 - [用 eza 取代 ls 之後，ls 在背景指令與管線裡卡住或列錯的排查：沒有路徑引數而 stdin 不是終端機時改讀 stdin 的觸發條件、管線與 /dev/null 與一般檔案與終端機當 stdin 的實測，以及依終端機分流的 ls 函式](eza-reads-stdin-when-not-a-tty/) — 背景腳本停在 `ls` 50 多分鐘，用 `pgrep -P`、`lsof`、`sample` 找到 eza 在讀 stdin，以及只在終端機裡用 eza 的寫法
 - [Claude Code 的 Bash 工具裡的 shell 跟終端機不同的兩層：快照帶進來的使用者別名與函式（ls、cd）、Claude Code 換掉的 grep 與 find 和補上的 rg、同一條指令在腳本子程序裡的不同結果，以及 shell 設定的改法](claude-code-bash-tool-shell-snapshot/) — agent 的 `$(cd dir && pwd)` 拿到目錄清單、`grep -r` 找不到 `.gitignore` 列的檔案、腳本裡的 `rg` 不存在，查快照檔與兩層的成因、shell 設定的改法與腳本的寫法
