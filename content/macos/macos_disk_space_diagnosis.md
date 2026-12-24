@@ -73,13 +73,13 @@ du -shx ~/Library/* 2>/dev/null | sort -rh | head -12
 | 用不到的 AVD + system-image | 約 3G    | 一個 API 版本一組、停用的版本連 AVD 帶映像一起刪        |
 | Claude 桌面 Cowork 沙箱 VM  | 約 11G   | 只在使用桌面 App 的本地 agent 功能時才佈建，不用則可刪  |
 | ollama 本地模型             | 約 9G    | 改用雲端後閒置的大模型可刪，小的 embedding 模型常是依賴 |
-| Xcode iOS DeviceSupport     | 約 4.5G  | 實體裝置接線除錯的符號快取，重連會自動重建              |
+| Xcode iOS DeviceSupport     | 約 4.5G  | 實體裝置除錯用的符號快取，Xcode 開著而裝置接著時會重建  |
 
 Android NDK 的判讀要回到「誰在用它」：這次專案是 Flutter，NDK 版本由 `flutter.ndkVersion` 決定，而不是專案自己 pin。查當前 Flutter 要求的版本後發現，本機裝的兩版都是舊 Flutter 留下的殘留；依「保留專案實際引用的版本」這條規則，兩版都可以刪，當時保留較新的一版只是預留。判斷可不可刪的關鍵是先確認「現在到底用哪版」，而不是看修改日期就動手。
 
 Claude 桌面的 `vm_bundles` 是最大單一項目（11G）。它是桌面 App 的 Cowork 功能在本地沙箱 VM 裡執行程式用的根檔案系統映像。關鍵判讀是：它是一次性佈建、之後沿用，而不是每次開 App 就重建——映像的修改日期停在數月前。只有實際使用 Cowork 沙箱時才會佈建和更新。所以對只用終端機 CLI、桌面 App 僅拿來聊天的人，這 11G 是純佔用，可以安全刪除；唯一後果是哪天實際開了 Cowork session，它會重新佈建。
 
-剩下三項的判讀各有自己的關鍵問題。閒置的 AVD 與 system-image 是「一個 API 版本一組」的綁定，停用某個 Android 版本時要連 AVD 帶它依賴的系統映像一起刪，只刪一邊會留下半套。ollama 本地模型的判斷是「改用雲端後還會不會在本地跑」，閒置的大模型可刪，但小的 embedding 模型常被其他工具當依賴、刪了會牽連（ollama 模型的累積速度與專屬清理 idiom，見 [本地 LLM 的資源管理](/llm/01-local-llm-services/hands-on/resource-management/)）。Xcode 的 iOS DeviceSupport 則是實體裝置接線除錯時產生的符號快取，可以放心刪——下次接上同一台裝置除錯時 Xcode 會自動重建。
+剩下三項的判讀各有自己的關鍵問題。閒置的 AVD 與 system-image 是「一個 API 版本一組」的綁定，停用某個 Android 版本時要連 AVD 帶它依賴的系統映像一起刪，只刪一邊會留下半套。ollama 本地模型的判斷是「改用雲端後還會不會在本地跑」，閒置的大模型可刪，但小的 embedding 模型常被其他工具當依賴、刪了會牽連（ollama 模型的累積速度與專屬清理 idiom，見 [本地 LLM 的資源管理](/llm/01-local-llm-services/hands-on/resource-management/)）。Xcode 的 iOS DeviceSupport 則是 Xcode 為了在實體裝置上除錯而準備的符號快取，結束 Xcode 之後可以刪除——下次在 Xcode 開著時接上同一台裝置，或裝置接著時打開 Xcode，就會自動重建。裝置只是接上來充電或當延伸螢幕、沒有要除錯時，只要 Xcode 開著，也會重建它，寫入數 GB；重建的時機與避免的條件在 [Xcode 開著時接上 iPad，磁碟在幾分鐘內寫滿的排查：用建立時間找出正在寫入的目錄、用系統日誌對出寫入的程序，以及最早報錯的程序與寫入量最大的程序的分辨](/work-log/xcode-device-support-written-on-ipad-connect/)。
 
 這幾項合計回收約 17G，可用空間從約 591MB 拉回到 18G，磁碟脫離滿載。
 
@@ -102,7 +102,7 @@ disk-report --growing    # 只看過去 180 分鐘內長大的大檔（抓動態
 disk-report --growing 60 # 改成過去 60 分鐘
 ```
 
-`--growing` 模式對應的是本文開頭那個「幾小時內暴增」的情境：當空間正在快速消失、想抓現行犯時，直接列出近期被寫入的大檔，比逐層 `du` 更快定位。
+`--growing` 模式對應的是本文開頭那個「幾小時內暴增」的情境：當空間正在快速消失、想抓現行犯時，直接列出近期被寫入的大檔，比逐層 `du` 更快定位。列出的檔案只說明哪裡在變大；用系統日誌找出是哪個程序寫入的，以及分辨最早報錯的程序與寫入量最大的程序，做法在 [Xcode 開著時接上 iPad，磁碟在幾分鐘內寫滿的排查：用建立時間找出正在寫入的目錄、用系統日誌對出寫入的程序，以及最早報錯的程序與寫入量最大的程序的分辨](/work-log/xcode-device-support-written-on-ipad-connect/)。
 
 ```bash
 find "$HOME" -type f -size +50M -mmin -180 2>/dev/null \

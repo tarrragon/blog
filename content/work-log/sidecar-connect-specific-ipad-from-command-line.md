@@ -177,7 +177,7 @@ typealias Function = @convention(c) (NSObject, Selector, NSObject, @escaping Com
 
 `devices` 剛讀取時本來就是空的，系統服務把裝置送過來之後才有內容，所以先確認程式等過幾秒，而且等待時有執行 run loop（〈依名稱選 iPad 並先斷線再重連的腳本〉的 `wait`）。等過之後仍是空的清單時，下面兩種成因讓程式得到相同的結果，也都沒有錯誤訊息。
 
-- **系統找不到 iPad**：iPad 不在附近，或不符合 Sidecar 的條件。Apple 支援文件列的無線連線條件包括兩台裝置在 10 公尺以內、藍牙與 Wi-Fi 與「接力」都打開、登入同一個開啟雙重認證的 Apple 帳號，而且 iPad 沒有分享行動網路、Mac 沒有分享網路連線。也可以用 USB 線連接，這時 iPad 要先信任這台 Mac。
+- **系統找不到 iPad**：iPad 不在附近，或不符合 Sidecar 的條件。Apple 支援文件列的無線連線條件包括兩台裝置在 10 公尺以內、藍牙與 Wi-Fi 與「接力」都打開、登入同一個開啟雙重認證的 Apple 帳號，而且 iPad 沒有分享行動網路、Mac 沒有分享網路連線。也可以用 USB 線連接，這時 iPad 要先信任這台 Mac。改用 USB 時，如果這台 Mac 開著 Xcode、又還沒有這台 iPad 的系統符號，Xcode 會從 iPad 複製數 GB 的符號，即使沒有要除錯；空間不多時先結束 Xcode，複製的時機與確認方式在 [Xcode 開著時接上 iPad，磁碟在幾分鐘內寫滿的排查：用建立時間找出正在寫入的目錄、用系統日誌對出寫入的程序，以及最早報錯的程序與寫入量最大的程序的分辨](/work-log/xcode-device-support-written-on-ipad-connect/)。
 - **程式連不到提供裝置清單的系統服務**：這次在 coding agent 的 [Sandbox](/llm/knowledge-cards/sandbox/) 裡執行腳本，framework 載入成功、方法都列得出來，裝置數是 0；同一個時間在 sandbox 外執行同一支程式，列出了連線中的 iPad。從這個對照推論，裝置清單由另一個系統程序提供，sandbox 擋下了跟它的通訊。
 
 控制中心的「螢幕鏡像輸出」清單是分辨這兩種成因的對照。控制中心的清單裡有那台 iPad，而等過幾秒的腳本列不出來，代表程式連不到系統服務，成因在腳本的執行環境；清單裡也沒有那台 iPad，代表系統本身就找不到它。

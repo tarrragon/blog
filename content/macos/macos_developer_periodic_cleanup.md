@@ -80,9 +80,11 @@ git -c core.quotePath=false clean -ndX
 | Python uv 套件                                | `~/.cache/uv`                                     | `uv cache clean`                                               |
 | npm 套件                                      | `~/.npm`                                          | `npm cache clean --force`                                      |
 | Xcode 的編譯中間檔（所有 Xcode 專案共用）     | `~/Library/Developer/Xcode/DerivedData`           | 關掉 Xcode 之後刪除目錄                                        |
-| Xcode 實體裝置除錯的符號快取                  | `~/Library/Developer/Xcode/iOS DeviceSupport`     | 刪除目錄，下次接上同一台裝置除錯時重建                         |
+| Xcode 實體裝置除錯的符號快取                  | `~/Library/Developer/Xcode/iOS DeviceSupport`     | 結束 Xcode 之後刪除目錄，下次 Xcode 開著而裝置接著時重建       |
 | App 自動更新程式留下的安裝包                  | `~/Library/Caches/` 底下名稱帶 `ShipIt` 的目錄    | 刪除目錄，下次更新時更新程式重新下載需要的檔案                 |
 | Claude 桌面版 Cowork 功能的本地沙箱虛擬機     | `~/Library/Application Support/Claude/vm_bundles` | 沒有使用 Cowork 時刪除目錄，下次開啟 Cowork session 時重新佈建 |
+
+`iOS DeviceSupport` 的重建不限於除錯：還沒有那台裝置的符號快取時，在 Xcode 開著時接上裝置，或裝置接著時打開 Xcode，就會寫入數 GB；刪除之前先結束 Xcode，避免刪到正在複製的檔案。寫入的條件與確認方式在 [Xcode 開著時接上 iPad，磁碟在幾分鐘內寫滿的排查：用建立時間找出正在寫入的目錄、用系統日誌對出寫入的程序，以及最早報錯的程序與寫入量最大的程序的分辨](/work-log/xcode-device-support-written-on-ipad-connect/)。
 
 工具自帶清理指令的，用工具的指令：工具知道快取裡哪些檔案正被鎖定、哪些是索引，直接刪目錄有機會在工具執行中刪掉它正在讀寫的檔案。`dart pub cache clean` 會清掉整個 `~/.pub-cache`，包含 git 依賴與用 `dart pub global activate` 裝的 CLI 工具。
 
