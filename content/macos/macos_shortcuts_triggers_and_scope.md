@@ -8,7 +8,7 @@ tags: ["macos", "ios", "shortcuts", "automation"]
 
 這篇整理「捷徑」App 在 iPhone、iPad 與 Mac 上可以做到的範圍：一個捷徑由觸發方式、動作與資料存取的許可三個部分組成；兩個平台各有哪些手動觸發的方式；由事件自動觸發的自動化在哪些版本可用、什麼情形會停下來詢問；要先打開的設定與 iCloud 同步的範圍；只有 Mac 能執行的動作，以及從 iPhone 執行 Mac 上腳本的方式；捷徑做不到或不適合的事；幾種依觸發與動作組合的用法，各自寫出用到的動作與限制；最後是判斷一個想法適不適合用捷徑的標準。
 
-功能與版本依 Apple 的〈Shortcuts User Guide〉（iPhone 與 iPad 版、Mac 版）與〈What's new in Shortcuts for iOS, iPadOS, macOS, watchOS, and visionOS 26〉，2026-12-24 讀取，當時手冊的最新版本是 iOS 27 與 macOS 27。Mac 上的設定名稱取自 macOS 15.3.1 的繁體中文介面，實跑過的是在 Mac 上執行 shell 腳本的捷徑，以及讓這個捷徑經由 iCloud 同步到另一台 Mac 再執行，其他用法都沒有實跑。把捷徑放到 Dock 時的現象與排查，寫在[把腳本變成 Dock 上點一下就執行的圖示：捷徑與自製 App 的製作方式、維護成本，以及同名覆蓋、圖示不更新與輸出文字的權限詢問](/macos/macos_script_as_dock_icon/)。
+功能與版本依 Apple 的〈Shortcuts User Guide〉（iPhone 與 iPad 版、Mac 版）與〈What's new in Shortcuts for iOS, iPadOS, macOS, watchOS, and visionOS 26〉，2026-12-24 讀取，當時手冊的最新版本是 iOS 27 與 macOS 27。Mac 上的設定名稱取自 macOS 15.3.1 的繁體中文介面，實跑過的是在 Mac 上執行 shell 腳本的捷徑，以及讓這個捷徑經由 iCloud 同步到另一台 macOS 26.5 的 Mac 再執行，其他用法都沒有實跑。把捷徑放到 Dock 時的現象與排查，寫在[把腳本變成 Dock 上點一下就執行的圖示：捷徑與自製 App 的製作方式、維護成本，以及同名覆蓋、圖示不更新與輸出文字的權限詢問](/macos/macos_script_as_dock_icon/)。
 
 ## 捷徑的三個部分：觸發、動作與資料存取的許可
 

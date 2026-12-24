@@ -6,7 +6,7 @@ description: "有好幾台 iPad 而每次都要從選單找同一台來當 Mac �
 tags: ["macos", "sidecar", "swift", "ipad", "automation"]
 ---
 
-2026-12-24 在一台 Apple M4 的 Mac 上，macOS 15.3.1，Xcode 附的 Swift 6.0.3，iPad 用 Sidecar（中文介面叫「並行」）當 Mac 的延伸螢幕。當時在做的操作是：寫一支腳本，讓 Mac 用一個指令連到指定的那一台 iPad；同一天在另一台 Mac 上安裝同一支腳本，連到同一台 iPad。
+2026-12-24 在一台 Apple M4 的 Mac 上，macOS 15.3.1，Xcode 附的 Swift 6.0.3，iPad 用 Sidecar（中文介面叫「並行」）當 Mac 的延伸螢幕。當時在做的操作是：寫一支腳本，讓 Mac 用一個指令連到指定的那一台 iPad；同一天在另一台 macOS 26.5（25F71）的 Mac 上安裝同一支腳本，連到同一台 iPad。
 
 這篇整理從指令連線 Sidecar 的做法：手動連線的步驟與可以改由腳本執行的方式、怎麼列出 macOS 私有 framework `SidecarCore` 提供的方法與讀它們的參數、一支依名稱選 iPad 並先斷線再重連的 Swift 腳本、斷線之後程式當掉而沒有重連的成因、裝置清單是空的時兩種成因的分辨方式、iPad 還連著另一台 Mac 時的 `-455` 錯誤、搬到另一台 Mac 時要重新設定的項目，以及什麼情形適合用私有 framework 連線。Sidecar 連線不穩的成因不在這篇的範圍。把這支腳本變成 Dock 上點一下就執行的圖示時，做法的比較在[把腳本變成 Dock 上點一下就執行的圖示：捷徑與自製 App 的製作方式、維護成本，以及同名覆蓋、圖示不更新與輸出文字的權限詢問](/macos/macos_script_as_dock_icon/)，自製 App 的步驟在[用指令把腳本包成 Mac App 並加進 Dock：App 資料夾、Swift 主程式、圖示、簽署與 Dock 設定的實作](/macos/hands-on/wrap-script-as-dock-app/)。
 
@@ -190,7 +190,7 @@ typealias Function = @convention(c) (NSObject, Selector, NSObject, @escaping Com
 
 實際使用的版本在錯誤是 `-455` 時多印一行提示，寫出要到另一台 Mac 中斷連線，因為系統的說明看不出要去哪裡處理。
 
-跟 Sidecar 容易混在一起的是「通用控制」：它讓 Mac 的鍵盤與滑鼠移到旁邊的 iPad 或另一台 Mac 上使用，iPad 顯示的仍是自己的畫面，不是 Mac 的延伸螢幕。兩者是不同的功能，這支腳本不會中斷通用控制。游標碰到螢幕邊緣就移到 iPad 上時，設定在「系統設定」→「顯示器」→「進階」（名稱取自 macOS 15.3.1 的介面）：關掉「往螢幕邊緣移動來連接鄰近的Mac或iPad」之後，游標碰到邊緣不會自動連接，仍可以從「顯示器」手動連接；關掉「允許指標和鍵盤在任何鄰近的Mac或iPad之間移動」則停用整個功能。每一台 Mac 要各自設定。
+跟 Sidecar 容易混在一起的是「通用控制」：它讓 Mac 的鍵盤與滑鼠移到旁邊的 iPad 或另一台 Mac 上使用，iPad 顯示的仍是自己的畫面，不是 Mac 的延伸螢幕。兩者是不同的功能，這支腳本不會中斷通用控制。游標碰到螢幕邊緣就移到 iPad 上時，設定在「系統設定」→「顯示器」→「進階」：關掉「往螢幕邊緣移動來連接鄰近的Mac或iPad」（macOS 26.5 寫成「推過顯示器邊緣來連接附近的 Mac 或 iPad」）之後，游標碰到邊緣不會自動連接，仍可以從「顯示器」手動連接；關掉「允許指標和鍵盤在任何鄰近的Mac或iPad之間移動」（macOS 26.5 寫成「允許游標和鍵盤在附近的 Mac 或 iPad 之間移動」）則停用整個功能。沒有標版本的名稱取自 macOS 15.3.1。每一台 Mac 要各自設定。
 
 ## 搬到另一台 Mac 時要重新設定的項目
 
@@ -199,7 +199,7 @@ typealias Function = @convention(c) (NSObject, Selector, NSObject, @escaping Com
 - **編譯工具**：`swift` 指令來自 Xcode 或 Xcode Command Line Tools，新的 Mac 沒有時用 `xcode-select --install` 安裝。
 - **要連的 iPad**：名稱寫在 `my-script` 這類包裝用的腳本、或自己加的設定檔裡時，不在版本控制裡的檔案不會跟著程式碼過去，要在新的 Mac 上重設。
 - **原本那台 Mac 的連線**：換機之前先中斷，否則連線會回報 `-455`。
-- **macOS 的版本**：這篇列出的方法與輸出取自 15.3.1。版本不同時，先執行〈列出 SidecarDisplayManager 的方法與參數〉的程式，確認 `sharedManager`、`devices`、`connectedDevices`、`connectToDevice:completion:` 與 `disconnectFromDevice:completion:` 還在，而且型別編碼相同；型別編碼改變而腳本照舊的宣告呼叫時，程式會讀錯參數。
+- **macOS 的版本**：這篇列出的方法與輸出取自 15.3.1；同一支腳本在 26.5 上也能連線，代表用到的方法在這兩個版本都能呼叫。換到其他版本時，先執行〈列出 SidecarDisplayManager 的方法與參數〉的程式，確認 `sharedManager`、`devices`、`connectedDevices`、`connectToDevice:completion:` 與 `disconnectFromDevice:completion:` 還在，而且型別編碼相同；型別編碼改變而腳本照舊的宣告呼叫時，程式會讀錯參數。
 
 ## 判斷標準：什麼情形適合用私有 framework 連線
 
