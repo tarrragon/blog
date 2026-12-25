@@ -12,7 +12,7 @@ aliases: ["/python-advanced/06-rust-extensions/case-studies/pyo3-parser/"]
 ## 先備知識
 
 - [模組五：用 Rust 擴展 Python](/programming/python/advanced/06-rust-extensions/)
-- Rust 基礎語法
+- Rust 基礎語法，見 [Rust 入門：Cargo、型別、所有權與借用](/programming/rust/basic/)
 - [5.1 Cython 加速](/programming/python/advanced/05-c-extensions/case-studies/cython-markdown/)
 
 ## 問題背景

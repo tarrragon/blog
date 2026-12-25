@@ -290,7 +290,7 @@ fn process_owned(buffer: Vec<u8>);  // own，move 後 caller 不能再用
 fn process_shared(buffer: Arc<[u8]>);  // 跨 thread 安全共享
 ```
 
-Rust 的 ownership / borrow 系統把記憶體管理 / 並發安全相關的 doc 幾乎完全變成型別。寫 Rust 的 function doc 多半短得驚人——大部分 contract 已經編進簽章。
+Rust 的 ownership / borrow 系統把記憶體管理 / 並發安全相關的 doc 幾乎完全變成型別。寫 Rust 的 function doc 多半短得驚人——大部分 contract 已經編進簽章。參數寫成 `&T`、`&mut T` 或 `T` 各代表什麼約定，見 [借用：& 與 &mut 的用法、同時存在的限制與有效期間](/programming/rust/basic/03-ownership/borrowing/) 的〈依函式對參數的操作選擇參數型別〉。
 
 ### TypeScript：discriminated union 取代條件 flag doc
 

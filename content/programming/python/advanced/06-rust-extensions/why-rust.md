@@ -47,6 +47,8 @@ fn main() {
 }
 ```
 
+移動之後的錯誤訊息、值釋放的時機與 `clone` 的取捨，見 [所有權的移動、Copy 與 Clone：指定與傳參數之後的原變數](/programming/rust/basic/03-ownership/move-copy-clone/)；`&` 與 `&mut` 的限制見 [借用：& 與 &mut 的用法、同時存在的限制與有效期間](/programming/rust/basic/03-ownership/borrowing/)。
+
 與 C/C++ 的對比：
 
 ```c
@@ -419,6 +421,8 @@ pydantic-core - Pydantic v2 的核心
 ## 【入門】Rust 基礎概念
 
 ### 給 Python 開發者的快速入門
+
+以下只列出語法的樣子。每一種寫法的規則與違反時的編譯錯誤，見 [Rust 入門：Cargo、型別、所有權與借用](/programming/rust/basic/)；那裡以 Dart 對照，沒寫過 Dart 的讀者可以略過對照的句子。
 
 ```rust
 // 變數與型別

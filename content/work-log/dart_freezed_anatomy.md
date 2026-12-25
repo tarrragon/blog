@@ -195,6 +195,8 @@ data class PeriodReport(val date: String, val grossAmount: BigDecimal)
 struct PeriodReport { date: String, grossAmount: Decimal }
 ```
 
+`derive` 讓編譯器依欄位產生這些行為的實作，見 [struct 與 impl：欄位、方法與自動產生的行為](/programming/rust/basic/02-types/struct-impl/)。
+
 ```typescript
 // TypeScript —— 結構型別 + 解構即拷貝
 type PeriodReport = { date: string; grossAmount: Decimal };

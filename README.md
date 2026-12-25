@@ -24,6 +24,7 @@ Tarragon 的個人技術部落格。內容涵蓋後端工程教學系列、開�
 | ---------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | [programming/go/](./content/programming/go/)         | Go 語言教材（語言精神 + 工程實踐 + 並發 / WebSocket / 服務架構）                                                       |
 | [programming/python/](./content/programming/python/) | Python 教材（Hook 系統 + 內部機制 / 擴展開發）                                                                         |
+| [programming/rust/](./content/programming/rust/)     | Rust 教材（從 Dart 的使用經驗學 Cargo、型別、所有權與借用）                                                            |
 | [backend/](./content/backend/)                       | 語言無關的後端能力 — 資料庫、快取、訊息佇列、觀測、部署、可靠性                                                        |
 | [cli/](./content/cli/)                               | CLI 圖形化工具 — TUI / ASCII 圖表 / 多工器 / 遠端操作選型                                                              |
 | [devops/](./content/devops/)                         | 服務上線、基礎設施（IaC、身分憑證、網路、環境分離）、CI/CD、運行期維運（負載、擴展、容量、成本）與非伺服器端程式的監控 |
