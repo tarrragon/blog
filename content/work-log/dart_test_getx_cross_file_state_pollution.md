@@ -7,6 +7,8 @@ description: "`flutter test` 整套跑隨機 fail、單獨跑該 file 卻 100% �
 tags: ["dart", "flutter", "test", "getx", "debugging", "flaky"]
 ---
 
+> **成因待重新查證**（2026-12-25）：本篇把根因歸給「多個測試檔在同一個 process 共用 GetX 容器」，後來的查證與這個推論不符。Dart 3.11.1 的 `dart test` 實測時，每個測試檔的靜態變數各自獨立；Flutter 3.41.3 的 `flutter test` 原始碼（`flutter_tester_device.dart`）預設替每個測試檔啟動一個 `flutter_tester` 行程。事故當時的版本沒有重新測試，所以真正的成因還不確定。用 `-1` 第一次出現的位置找出失敗的測試，不受這一點影響；在 `setUp` 重設仍能清除同一個檔案裡前一個測試留下的狀態。
+
 > **事故類型**：cross-file 狀態污染、dart test runner 同 process 共用 GetX
 > **症狀**：`flutter test` 約 50% 機率隨機失敗、每次失敗的 test 不固定；單獨跑該 test file 100% 通過
 > **根因**：dart test runner 在同 process 內跑多個 test file 共用 GetX 容器；前面 file 的 setUp 留下殘留（測試 mode 旗標、未 dispose 的 controller、stream subscription）污染後面 file 的測試環境

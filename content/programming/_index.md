@@ -12,13 +12,13 @@ tags: ["programming", "python", "go", "php", "flutter", "rust"]
 
 列表頁依 weight 排出子分類，前四個沿用搬移之前首頁列出這些系列的順序：
 
-| weight | 子分類                           | 收錄                                                                                            | 排在這個位置的理由                                   |
-| ------ | -------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| 1      | [Python](/programming/python/)   | 入門：以 Hook 系統為範例的語言基礎與重構；進階：asyncio、元編程、CPython 內部機制、C/Rust 擴展  | 沿用首頁順序                                         |
-| 2      | [Go](/programming/go/)           | 入門：語言精神、型別、標準函式庫、錯誤處理與測試；進階：並發模式、WebSocket、runtime 與服務架構 | 沿用首頁順序                                         |
-| 3      | [PHP](/programming/php/)         | PHP 在伺服器上的執行模型：CGI、mod_php、FastCGI、PHP-FPM、OPcache、常駐 worker                  | 範圍只有伺服器上的執行模型，比 Python 與 Go 的系列窄 |
-| 4      | [Flutter](/programming/flutter/) | Dart 型別設計、狀態與渲染、測試策略與工具鏈                                                     | 框架層教材，章節從 work-log 的 case 聚類             |
-| 5      | [Rust](/programming/rust/)       | 入門：Cargo 與專案結構、`struct` 與 `enum`、集合、所有權與借用、`Option` 與 `Result`、測試      | 最晚加入；以 Dart 對照，排在 Flutter 之後            |
+| weight | 子分類                           | 收錄                                                                                               | 排在這個位置的理由                                   |
+| ------ | -------------------------------- | -------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| 1      | [Python](/programming/python/)   | 入門：以 Hook 系統為範例的語言基礎與重構；進階：asyncio、元編程、CPython 內部機制、C/Rust 擴展     | 沿用首頁順序                                         |
+| 2      | [Go](/programming/go/)           | 入門：語言精神、型別、標準函式庫、錯誤處理與測試；進階：並發模式、WebSocket、runtime 與服務架構    | 沿用首頁順序                                         |
+| 3      | [PHP](/programming/php/)         | PHP 在伺服器上的執行模型：CGI、mod_php、FastCGI、PHP-FPM、OPcache、常駐 worker                     | 範圍只有伺服器上的執行模型，比 Python 與 Go 的系列窄 |
+| 4      | [Flutter](/programming/flutter/) | Dart 型別設計、狀態與渲染、測試策略與工具鏈                                                        | 框架層教材，章節從 work-log 的 case 聚類             |
+| 5      | [Rust](/programming/rust/)       | 入門：Cargo 與專案結構、`struct` 與 `enum`、集合、所有權與借用、`Option` 與 `Result`、測試、執行緒 | 最晚加入；以 Dart 對照，排在 Flutter 之後            |
 
 語言子分類之內，入門（`basic/`，weight 1）排在進階（`advanced/`，weight 2）之前：進階系列的目標讀者是讀完入門系列的人。
 

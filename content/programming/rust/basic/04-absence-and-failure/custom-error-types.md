@@ -169,7 +169,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 Error: Os { code: 2, kind: NotFound, message: "No such file or directory" }
 ```
 
-`dyn Error` 表示「某一種實作了 `Error` 的型別，執行時才知道是哪一種」。不同的錯誤大小不同，`Box` 把它放在另外配置的記憶體裡，變數裡只放固定大小的指標，回傳型別的大小才能固定。錯誤要從另一條執行緒傳回來時，型別寫成 `Box<dyn Error + Send + Sync>`，多出的兩項要求錯誤能交給其他執行緒。
+`dyn Error` 表示「某一種實作了 `Error` 的型別，執行時才知道是哪一種」。不同的錯誤大小不同，`Box` 把它放在另外配置的記憶體裡，變數裡只放固定大小的指標，回傳型別的大小才能固定。錯誤要從另一條執行緒傳回來時，型別寫成 `Box<dyn Error + Send + Sync>`，多出的兩項要求錯誤能交給其他執行緒，並能由好幾個執行緒同時參考，見 [把資料交給執行緒：spawn、move、Send 與 'static](/programming/rust/basic/06-threads/send-and-static/) 與 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)。
 
 `?` 只轉換型別，不會補上正在處理哪個檔案，所以上面的訊息沒有檔名。文字也能轉成 `Box<dyn Error>`，用 `map_err` 就能補上：
 

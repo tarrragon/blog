@@ -99,7 +99,7 @@ match maybe_value {
 
 ### 並行安全
 
-Rust 的類型系統在編譯時防止資料競爭：
+Rust 的類型系統在編譯時防止資料競爭。下面用到的 `move` 與編譯器的檢查在 [把資料交給執行緒：spawn、move、Send 與 'static](/programming/rust/basic/06-threads/send-and-static/)，`Arc` 與 `Mutex` 在 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)：
 
 ```rust
 use std::thread;
