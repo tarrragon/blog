@@ -6,7 +6,7 @@ weight: 2
 tags: ["rust", "enum", "pattern-matching", "dart"]
 ---
 
-一個值只會是幾種情形之一時，Rust 用 `enum` 表示。本篇依序說明宣告各種情形與它們帶的資料、用 `match` 依情形取出資料、漏寫一種情形時的編譯錯誤、替情形加上條件、只處理一種情形的 `if let`、標準函式庫用同一套機制定義的 `Option` 與 `Result`，以及一組值該用 `struct` 還是 `enum` 的選擇依據。對照的對象是 Dart 的 `enum`、`sealed class` 與 `switch`。`Option` 與 `Result` 在這裡只交代它們是什麼，錯誤怎麼往上傳遞不在本篇範圍。
+一個值只會是幾種情形之一時，Rust 用 `enum` 表示。本篇依序說明宣告各種情形與它們帶的資料、用 `match` 依情形取出資料、漏寫一種情形時的編譯錯誤、替情形加上條件、只處理一種情形的 `if let`、標準函式庫用同一套機制定義的 `Option` 與 `Result`，以及一組值該用 `struct` 還是 `enum` 的選擇依據。對照的對象是 Dart 的 `enum`、`sealed class` 與 `switch`。`Option` 與 `Result` 在這裡只交代它們是什麼；取值與給預設值的方法在 [Option 與 let else：取值、預設值與提早離開](/programming/rust/basic/04-absence-and-failure/option-let-else/)，錯誤怎麼往外傳在 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/)。
 
 範例都是完整的程式，可以整段貼進 `src/main.rs` 執行；例外是說明 `Option` 與 `Result` 的那一節，裡面簡化過的宣告，以及取自一支真實磁碟監控程式的函式，都不能單獨執行。錯誤訊息取自 rustc 1.101.0，只節錄指出錯誤位置與正文用到的部分。
 
@@ -179,7 +179,7 @@ fn title(sample: &io::Result<DiskSpace>) -> String {
 
 `io::Result<DiskSpace>` 是錯誤型別固定為輸入輸出錯誤的 `Result`，`to_owned()` 用在文字上時與 `to_string()` 的結果相同。`space` 也是參考，用點號讀取欄位時，編譯器會自動找到它指向的值，不必寫 `*`。讀取函式若改用數字 0 表示失敗，畫面會顯示 0，與磁碟用完無法區分；用 `Result` 表示時，失敗是型別的一部分，寫 `match` 的人必須決定失敗要顯示什麼。
 
-`Option` 與 `Result` 另有 `unwrap()` 與 `expect()` 方法，略過失敗的處理直接取值，代價是遇到 `None` 或 `Err` 時程式會中止，這種中止稱為 panic。讀程式時看到它們，就知道寫的人認為那裡不會失敗，或還沒處理失敗。另一種常見的寫法是在運算式結尾加上 `?`：成功時取出值，失敗時讓目前的函式提早回傳那個錯誤。
+`Option` 與 `Result` 另有 `unwrap()` 與 `expect()` 方法，略過失敗的處理直接取值，代價是遇到 `None` 或 `Err` 時中止目前的執行緒，這種中止稱為 panic；發生在 `main` 所在的執行緒時，整支程式跟著結束。讀程式時看到它們，就知道寫的人認為那裡不會失敗，或還沒處理失敗。另一種常見的寫法是在運算式結尾加上 `?`：成功時取出值，失敗時讓目前的函式提早回傳那個錯誤，用法在 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/)。
 
 ## 選擇 struct 或 enum
 

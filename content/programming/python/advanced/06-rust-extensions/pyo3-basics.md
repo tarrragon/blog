@@ -480,6 +480,8 @@ impl Cat {
 
 ### PyResult 與錯誤轉換
 
+`?`、`map_err` 與 `From` 的規則見 [把不同來源的錯誤合成一種型別：From、map_err 與 Box dyn Error](/programming/rust/basic/04-absence-and-failure/custom-error-types/)。
+
 ```rust
 use pyo3::prelude::*;
 use pyo3::exceptions::{PyValueError, PyTypeError, PyIOError};

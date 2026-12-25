@@ -257,7 +257,7 @@ pub struct DiskSpace {
 | 沒有列出 `Copy` 的 `struct`、`enum`                          | 移動，即使欄位全部是整數                                 | 不能使用                               |
 | 實作了 `Clone` 的型別，寫成 `a.clone()` 時                   | 依型別的 `Clone` 產生另一份                              | 可以使用                               |
 
-`for item in a` 走訪 `Vec` 時同樣會移動 `a`，迴圈之後不能再使用它；寫成 `for item in &a` 時只借用，迴圈之後仍然可以使用。
+`for item in a` 走訪 `Vec` 時同樣會移動 `a`，迴圈之後不能再使用它；寫成 `for item in &a` 時只借用，迴圈之後仍然可以使用。各種寫法的對照在 [集合與走訪：Vec、VecDeque、HashMap 與迭代器](/programming/rust/basic/02-types/collections-iteration/)。
 
 變數宣告成 `let mut` 時，移動之後可以指定一個新的值給它，指定之後又能使用。
 

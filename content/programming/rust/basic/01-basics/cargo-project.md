@@ -133,7 +133,7 @@ test disk_space::tests::shows_one_decimal ... ok
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
 ```
 
-測試模組位於被測程式的底下，所以也能呼叫沒有寫 `pub` 的函式。只透過公開的函式與型別測試時，測試放在專案根目錄的 `tests/`，位置與 Dart 的 `test/` 相近。放在 `tests/` 的測試能呼叫的函式，只有函式庫的入口檔 `src/lib.rs` 公開的那些。這個範例只有 `src/main.rs`，`tests/` 裡的測試只能啟動整支執行檔、檢查它的輸出；被測的函式位於 `src/lib.rs` 時，`tests/` 裡的測試才能呼叫它。
+測試模組位於被測程式的底下，所以也能呼叫沒有寫 `pub` 的函式。只透過公開的函式與型別測試時，測試放在專案根目錄的 `tests/`，位置與 Dart 的 `test/` 相近。放在 `tests/` 的測試能呼叫的函式，只有函式庫的入口檔 `src/lib.rs` 公開的那些。這個範例只有 `src/main.rs`，`tests/` 裡的測試只能啟動整支執行檔、檢查它的輸出；被測的函式位於 `src/lib.rs` 時，`tests/` 裡的測試才能呼叫它。結果取決於時間或磁碟的程式怎麼測試，在 [測試與假物件：控制外部條件、共用狀態與偶發失敗](/programming/rust/basic/05-testing/fakes-and-flaky-tests/)。
 
 ## 加入套件與版本範圍
 

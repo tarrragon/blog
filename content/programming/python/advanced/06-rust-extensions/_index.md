@@ -34,7 +34,7 @@ aliases: ["/python-advanced/06-rust-extensions/"]
 ## 先備知識
 
 - 進階系列 [模組四：CPython 內部機制](/programming/python/advanced/04-cpython-internals/)
-- 基本的 Rust 語言知識：所有權、借用、`Option` 與 `Result` 見 [Rust 入門：Cargo、型別、所有權與借用](/programming/rust/basic/)，那裡以 Dart 對照，沒寫過 Dart 也讀得懂；生命週期與 `?` 運算子那裡還沒有文章，見 [The Rust Programming Language](https://doc.rust-lang.org/book/)
+- 基本的 Rust 語言知識：所有權、借用、`Option`、`Result` 與 `?` 見 [Rust 入門：Cargo、型別、所有權與借用](/programming/rust/basic/)，那裡以 Dart 對照，沒寫過 Dart 也讀得懂；生命週期那裡還沒有文章，見 [The Rust Programming Language](https://doc.rust-lang.org/book/)
 
 ## 學習時間
 

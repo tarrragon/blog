@@ -96,7 +96,7 @@ class NetworkError extends GetUserError {
 }
 ```
 
-Result / Either pattern 把 error 從「invisible exception」升級成「型別簽章可見的回傳值」。Caller 必須處理（編譯不過 if not handled），不會漏掉 error path。
+Result / Either pattern 把 error 從「invisible exception」升級成「型別簽章可見的回傳值」。Caller 要取得成功的值，就得先處理失敗的情形；整個回傳值都沒有用到時不一定擋得住，例如 Rust 只提出警告，見 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/)。
 
 代價：寫法比 throw 多一些；不是所有 codebase 都採用這個 pattern。但對核心 service 介面值得。
 
