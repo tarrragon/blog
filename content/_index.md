@@ -29,7 +29,7 @@ tags: ["首頁", "教學", "工程筆記"]
   - [Go](/programming/go/)：[入門](/programming/go/basic/)理解 Go 語言精神與核心開發能力；[進階](/programming/go/advanced/)深入 Go 並發、WebSocket、runtime 與服務架構
   - [PHP 伺服器執行模型](/programming/php/)：CGI、mod_php、FastCGI、PHP-FPM、OPcache 到常駐 worker，PHP 在伺服器上被執行的方式與各自的成本
   - [Flutter 實戰指南](/programming/flutter/)：Dart 型別設計、狀態與渲染、測試策略與工具鏈，從實際專案 case 抽出判斷標準
-  - [Rust](/programming/rust/)：[入門](/programming/rust/basic/)以 Dart 的使用經驗為起點，說明 Cargo、型別與集合、所有權與借用、錯誤處理、測試與執行緒
+  - [Rust](/programming/rust/)：[入門](/programming/rust/basic/)以 Dart 的使用經驗為起點，說明 Cargo、型別與集合、所有權與借用、錯誤處理、測試與執行緒；[進階](/programming/rust/advanced/)說明資源的歸還、多執行緒程式的關閉與 `async`
 - [程式基礎：資料表示、編碼與底層機制](/fundamentals/)：一種機制或一種資料表示怎麼運作的教學系列，範圍以底下各模組收錄的主題為準，各語言系列寫到這類機制時引用這裡的概念
   - [媒體](/fundamentals/media/)：編碼格式與容器格式、播放管線與音訊時鐘、時間誤差的量測，目前收錄音訊
 - [軟體設計：設計原則與 DDD 領域驅動設計](/software-design/)：語言無關的設計理論，各語言系列引用這裡的定義

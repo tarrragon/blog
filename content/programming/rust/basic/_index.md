@@ -20,7 +20,7 @@ tags: ["rust", "dart"]
 | [測試](/programming/rust/basic/05-testing/)                         | [測試與假物件：控制外部條件、共用狀態與偶發失敗](/programming/rust/basic/05-testing/fakes-and-flaky-tests/)                                                                                                                                                                                                                                                                                                                          |
 | [執行緒](/programming/rust/basic/06-threads/)                       | [把資料交給執行緒：spawn、move、Send 與 'static](/programming/rust/basic/06-threads/send-and-static/)、[用 channel 在執行緒之間傳送資料：mpsc、接收結束的條件與等待上限](/programming/rust/basic/06-threads/channel/)、[停止背景執行緒並完成收尾：停止要求、recv_timeout 與 join](/programming/rust/basic/06-threads/stopping-threads/)、[多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/) |
 
-所有權的三篇依序相接：借用處理移動之後不能再使用的限制，`self` 的寫法把借用的規則用在方法上。集合與走訪那一篇用到借用的規則，讀過所有權那一章再讀比較順；它放在型別那一章，因為讀者找的是集合型別。
+所有權的三篇依序相接：借用處理移動之後不能再使用的限制，`self` 的寫法把借用的規則用在方法上。集合與走訪那一篇用到借用的規則，讀過所有權那一章再讀比較順；它放在型別那一章，因為讀者找的是集合型別。資源的歸還、多執行緒程式的關閉、略過錯誤的條件與 `async` 在 [Rust 進階](/programming/rust/advanced/)。
 
 ## 教學寫作方向
 

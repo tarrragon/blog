@@ -8,7 +8,7 @@ tags: ["rust", "concurrency", "ownership", "dart"]
 
 一項工作要在背景執行時，Rust 程式可以把它連同需要的資料交給另一個執行緒。本篇說明用 `thread::spawn` 建立執行緒、用 `join` 等待它結束並取得結果、用 `move` 讓執行緒取得資料的所有權、`'static` 對借用的限制、用 `thread::scope` 借用區域變數的做法、`Send` 排除的型別、泛型函式建立執行緒時要寫的條件，以及依錯誤代碼判斷哪一項條件不符合。泛型函式的案例取自一支磁碟監控程式，對照的對象是 Dart 的 isolate。執行緒開始之後怎麼繼續傳送資料，在 [用 channel 在執行緒之間傳送資料：mpsc、接收結束的條件與等待上限](/programming/rust/basic/06-threads/channel/)。
 
-`async` 不在本篇範圍。除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs`；示範編譯錯誤的範例，貼上之後得到的是文中列出的錯誤。錯誤訊息取自 rustc 1.101.0，只節錄指出錯誤位置與正文用到的部分。
+什麼時候用執行緒、什麼時候用 `async`，在 [在 async 程式裡執行同步的工作：spawn_blocking、數量上限與取消](/programming/rust/advanced/blocking-work-in-async/)。除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs`；示範編譯錯誤的範例，貼上之後得到的是文中列出的錯誤。錯誤訊息取自 rustc 1.101.0，只節錄指出錯誤位置與正文用到的部分。
 
 ## 執行緒的建立與等待
 

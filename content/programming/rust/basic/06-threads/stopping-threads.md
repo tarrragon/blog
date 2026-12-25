@@ -8,7 +8,7 @@ tags: ["rust", "concurrency", "channel", "dart"]
 
 定時執行的背景工作要能停止，而且停止之前可能還有資料要寫完。本篇說明用 channel 送出停止要求、用 `recv_timeout` 讓定時工作在等待期間也能停止、`join` 等待收尾完成、用 `struct` 保存執行緒並提供停止的方法，以及依工作有沒有等待選擇停止的寫法。停止流程的案例取自一支磁碟監控程式，對照的對象是 Dart 的 isolate。channel 的傳送、接收與 `recv_timeout` 的回傳值，在 [用 channel 在執行緒之間傳送資料：mpsc、接收結束的條件與等待上限](/programming/rust/basic/06-threads/channel/)。
 
-`async` 工作的取消，以及伺服器等待處理中的要求完成，不在本篇範圍。除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs` 執行，輸出取自 rustc 1.101.0。
+伺服器等待處理中的要求完成再關閉，在 [多執行緒程式的正常關閉：Condvar、時間上限與叫醒等待中的執行緒](/programming/rust/advanced/graceful-shutdown-condvar/)；取消 `async` 工作之後的狀態，在 [在 async 程式裡執行同步的工作：spawn_blocking、數量上限與取消](/programming/rust/advanced/blocking-work-in-async/)。除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs` 執行，輸出取自 rustc 1.101.0。
 
 ## 用 recv_timeout 停止定時工作
 

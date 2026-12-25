@@ -8,7 +8,7 @@ tags: ["rust", "concurrency", "mutex", "dart"]
 
 好幾個執行緒要讀取或修改同一份資料時，Rust 把「誰持有」與「誰可以修改」分成兩個型別處理。本篇說明 `Arc` 的共同持有與讀取限制、`Mutex` 的輪流修改、`Sync` 排除的型別、鎖解開的時機、重複鎖定與死結、持有鎖時發生 panic 的後果、縮短持有時間的寫法與界線，以及共用資料與 channel 的選擇依據。案例取自一支磁碟監控程式接收檔案變動通知的程式碼，對照的對象是 Dart 的 isolate。資料交給執行緒的條件 `Send` 與 `'static` 在 [把資料交給執行緒：spawn、move、Send 與 'static](/programming/rust/basic/06-threads/send-and-static/)。
 
-讀多寫少時使用的 `RwLock`、等待條件成立的 `Condvar`，以及 `async` 的鎖不在本篇範圍。除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs`；示範編譯錯誤的範例，貼上之後得到的是文中列出的錯誤。輸出取自 rustc 1.101.0，錯誤訊息只節錄正文用到的部分。
+讀多寫少時使用的 `RwLock` 與 `async` 的鎖不在本篇範圍；等待資料符合某個條件的 `Condvar` 在 [多執行緒程式的正常關閉：Condvar、時間上限與叫醒等待中的執行緒](/programming/rust/advanced/graceful-shutdown-condvar/)。除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs`；示範編譯錯誤的範例，貼上之後得到的是文中列出的錯誤。輸出取自 rustc 1.101.0，錯誤訊息只節錄正文用到的部分。
 
 ## Arc：讓多個執行緒共同持有一個值
 

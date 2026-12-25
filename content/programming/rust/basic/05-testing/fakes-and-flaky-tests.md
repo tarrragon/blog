@@ -248,7 +248,7 @@ match stream.set_read_timeout(Some(WAIT)) {
 
 ### 確認偶發失敗已經修好
 
-兩個成因都修正之後，同樣執行 1,000 次都通過。失敗率約 5% 時，每次有 95% 的機會通過，連續 10 次都通過的機會是 0.95 的 10 次方，大約六成，所以執行幾次都沒有失敗，不足以證明已經修好；要先找出是哪兩件事的先後不固定，再確認修改之後，測試結果不再受這個先後順序影響。偶發失敗（flaky test）的其他成因與診斷步驟，在 [Flaky test 根因分類](/testing/05-test-design-judgment/flaky-test-root-cause/)。
+兩個成因都修正之後，同樣執行 1,000 次都通過。失敗率約 5% 時，每次有 95% 的機會通過，連續 10 次都通過的機會是 0.95 的 10 次方，大約六成，所以執行幾次都沒有失敗，不足以證明已經修好；要先找出是哪兩件事的先後不固定，再確認修改之後，測試結果不再受這個先後順序影響。由測試自己決定先後的寫法，在 [用 let _ 略過錯誤的條件：中斷連線失效的案例與控制先後的測試](/programming/rust/advanced/ignored-errors/)。偶發失敗（flaky test）的其他成因與診斷步驟，在 [Flaky test 根因分類](/testing/05-test-design-judgment/flaky-test-root-cause/)。
 
 ## 故意改壞程式來確認測試有用
 

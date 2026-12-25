@@ -120,7 +120,7 @@ warning: unused `Result` that must be used
   = note: this `Result` may be an `Err` variant, which should be handled
 ```
 
-程式仍然能執行，刪除失敗而畫面印出「完成」。確定不需要處理時，寫成 `let _ = fs::remove_file(...);`，警告就會消失，讀的人也知道這是決定過的；旁邊適合寫一句註解，說明失敗為什麼沒有關係。
+程式仍然能執行，刪除失敗而畫面印出「完成」。確定不需要處理時，寫成 `let _ = fs::remove_file(...);`，警告就會消失，讀的人也知道這是決定過的；旁邊適合寫一句註解，說明失敗為什麼沒有關係。怎麼確認每一種失敗都不需要處理，在 [用 let _ 略過錯誤的條件：中斷連線失效的案例與控制先後的測試](/programming/rust/advanced/ignored-errors/)。
 
 ## 依錯誤的種類分開處理
 

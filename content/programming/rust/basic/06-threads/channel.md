@@ -104,7 +104,7 @@ fn main() {
 
 接收端在另一個執行緒時也一樣。背景執行緒用 `for value in receiver` 處理資料，而 `main` 持有傳送端時，`main` 要先 `drop(sender)` 再呼叫 `join`。順序相反時，`main` 等待執行緒結束，執行緒等待下一筆資料，程式就停在那裡。
 
-接收端先釋放時，`send` 回傳 `Err`，裡面是沒有送出的值。接收端可能已經釋放、而這是預期中的情形時，寫成 `let _ = sender.send(value);` 略過結果；`let _ =` 表示刻意不使用它，沒有寫時編譯器會對未處理的 `Result` 提出警告。
+接收端先釋放時，`send` 回傳 `Err`，裡面是沒有送出的值。接收端可能已經釋放、而這是預期中的情形時，寫成 `let _ = sender.send(value);` 略過結果；`let _ =` 表示刻意不使用它，沒有寫時編譯器會對未處理的 `Result` 提出警告。什麼時候可以略過，在 [用 let _ 略過錯誤的條件：中斷連線失效的案例與控制先後的測試](/programming/rust/advanced/ignored-errors/)。
 
 Dart 的 `ReceivePort` 不會得知傳送的一方已經結束：傳送的 isolate 結束之後，`ReceivePort` 仍然開著，要自己呼叫 `close`，否則程式不會結束。
 
