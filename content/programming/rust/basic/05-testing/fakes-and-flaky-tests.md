@@ -138,16 +138,15 @@ pub struct Moment {
 
 分成兩個，是因為使用者可能調整電腦的時鐘，用顯示的時間計算經過多久會出錯。產生 `Moment` 的位置只有一個，判斷事件的程式都使用傳入的 `Moment`，不自己讀取時鐘。
 
-以下的測試檢查一件在真實環境難以重現的事：電腦睡眠八小時、醒來後可用空間少了 3 GB，這不能算成突然減少：
+可用空間在 60 秒內減少 500 MB 以上時，磁碟監控程式記錄一個「突然減少」事件，內容包括開始與結束的時間、結束的原因，每個事件寫成一個檔案。以下的測試檢查一件在真實環境難以重現的事：電腦睡眠八小時，醒來後第一次取樣時，可用空間比睡眠之前少了 3 GB。無法得知這 3 GB 是在八小時裡的什麼時候減少的，所以不能算成突然減少：
 
 ```rust
 let mut monitor = TestMonitor::start(20 * GB);
 monitor.cause_sudden_event();
 let before_sleep = monitor.now.at;
-monitor.advance(Duration::from_secs(8 * 3600));
+monitor.sleep(Duration::from_secs(8 * 3600));
 monitor.consume(3 * GB);
-monitor.sample();
-monitor.run_seconds(5);
+monitor.run_seconds(6);
 
 let files = monitor.event_files();
 assert_eq!(files.len(), 1);
@@ -155,9 +154,25 @@ assert_eq!(files[0].event.end_reason, Some(EndReason::Interrupted));
 assert!(files[0].event.ended_at.unwrap() <= before_sleep);
 ```
 
-`TestMonitor` 是測試用的輔助型別，`advance` 只是把時間的數字加上八小時，`consume` 把假的可用空間減少 3 GB。`cause_sudden_event` 先製造一次突然減少，讓一個事件處於進行中。睡眠之後 `files.len()` 是 1，表示醒來後減少的 3 GB 沒有另外產生事件；原本的事件以 `Interrupted`（中斷）結束，結束時間不晚於睡眠之前。
+`TestMonitor` 是測試用的輔助型別，`sleep` 只是把 `at` 的數字加上八小時，`consume` 把假的可用空間減少 3 GB，`run_seconds` 讓時間逐秒前進並取樣。`cause_sudden_event` 先製造一次突然減少，讓一個事件處於進行中。睡眠之後 `files.len()` 是 1，表示睡眠前後相差的 3 GB 沒有另外產生事件；原本的事件以 `Interrupted`（中斷）結束，結束時間不晚於開始睡眠的時間。
 
-`advance` 把 `at` 與 `uptime` 都加上八小時，這一點與真實的 macOS 不同。這支程式的 `uptime` 取自標準函式庫的 `Instant`，在 macOS 上，電腦睡眠時它不會前進，所以程式判斷睡眠的依據是兩次取樣的 `at` 相隔太久。如果改用 `uptime` 判斷，這個測試仍然會通過，在真實的 Mac 上卻偵測不到睡眠。
+假的時間要照真實時間的方式前進，測試的結果才可信。這支程式的 `uptime` 取自標準函式庫的 `Instant`，在 macOS 上，電腦睡眠時它不會前進，所以程式判斷睡眠的依據是兩次取樣的 `at` 相隔太久。這個測試的第一版沒有 `sleep`，而是用 `advance` 把 `at` 與 `uptime` 都加上八小時；當時的程式用 `at` 判斷，結果是對的，但之後如果有人改用 `uptime` 判斷，測試仍然會通過，在真實的 Mac 上卻偵測不到睡眠。修正之後，兩個方法分別代表電腦醒著與睡眠：
+
+```rust
+/// 電腦醒著經過一段時間。
+pub fn advance(&mut self, by: Duration) {
+    self.now.uptime += by;
+    self.sleep(by);
+}
+
+/// 電腦睡眠一段時間。只有 `at` 前進，因為 macOS 的 `uptime` 不含睡眠時間。
+pub fn sleep(&mut self, by: Duration) {
+    let millis = self.now.at.unix_millis() + i64::try_from(by.as_millis()).unwrap();
+    self.now.at = Timestamp::from_unix_millis(millis);
+}
+```
+
+磁碟監控程式的開發者把判斷故意改成使用 `uptime`，用 `sleep` 的測試失敗，用 `advance` 的第一版仍然通過，確認了新的寫法能發現這種錯誤。這項檢查沒有讓電腦實際睡眠；`Instant` 是否包含睡眠時間依作業系統而不同，標準函式庫的文件沒有保證。
 
 這支程式的測試只替換系統資料、提醒與時間，事件檔與連線用的都是真的，放在暫存資料夾裡。
 

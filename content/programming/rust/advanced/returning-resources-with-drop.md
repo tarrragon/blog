@@ -97,7 +97,7 @@ fn main() {
 
 執行緒裡的 `_slot` 在 panic 之後歸還名額，`main` 裡的 `_slot` 沒有。`std::process::exit` 立刻結束程式，不釋放任何值。其他不執行 `Drop` 的情形如下：
 
-- **程式收到結束訊號而沒有處理**：在終端機按 Ctrl+C，或系統要求程式結束而送出 SIGTERM 時，預設都會直接結束程式。
+- **程式收到結束訊號而沒有處理**：在終端機按 Ctrl+C，或系統要求程式結束而送出 SIGTERM 時，預設都會直接結束程式。容器裡的例外與接收訊號的寫法，在 [async 伺服器的正常關閉：接收 SIGTERM、時間上限與還在執行的同步寫入](/programming/rust/advanced/async-server-shutdown/)。
 - **程式被系統強制結束**，例如記憶體不足時。
 - **`main` 結束時還在執行的其他執行緒**：它們直接中止，手上的值不會釋放。
 - **專案設定檔 `Cargo.toml` 指定 `panic = "abort"`**：panic 會直接結束程式。

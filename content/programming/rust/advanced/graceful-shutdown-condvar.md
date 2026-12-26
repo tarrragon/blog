@@ -8,7 +8,7 @@ tags: ["rust", "concurrency", "shutdown", "dart"]
 
 每條連線用一個執行緒處理的伺服器要關閉時，執行緒可能正停在等待：等新的連線，或等對方送資料。Rust 的標準函式庫沒有從外面中止執行緒的方法，所以負責關閉的程式要針對每一種等待，讓停在那裡的執行緒醒來並自己結束。停止接受新工作、等待處理中的工作完成再結束的關閉方式，稱為正常關閉（graceful shutdown）。本篇說明用 `Condvar` 等待其他執行緒完成、等待時檢查條件的理由、時間上限、一個可以執行的伺服器怎麼依序關閉、各步驟的順序與理由，以及依要等待的工作選擇寫法。案例取自一支磁碟監控程式，對照的對象是 Dart 的 `ServerSocket`。
 
-只有一個背景執行緒要停止時，用 channel 送出要求就夠，寫法在 [停止背景執行緒並完成收尾：停止要求、recv_timeout 與 join](/programming/rust/basic/06-threads/stopping-threads/)。`Mutex` 的用法在 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)。`async` 伺服器與接收作業系統的結束訊號不在本篇範圍，但正式的程式需要後者：沒有接收時，按 Ctrl+C 會直接結束程式，本篇的關閉步驟與 `Drop` 都不會執行。接收訊號要用套件，收到之後由主執行緒呼叫本篇的 `close`。
+只有一個背景執行緒要停止時，用 channel 送出要求就夠，寫法在 [停止背景執行緒並完成收尾：停止要求、recv_timeout 與 join](/programming/rust/basic/06-threads/stopping-threads/)。`Mutex` 的用法在 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)。`async` 伺服器的關閉在 [async 伺服器的正常關閉：接收 SIGTERM、時間上限與還在執行的同步寫入](/programming/rust/advanced/async-server-shutdown/)。用執行緒的程式怎麼接收作業系統的結束訊號不在本篇範圍，但正式的程式需要它：沒有接收時，按 Ctrl+C 會直接結束程式，本篇的關閉步驟與 `Drop` 都不會執行。接收訊號要用套件，收到之後由主執行緒呼叫本篇的 `close`。
 
 除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs` 執行。輸出取自 rustc 1.101.0 與 macOS 15.3。
 
@@ -332,6 +332,6 @@ Dart 的連線處理在同一個 isolate 裡以非同步的方式執行，等待
 - **數量固定的執行緒，而且確定會結束**：逐一呼叫 `JoinHandle` 的 `join`。`join` 沒有時間上限，所以前提是每一個都會結束。
 - **一個執行緒的一項結果，等待要有上限**：channel 的 `recv_timeout` 同時交付結果與時間上限，寫法在 [用 channel 在執行緒之間傳送資料：mpsc、接收結束的條件與等待上限](/programming/rust/basic/06-threads/channel/)。
 - **數量會變動的工作，或數量固定但等待要有上限**：用 `Mutex` 保存目前的數量，搭配 `Condvar` 的 `wait_timeout_while`，等待的一方只需要檢查數量，不必保存每一個 `JoinHandle`。
-- **連線數很多，或已經使用 `async` 的套件**：執行環境可以取消停在 `.await` 的工作，不必逐一叫醒；要讓處理中的要求做完，仍然要自己等待並設時間上限。同步的程式怎麼接上 `async`，在 [在 async 程式裡執行同步的工作：spawn_blocking、數量上限與取消](/programming/rust/advanced/blocking-work-in-async/)。
+- **連線數很多，或已經使用 `async` 的套件**：執行環境可以取消停在 `.await` 的工作，不必逐一叫醒；要讓處理中的要求做完，用套件提供的關閉功能等待，並自己設時間上限，寫法在 [async 伺服器的正常關閉：接收 SIGTERM、時間上限與還在執行的同步寫入](/programming/rust/advanced/async-server-shutdown/)。同步的程式怎麼接上 `async`，在 [在 async 程式裡執行同步的工作：spawn_blocking、數量上限與取消](/programming/rust/advanced/blocking-work-in-async/)。
 
 時間上限取決於中斷的代價與使用者願意等多久。磁碟監控程式的每個連線入口最多等 1 秒；查詢中斷之後可以重新送出，所以上限可以短。要求會修改資料、中斷之後無法判斷有沒有完成時，需要更長的上限，或讓對方能查詢上次的結果。
