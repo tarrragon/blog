@@ -1,12 +1,12 @@
 ---
 title: "Rust 存取 SQLite 的套件：rusqlite 與 sqlx 的 SQL 檢查、migration 與選擇依據"
 date: 2026-12-26
-description: "比較 rusqlite 與 sqlx 存取 SQLite 的方式：同步與 async 的差別、SQL 寫錯時在編譯、測試或執行的哪一步發現、migration 工具在已套用的版本被修改、套用失敗與重建資料表時的行為、rusqlite 與它的 migration 套件要求不同版本時的衝突，以及依程式的結構與 SQL 的寫法選擇的依據"
+description: "比較 rusqlite 與 sqlx 存取 SQLite 的方式：同步與 async 的差別、設定是否生效的確認方法、SQL 寫錯時在編譯、測試或執行的哪一步發現、migration 工具在已套用的版本被修改、套用失敗與重建資料表時的行為、rusqlite 與它的 migration 套件要求不同版本時的衝突，以及依程式的結構與 SQL 的寫法選擇的依據"
 weight: 11
 tags: ["rust", "sqlite", "rusqlite", "sqlx", "database"]
 ---
 
-Rust 程式存取 SQLite 時，常見的兩個套件是 `rusqlite` 與 `sqlx`。`rusqlite` 是同步的，直接包裝 SQLite 的 C 函式庫；`sqlx` 是 `async` 的，也支援 PostgreSQL 與 MySQL，並能在編譯時檢查 SQL。本篇說明兩者怎麼執行查詢與在 `async` 程式裡使用、SQL 的欄位寫錯時各在什麼時候發現、由程式組合的 SQL 怎麼檢查、兩者的 migration（資料庫結構的版本變更）工具在已套用的版本被修改、套用失敗與重建資料表時的行為、`rusqlite` 與 `rusqlite_migration` 要求不同版本而無法一起使用的錯誤，以及選擇的依據。
+Rust 程式存取 SQLite 時，常見的兩個套件是 `rusqlite` 與 `sqlx`。`rusqlite` 是同步的，直接包裝 SQLite 的 C 函式庫；`sqlx` 是 `async` 的，也支援 PostgreSQL 與 MySQL，並能在編譯時檢查 SQL。本篇說明兩者怎麼執行查詢與在 `async` 程式裡使用、怎麼確認 SQLite 的設定已經生效、SQL 的欄位寫錯時各在什麼時候發現、由程式組合的 SQL 怎麼檢查、兩者的 migration（資料庫結構的版本變更）工具在已套用的版本被修改、套用失敗與重建資料表時的行為、`rusqlite` 與 `rusqlite_migration` 要求不同版本而無法一起使用的錯誤，以及選擇的依據。
 
 案例取自一次伺服器選型的試驗：一個單人使用的伺服器，讓同一個人的幾台裝置保持相同的資料，資料存在 SQLite。這支伺服器仍在試作，還沒有上線，本篇只用到試驗的結果與設計時的考量。ORM 與 Query Builder（用方法呼叫組出 SQL 的工具，例如 `diesel` 與 `sea-orm`）不在比較範圍，各類工具的分工在 [1.17 應用程式存取資料庫的工具分層：驅動、結果對映、從 SQL 產生程式碼、Query Builder 與 ORM](/backend/01-database/data-access-layers/)；那一篇寫到的 `sqlx` 是 Go 的同名套件。SQLite 的寫入鎖與等待時間在 [SQLite WAL Concurrency and Locking](/backend/01-database/vendors/sqlite/wal-concurrency-locking/)。
 
@@ -66,6 +66,26 @@ SQL 裡的 `STRICT` 讓 SQLite 拒絕型別不符的值，`CHECK` 是寫入時�
 
 `transaction` 需要 `&mut Connection`，借用期間不能再用同一條連線開始另一個交易，編譯器會擋下。
 
+SQLite 的整數有正負號，範圍與 `i64` 相同，所以 `row.get` 預設不能取得 `u64` 與 `usize`，寫成 `let count: usize = row.get(0)?` 會得到 ``the trait bound `usize: FromSql` is not satisfied``。筆數不會很大時讀成 `u32`，再用 `usize::try_from` 轉換；數值可能超過 `u32` 的上限（約 43 億）時，例如檔案的位元組數，讀成 `i64` 再用 `u64::try_from` 轉換；很多位置都需要時，開啟 `fallible_uint` 功能，讀到負數時得到 `IntegralValueOutOfRange`，寫入超過 `i64` 上限的值也會得到錯誤。錯誤訊息為什麼沒有提到這項功能，在 [Cargo.toml 的相依設定：選用功能、測試專用的相依與要求的 Rust 版本](/programming/rust/basic/01-basics/cargo-dependencies/) 的〈選用功能裡的 trait 實作〉。
+
+### 確認 PRAGMA 設定已經生效
+
+`PRAGMA` 是 SQLite 的設定指令，用 `pragma_update` 執行，第一個引數是資料庫的名稱，`None` 表示不指定。以 `journal_mode` 為例，它決定 SQLite 怎麼記錄還沒完成的寫入，設成 `wal`（Write-Ahead Log）時，讀取與一個寫入可以同時進行。
+
+`pragma_update` 回傳 `Ok(())` 只表示指令執行完，不表示設定已經改變。實測以下的呼叫都回傳 `Ok(())`：對記憶體裡的資料庫設定 `journal_mode` 為 `wal`，讀回來仍然是 `memory`；把 `journal_mode` 拼成 `jurnal_mode`，SQLite 略過不認得的名稱。
+
+有些設定沒有生效時程式照常執行，後果之後才出現：外鍵檢查沒有開啟，會存進參照不到的資料；WAL 模式沒有開啟，讀取會擋住寫入。這類設定在開啟連線之後要讀回來比對。`pragma_query_value` 讀出目前的設定，閉包的用法與 `query_map` 相同。以下是片段，放在回傳 `Result<_, Box<dyn std::error::Error>>` 的函式裡，`.into()` 把文字轉成那種錯誤：
+
+```rust
+db.pragma_update(None, "journal_mode", "wal")?;
+let mode: String = db.pragma_query_value(None, "journal_mode", |row| row.get(0))?;
+if mode != "wal" {
+    return Err(format!("無法使用 WAL 模式，目前是 {mode}").into());
+}
+```
+
+讀回來的內容不一定與寫入的文字相同：`foreign_keys` 設成 `true`，讀到的是整數 1，所以要用 `i64` 接收，再與 1 比較。`journal_mode` 的 `wal` 寫進資料庫檔案，之後的連線都會沿用；`foreign_keys` 與 `synchronous`（等待資料寫進磁碟的程度）只對執行它的那一條連線有效，所以每開一條連線都要設定並比對一次，各項設定的範圍在 [SQLite PRAGMA Tuning and Performance](/backend/01-database/vendors/sqlite/pragma-tuning-performance/)。測試使用記憶體裡的資料庫時不支援 WAL，這項比對只放在開啟檔案的函式裡。
+
 ## rusqlite 與 sqlx 在 async 程式裡的用法
 
 `rusqlite` 的呼叫會占住執行緒，讓同一個執行緒上的其他 `async` 工作停住。所以在 `async` 程式裡，要用 `tokio` 的 `spawn_blocking` 把它移到另外一組執行緒執行，用法在 [在 async 程式裡執行同步的工作：spawn_blocking、數量上限與取消](/programming/rust/advanced/blocking-work-in-async/)。
@@ -76,9 +96,9 @@ SQL 裡的 `STRICT` 讓 SQLite 拒絕型別不符的值，`CHECK` 是寫入時�
 = help: within `Connection`, the trait `Sync` is not implemented for `RefCell<rusqlite::inner_connection::InnerConnection>`
 ```
 
-共用一條連線時，用 `Mutex` 讓執行緒輪流使用它，寫成 `Arc<Mutex<Connection>>`，理由在 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)。整個交易在同一次 `spawn_blocking` 裡完成。SQLite 同一時間只允許一個寫入，寫入共用一條連線時，排隊的寫入在程式的 `Mutex` 等待；只要沒有其他連線使用這個資料庫，就不會得到資料庫忙碌的錯誤。每個排隊的寫入都占住一個 `spawn_blocking` 的執行緒，數量多時先用 `Semaphore` 取得名額並移進閉包，用戶端斷線時名額才不會提早歸還。
+共用一條連線時，用 `Mutex` 讓執行緒輪流使用它，寫成 `Arc<Mutex<Connection>>`，理由在 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)。整個交易在同一次 `spawn_blocking` 裡完成。SQLite 同一時間只允許一個寫入，寫入共用一條連線時，排隊的寫入在程式的 `Mutex` 等待；只要沒有其他連線使用這個資料庫，就不會得到資料庫忙碌的錯誤。每個排隊的寫入都占住一個 `spawn_blocking` 的執行緒，數量多時先用 `Semaphore` 取得名額並移進閉包，寫入做完才歸還；沒有移進閉包時，用戶端一斷線就會歸還，而寫入還在執行。
 
-讀取很多而互相等待時，再另外開啟讀取用的連線，並先執行 `db.pragma_update(None, "journal_mode", "wal")?` 把資料庫改成 WAL 模式。在 SQLite 預設的模式下，讀取進行中會擋住寫入，`rusqlite` 等待 5 秒之後回傳 `database is locked`；WAL 模式讓讀取與一個寫入同時進行。
+讀取很多而互相等待時，再另外開啟讀取用的連線。先執行 `db.pragma_update(None, "journal_mode", "wal")?` 把資料庫改成 WAL 模式，再照〈確認 PRAGMA 設定已經生效〉讀回來比對。在 SQLite 預設的模式下，讀取進行中會擋住寫入，`rusqlite` 等待 5 秒之後回傳 `database is locked`；WAL 模式讓讀取與一個寫入同時進行。
 
 `sqlx` 的查詢用 `.await` 等待，不必自己寫 `spawn_blocking`。SQLite 的 C 函式庫本身仍是同步的，`sqlx` 替每條連線準備一個執行緒執行它。伺服器通常用連線池 `SqlitePool`，好幾條連線可能同時寫入。交易先讀取再寫入時，如果另一條連線先提交，寫入會立刻得到 `database is locked`，不會等待；這類交易改用 `begin_with("BEGIN IMMEDIATE")` 開始，或另外建立只有一條連線的寫入用連線池。成因在 [SQLite WAL Concurrency and Locking](/backend/01-database/vendors/sqlite/wal-concurrency-locking/) 的〈先讀後寫的交易〉。
 
@@ -200,6 +220,26 @@ query.bind(id).execute(&mut db).await?;
 
 一次套用好幾個 migration 而其中一個失敗時，撤銷的範圍也不同。`rusqlite_migration` 把這次要套用的全部放在同一個交易，任何一個失敗就全部撤銷，資料庫停在執行之前的版本。`sqlx` 替每個 migration 各開一個交易，只撤銷失敗的那一個，之前成功的留在資料庫裡，修正之後從失敗的那一個繼續。
 
+`rusqlite_migration` 要改成各自一個交易時，用 `to_version` 從目前的版本逐一往上套用。以下是片段，`count` 是 migration 的數量，在建立 `Migrations` 之前從清單的長度取得；`.into()` 把 `current_version` 回傳的版本轉成已套用的數量：
+
+```rust
+let applied: usize = (&migrations.current_version(&db)?).into();
+for version in applied + 1..=count {
+    migrations.to_version(&mut db, version)?;
+}
+migrations.to_latest(&mut db)?;
+```
+
+實測三個 migration 的最後一個有語法錯誤時，前兩個留在資料庫裡，再執行一次仍然停在同一個位置。迴圈要從目前的版本開始，因為 `to_version` 收到比目前小的版本時，會改為執行還原用的 SQL（用 `down` 另外提供）退回那一版；像本篇只用 `M::up` 時沒有還原用的 SQL，得到的是 `DownNotDefined` 錯誤。
+
+兩個程序同時啟動時也會往回退：一個讀到舊的版本之後，另一個先套用完，前一個的 `to_version` 收到的版本就比目前小。提供了 `down` 時不會得到錯誤，還原用的 SQL 如果刪除資料表，裡面的資料就遺失了。所以只讓一個程序套用 migration，做法的比較在 [1.20 Schema 變更由誰寫出、何時套用：應用程式啟動時依 model 改 schema、從 model 差異產生 migration 檔、宣告目標 schema 與手寫版本化 migration](/backend/01-database/schema-change-management/) 的〈套用的時機：應用程式啟動時與獨立的部署步驟〉。
+
+迴圈跑完之後，結尾的 `to_latest` 已經沒有要套用的 migration，用途是檢查：資料庫的版本比程式認得的還新，例如執行了舊版的程式時，它會回傳錯誤；只寫迴圈時，迴圈一次都不執行，程式就不會發現版本不符。
+
+整批放在同一個交易適合資料庫不大、希望升級失敗時完全回到原狀的程式。各自一個交易時，每次占用寫入鎖的時間較短，代價是失敗後停在中間的版本。
+
+停在中間的版本時，不能靠換回舊版的程式恢復服務：只要有一個新的 migration 已經套用，舊版啟動時呼叫 `to_latest` 就會因為資料庫的版本較新而得到錯誤，即使它的 SQL 在新的結構上仍能執行。所以要修正失敗的 migration 再執行一次，或還原升級之前的備份。升級期間仍在執行的舊程式不會再檢查版本，所以每一個中間的結構都要讓舊程式的 SQL 能繼續執行。
+
 ### 重建被參照的資料表
 
 SQLite 的 `ALTER TABLE` 能做的修改依版本而不同。3.53.0 起可以新增與移除 `CHECK` 與 `NOT NULL`，但修改欄位的型別，或替既有的欄位加上外鍵，仍然要重建：建立新的資料表、複製資料、刪除舊的、改名，再重新建立舊資料表的索引與觸發程序，因為它們會跟著舊資料表一起刪除。只要加上不允許重複值的約束時，用 `CREATE UNIQUE INDEX` 就能做到，不必重建。`rusqlite` 0.43 的 `bundled` 附帶 3.54.1；使用作業系統的 SQLite 時，版本可能較舊。重建的完整步驟在 [SQLite Schema Migration and Versioning](/backend/01-database/vendors/sqlite/schema-migration-versioning/) 的〈Table rebuild migration〉。
@@ -209,9 +249,9 @@ SQLite 的 `ALTER TABLE` 能做的修改依版本而不同。3.53.0 起可以新
 - **外鍵沒有設定刪除時的動作**：刪除失敗，錯誤是 `FOREIGN KEY constraint failed`。
 - **外鍵設定了 `ON DELETE CASCADE`**：刪除成功，參照它的資料也一起刪除，沒有任何訊息。設定 `ON DELETE SET NULL` 時，參照的欄位變成 `NULL`。
 
-所以重建之前一定要關閉外鍵檢查，完成之後比對參照它的資料有沒有減少。SQLite 本身預設不檢查外鍵，而 `sqlx` 與啟用 `bundled` 的 `rusqlite` 改成預設開啟；`rusqlite` 使用作業系統的 SQLite 時，依那個 SQLite 的設定。把 `PRAGMA foreign_keys = OFF` 寫進一般的 migration 沒有作用：`PRAGMA` 是 SQLite 的設定指令，這一項在交易進行中會被忽略，而兩個工具預設都在交易裡執行 migration。關閉檢查的位置因此不同：
+所以重建之前一定要關閉外鍵檢查，完成之後比對參照它的資料有沒有減少。SQLite 本身預設不檢查外鍵，而 `sqlx` 與啟用 `bundled` 的 `rusqlite` 改成預設開啟；`rusqlite` 使用作業系統的 SQLite 時，依那個 SQLite 的設定。把 `PRAGMA foreign_keys = OFF` 寫進一般的 migration 沒有作用：這項設定在交易進行中會被忽略，而兩個工具預設都在交易裡執行 migration。關閉檢查的位置因此不同：
 
-- **`rusqlite_migration`**：在呼叫 `to_latest` 之前，用連線關閉外鍵檢查，完成之後再開啟。這段期間執行的 migration 都沒有檢查，所以替重建的那一個加上 `foreign_key_check()`，它在提交之前檢查全部的外鍵。
+- **`rusqlite_migration`**：在開始套用之前，用連線關閉外鍵檢查，不論成功或失敗，結束之後都再開啟。用 `to_version` 逐一套用時，要在迴圈之前關閉，因為重建在迴圈裡執行；等到結尾的 `to_latest` 之前才關閉，參照它的資料可能已經刪除。這段期間執行的 migration 都沒有檢查，所以替重建的那一個加上 `foreign_key_check()`，它在提交之前檢查全部的外鍵。
 - **`sqlx`**：SQL 檔案的第一行寫 `-- no-transaction`，工具就不替它建立交易。檔案裡自己依序寫出關閉檢查、`BEGIN`、重建的步驟、`COMMIT` 與開啟檢查。這種檔案中途失敗時，工具不會撤銷，連線停在未完成的交易，外鍵檢查也還關著，要關閉這條連線，重新連線再處理。`sqlx` 也不會在提交前檢查外鍵，套用之後要由程式執行 `PRAGMA foreign_key_check` 並讀取結果，有輸出就表示有資料參照到不存在的列。
 
 `rusqlite_migration` 的寫法如下，先用 `cargo add rusqlite_migration@2.9` 加入套件。`REBUILD` 把 `created_at` 從文字改成整數的時間：
@@ -252,7 +292,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 }
 ```
 
-輸出是 `建立時間 1798272000，標籤 1 筆`。`to_latest` 的結果先保存在 `result`，重新開啟檢查之後才用 `?` 處理；直接寫 `migrations.to_latest(&mut db)?` 時，失敗會提早離開，如果呼叫的一方繼續使用這條連線，外鍵檢查就一直是關閉的。
+輸出是 `建立時間 1798272000，標籤 1 筆`。`to_latest` 的結果先保存在 `result`，重新開啟檢查之後才用 `?` 處理；直接寫 `migrations.to_latest(&mut db)?` 時，失敗會提早離開，如果呼叫的一方繼續使用這條連線，外鍵檢查就一直是關閉的。用 `to_version` 逐一套用時，把迴圈與結尾的 `to_latest` 放進一個回傳 `Result` 的函式，再用同樣的方式保存它的結果。
+
+連線已經在交易裡時，關閉外鍵檢查的指令會被忽略，也不回傳錯誤。所以重建正式的資料之前，照〈確認 PRAGMA 設定已經生效〉讀回來，確認是 0。
 
 ## libsqlite3-sys 的版本衝突：專案與 rusqlite_migration 要求不同版本的 rusqlite
 
@@ -277,7 +319,7 @@ package `libsqlite3-sys v0.41.0`
 先看程式的其他部分是同步還是 `async`，再看 SQL 有多少是固定的：
 
 - **命令列工具、桌面程式這類同步的程式**：用 `rusqlite`，不必為了資料庫加入執行環境。固定的 SQL 用 `prepare` 測試檢查。
-- **`async` 的程式，查詢大多固定**：用 `sqlx`。`query!` 在編譯時檢查查詢，修改資料表並重新編譯之後，編譯錯誤會列出要改的位置，資料表越常調整，這項檢查越有用。代價是維護開發用的資料庫與查詢快取；不想維護時，`query!` 無法編譯，改用 `sqlx::query` 就失去這項檢查。交易開始之後一定要做完時，用 `tokio::spawn` 執行它，並讓關閉流程等待。
+- **`async` 的程式，查詢大多固定**：用 `sqlx`。`query!` 在編譯時檢查查詢，修改資料表並重新編譯之後，編譯錯誤會列出要改的位置，資料表越常調整，這項檢查越有用。代價是維護開發用的資料庫與查詢快取；不想維護時，`query!` 無法編譯，改用 `sqlx::query` 就失去這項檢查。交易開始之後一定要做完時，用 `tokio::spawn` 執行整個交易，並讓關閉流程等待。
 - **`async` 的程式，SQL 大多由程式組合**：`query!` 用不上，`sqlx` 在 SQL 檢查上的優勢就不存在。兩者都可以用，依其他差別選擇：希望用戶端斷線時交易撤銷，或希望工具發現已套用的 migration 被修改，選 `sqlx`；希望交易開始之後就做完，或希望套件較少，選 `rusqlite`。
 - **確定會換成 PostgreSQL 或 MySQL**：用 `sqlx`，它的介面可以沿用，SQL 與 migration 仍要依新的資料庫改寫。只是可能會換、還沒有計畫時，這一項不足以決定選擇。
 

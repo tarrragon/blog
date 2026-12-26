@@ -1,12 +1,12 @@
 ---
 title: "模組與 workspace：檔案的層級、公開範圍與拆成多個套件"
 date: 2026-12-26
-description: "說明模組怎麼對應資料夾與檔案、use 與路徑怎麼寫、pub、pub(crate) 與 pub(super) 各讓誰使用、怎麼用 pub use 決定對外的名稱，以及什麼時候把一個套件拆成 workspace 裡的好幾個套件、套件之間能共用與限制什麼"
+description: "說明模組怎麼對應資料夾與檔案、use 與路徑怎麼寫、pub、pub(crate) 與 pub(super) 各讓誰使用、怎麼用 pub use 決定對外的名稱、匯入的名稱為什麼不能從別的模組取用，以及什麼時候把一個套件拆成 workspace 裡的好幾個套件、套件之間能共用與限制什麼"
 weight: 3
 tags: ["rust", "cargo", "modules", "workspace", "dart"]
 ---
 
-程式變大之後，要決定程式碼放在哪個檔案、哪些函式可以給外面使用，以及要不要拆成好幾個套件。本篇說明模組與資料夾的對應、取用其他模組的路徑、公開範圍的幾種寫法、函式庫對外提供的名稱、workspace 的組成、跨套件時的限制，以及一支磁碟監控程式怎麼劃分套件，最後是選擇模組或套件的依據。對照的對象是 Dart 的資料夾、`export` 與 pub workspace。
+程式變大之後，要決定程式碼放在哪個檔案、哪些函式可以給外面使用，以及要不要拆成好幾個套件。本篇說明模組與資料夾的對應、取用其他模組的路徑、公開範圍的幾種寫法、函式庫對外提供的名稱、匯入的名稱為什麼不能從別的模組取用、workspace 的組成、跨套件時的限制，以及一支磁碟監控程式怎麼劃分套件，最後是選擇模組或套件的依據。對照的對象是 Dart 的資料夾、`export` 與 pub workspace。
 
 `mod` 的基本用法、一個檔案要宣告才會編譯，在 [Cargo 與專案結構：建立、執行、測試與加入套件](/programming/rust/basic/01-basics/cargo-project/) 的〈把程式拆成多個檔案〉。輸出取自 Cargo 1.101.0。
 
@@ -133,6 +133,65 @@ Dart 的可見範圍只有兩種，底線開頭的名稱限於同一個檔案，
 `pub use` 把別處的名稱在目前的位置再公開一次，稱為重新匯出（re-export）。範例的使用者寫 `disk_report::summary`，不必知道它放在 `report` 裡；之後把 `summary` 移到別的檔案，只要改 `lib.rs` 的這一行，使用者的程式不受影響。這與 Dart 在 `lib/套件名稱.dart` 寫 `export 'src/...';` 的用途相同。
 
 所以從 `lib.rs` 看得出這個函式庫的組成：`mod` 列出內部有哪些模組，`pub mod` 與 `pub use` 列出外面能使用的內容。讀一個陌生的函式庫時，先看這個檔案。
+
+### 匯入的名稱預設是私有的
+
+`use` 匯入的名稱也有公開範圍，沒有寫 `pub` 時與沒有標示的函式相同：同一個模組可以直接使用，底下的模組要從 `super::` 開始寫路徑，其他模組不能使用。以下的 `event` 匯入 `WriteTotals`（累計寫入量的型別）給自己用，`main` 想從 `event` 一起取得兩個型別。`struct` 宣告有欄位的型別，`WriteTotals { bytes: 500 }` 建立一個值，`use event::{...}` 的大括號一次匯入好幾個名稱：
+
+```rust
+mod writes {
+    pub struct WriteTotals {
+        pub bytes: u64,
+    }
+}
+
+mod event {
+    use crate::writes::WriteTotals;
+
+    pub struct Sample {
+        pub writes: WriteTotals,
+    }
+}
+
+use event::{Sample, WriteTotals};
+
+fn main() {
+    let sample = Sample {
+        writes: WriteTotals { bytes: 500 },
+    };
+    println!("{}", sample.writes.bytes);
+}
+```
+
+```text
+error[E0603]: struct import `WriteTotals` is private
+  --> src/main.rs:15:21
+   |
+15 | use event::{Sample, WriteTotals};
+   |                     ^^^^^^^^^^^ private struct import
+   |
+note: the struct import `WriteTotals` is defined here...
+  --> src/main.rs:8:9
+   |
+ 8 |     use crate::writes::WriteTotals;
+   |         ^^^^^^^^^^^^^^^^^^^^^^^^^^
+note: ...and refers to the struct `WriteTotals` which is defined here
+  --> src/main.rs:2:5
+   |
+ 2 |     pub struct WriteTotals {
+   |     ^^^^^^^^^^^^^^^^^^^^^^ you could import this directly
+```
+
+私有的是第 8 行的匯入，訊息裡的 `struct import` 就是這個意思；型別本身標示了 `pub`，所以最後一行提示可以直接匯入它。來源在另一個 crate 時，訊息可能只寫 ``struct `WriteTotals` is private``，看起來像型別沒有公開，這時看 `note` 指的位置：指到 `use` 那一行，就是同一種情形。
+
+改法依使用它的程式能否取用定義型別的模組而定：
+
+- **直接從定義型別的模組匯入**：把 `use event::{Sample, WriteTotals};` 換成 `use event::Sample;` 與 `use writes::WriteTotals;` 兩行。使用它的程式取用得到那個模組時用這個改法，`event` 不必改。範例屬於這一種：`writes` 沒有寫 `pub`，但 `main` 就在宣告它的那一層，所以取用得到。
+- **把 `event` 裡的匯入改成 `pub use`**：外面就能從 `event` 取得它。使用它的程式取用不到定義型別的模組，例如它在另一個 crate，而那個模組沒有公開，或使用 `event` 的程式幾乎都需要這個型別時，用這個改法。只有同一個 crate 要用時，寫成 `pub(crate) use` 就夠；型別本身只標示 `pub(crate)` 時也只能這樣寫，寫成 `pub use` 會得到 `E0364`。`event` 屬於第三方套件時改不了它，要從套件的說明文件找這個型別公開的路徑。`pub use` 的代價是多一條公開的路徑，日後把型別搬到別的模組時，這一行也要跟著改。
+
+一支磁碟監控程式的測試遇到這個錯誤時，改成直接從定義型別的模組匯入，因為只有一項測試需要它。
+
+在 Dart，檔案 `import` 的名稱，引用這個檔案的程式同樣不能使用，要寫 `export` 才可以。差別在訊息：`dart run` 回報 `Method not found: 'WriteTotals'`，當成名稱不存在；Rust 的訊息指出這個名稱存在，以及它由哪一行匯入。
 
 ## workspace：一個資料夾裡的多個套件
 

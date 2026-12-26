@@ -134,7 +134,7 @@ note: required by a bound in `show`
 - **誰提出這項要求**：`required by a bound in ...` 指出函式與那個條件寫在哪裡。
 - **哪些型別符合**：`is implemented for ...` 或 `the following other types implement trait ...` 列出已經實作的型別，常能看出該轉成哪一種。
 
-改法依哪一方可以改而不同：型別是自己的，就替它實作或加上 `derive`；傳錯了值，就換成符合的型別，例如多一層參考時去掉 `&`；條件是自己的函式寫的而且太嚴格，就放寬條件。
+改法依哪一方可以改而不同：型別是自己的，就替它實作或加上 `derive`；傳錯了值，就換成符合的型別，例如多一層參考時去掉 `&`；條件是自己的函式寫的而且太嚴格，就放寬條件；trait 屬於第三方套件、缺少的是 `usize` 這類常見的型別時，實作可能放在沒有開啟的選用功能裡，查法在 [Cargo.toml 的相依設定：選用功能、測試專用的相依與要求的 Rust 版本](/programming/rust/basic/01-basics/cargo-dependencies/) 的〈選用功能裡的 trait 實作〉。
 
 第三方套件的條件比較複雜時，訊息可能列出程式裡沒有用過的型別，代碼也可能是 `E0275`，表示編譯器尋找實作時試到上限還沒有結果。一支磁碟監控程式把 `Arc<Mutex<Vec<u8>>>` 交給日誌套件 `tracing-subscriber` 的 `with_writer` 時，訊息列出的是一個系統介面套件的型別，還建議調高嘗試的上限（`recursion_limit`）。
 
