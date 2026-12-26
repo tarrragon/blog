@@ -46,7 +46,7 @@ fn main() {
 
 `Self` 是目前這個型別的別名，在這裡就是 `DiskSpace`。欄位名稱與變數名稱相同時，`total_bytes: total_bytes` 可以簡寫成 `total_bytes`。
 
-`struct` 之間沒有繼承關係。Dart 用 `extends` 讓幾個類別共用行為；在 Rust，一個 `struct` 可以把另一個當成欄位並使用它的功能，也可以用 trait 宣告一組方法，讓不同的型別各自實作，角色接近 Dart 的 `implements`。
+`struct` 之間沒有繼承關係。Dart 用 `extends` 讓幾個類別共用行為；在 Rust，一個 `struct` 可以把另一個當成欄位並使用它的功能，也可以用 trait 宣告一組方法，讓不同的型別各自實作，角色接近 Dart 的 `implements`，寫法在 [trait：讓不同的型別提供相同的方法](/programming/rust/basic/07-traits-and-closures/traits/)。
 
 ## 建立值的時候填滿每個欄位
 
@@ -193,7 +193,7 @@ pub struct DiskSpace {
 }
 ```
 
-三條斜線開頭的是文件註解（doc comment），編輯器會在使用處顯示它的內容，與 Dart 相同。兩個欄位都公開，因為這個型別只用來保存系統回報的總容量與可用容量，供顯示的程式讀取，程式沒有拿兩者相減。型別若要像本篇第一個範例的 `used_bytes` 那樣用總容量減去可用容量，「可用容量不大於總容量」就是需要維持的規則，違反時相減的結果會小於零，而 `u64` 不能表示負數；這時欄位適合不公開，由 `new` 檢查。`Eq` 補充宣告這個型別的每個值都等於自己；浮點數的「非數字」（NaN）不等於自己，所以含有浮點數的型別只能列 `PartialEq`。把型別當成標準函式庫 `HashMap` 的鍵時就需要 `Eq`，因為查找依靠相等比較，同時還要列出 `Hash`。
+三條斜線開頭的是文件註解（doc comment），編輯器會在使用處顯示它的內容，與 Dart 相同。兩個欄位都公開，因為這個型別只用來保存系統回報的總容量與可用容量，供顯示的程式讀取，程式沒有拿兩者相減。型別若要像本篇第一個範例的 `used_bytes` 那樣用總容量減去可用容量，「可用容量不大於總容量」就是需要維持的規則，違反時相減的結果會小於零，而 `u64` 不能表示負數，開發版會 panic，發布版得到錯誤的數字（見 [變數與運算式：let、mut、遮蔽、區塊的值與整數型別](/programming/rust/basic/01-basics/variables-and-expressions/)）；這時欄位適合不公開，由 `new` 檢查。`Eq` 補充宣告這個型別的每個值都等於自己；浮點數的「非數字」（NaN）不等於自己，所以含有浮點數的型別只能列 `PartialEq`。把型別當成標準函式庫 `HashMap` 的鍵時就需要 `Eq`，因為查找依靠相等比較，同時還要列出 `Hash`。
 
 `Copy` 決定把這個值交給別的函式之後，原本的變數是否還能使用；`Clone` 提供 `clone` 方法，需要第二份內容時自己呼叫，實作 `Copy` 的型別也必須實作它。這兩個 trait 都跟所有權（ownership）有關，也就是由哪個變數負責釋放一個值，在 [所有權的移動、Copy 與 Clone：指定與傳參數之後的原變數](/programming/rust/basic/03-ownership/move-copy-clone/) 說明。
 

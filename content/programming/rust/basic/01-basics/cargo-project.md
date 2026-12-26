@@ -74,7 +74,7 @@ pub fn format_gigabytes(bytes: u64) -> String {
 }
 ```
 
-參數寫成 `名稱: 型別`，順序與 Dart 相反；`->` 後面是回傳型別。`u64` 是不帶正負號的 64 位元整數，`bytes as f64` 把它轉成浮點數再做除法。`format!` 的格式與 `println!` 相同，結果是一個 `String`；大括號是引數填入的位置，`{:.1}` 表示保留一位小數。函式最後一行沒有分號時，那一行的值就是回傳值。
+參數寫成 `名稱: 型別`，順序與 Dart 相反；`->` 後面是回傳型別。`u64` 是不帶正負號的 64 位元整數，`bytes as f64` 把它轉成浮點數再做除法。`format!` 的格式與 `println!` 相同，結果是一個 `String`；大括號是引數填入的位置，`{:.1}` 表示保留一位小數。函式最後一行沒有分號時，那一行的值就是回傳值；多寫分號時的錯誤在 [變數與運算式：let、mut、遮蔽、區塊的值與整數型別](/programming/rust/basic/01-basics/variables-and-expressions/)。
 
 `src/main.rs` 宣告這個模組（module），再用 `::` 取用裡面的函式：
 
@@ -104,7 +104,7 @@ Dart 用 `import` 指出檔案的路徑，每個要用到它的檔案各寫一�
 
 函式前面的 `pub` 表示模組外面可以使用它。沒有寫 `pub` 的函式與型別，只有同一個模組與它底下的模組能用。這個角色接近 Dart 以底線開頭的名稱，差別是 Rust 以模組為界，而且預設就是不公開。
 
-錯誤訊息裡的 crate 是 Rust 一次編譯的單位：一支程式是一個 crate，一個套件提供的函式庫也是一個 crate。`mod` 分出來的檔案都屬於同一個 crate。
+錯誤訊息裡的 crate 是 Rust 一次編譯的單位：一支程式是一個 crate，一個套件提供的函式庫也是一個 crate。`mod` 分出來的檔案都屬於同一個 crate。模組底下再分模組、公開範圍的其他寫法，以及拆成多個套件，在 [模組與 workspace：檔案的層級、公開範圍與拆成多個套件](/programming/rust/basic/01-basics/modules-and-workspace/)。
 
 ## 測試的位置與執行方式
 
@@ -145,7 +145,7 @@ cargo add time
 
 `crates.io` 是 Rust 的公開套件庫，角色等同 pub.dev。加入之後，`[dependencies]` 多一行套件名稱與當時的版本。版本寫的是可以接受的範圍：`time = "0.3"` 接受 0.3 系列裡的任何版本，不接受 0.4，與 Dart 的 `^0.3.0` 相同，只是 Cargo 把 `^` 當成預設，所以省略不寫。`cargo add` 寫入的版本比較完整，例如 `"0.3.5"` 表示 0.3.5 以上、未滿 0.4。
 
-程式裡用套件名稱開頭的路徑取用它的內容，例如 `time::Duration`；檔案開頭寫了 `use time::Duration;` 之後，可以只寫 `Duration`。加入的套件不需要 `mod` 宣告，`mod` 只用來宣告自己專案裡的檔案。
+程式裡用套件名稱開頭的路徑取用它的內容，例如 `time::Duration`；檔案開頭寫了 `use time::Duration;` 之後，可以只寫 `Duration`。加入的套件不需要 `mod` 宣告，`mod` 只用來宣告自己專案裡的檔案。套件裝了卻找不到某個模組或函式時，原因多半是選用功能沒有開啟，見 [Cargo.toml 的相依設定：選用功能、測試專用的相依與要求的 Rust 版本](/programming/rust/basic/01-basics/cargo-dependencies/)。
 
 `Cargo.lock` 記錄這一次實際選用的版本，角色等同 `pubspec.lock`，由 Cargo 產生與更新。開發應用程式時，`Cargo.lock` 要一起提交，其他人與 CI 編譯時才會用到相同的版本。`cargo update` 在 `Cargo.toml` 允許的範圍內重新選定版本，並改寫 `Cargo.lock`。
 

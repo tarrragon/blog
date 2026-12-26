@@ -16,7 +16,7 @@ Rust 的標準函式庫只定義 `async` 的語法與介面，執行 `async` 函
 cargo add tokio --features macros,rt,sync,time
 ```
 
-`tokio` 預設不啟用任何功能，要用的以 `--features` 列出：`macros` 提供 `#[tokio::main]`，`rt` 是執行環境，`sync` 與 `time` 提供 `Semaphore` 與計時。除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs` 執行。輸出取自 rustc 1.101.0 與 tokio 1.55.0。
+`tokio` 預設不啟用任何選用功能（說明在 [Cargo.toml 的相依設定：選用功能、測試專用的相依與要求的 Rust 版本](/programming/rust/basic/01-basics/cargo-dependencies/)），要用的以 `--features` 列出：`macros` 提供 `#[tokio::main]`，`rt` 是執行環境，`sync` 與 `time` 提供 `Semaphore` 與計時。除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs` 執行。輸出取自 rustc 1.101.0 與 tokio 1.55.0。
 
 ## 同步的工作對其他 async 工作的影響
 

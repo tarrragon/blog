@@ -126,7 +126,7 @@ fn main() {
     thread::scope(|scope| {
         for path in &paths {
             scope.spawn(move || {
-                println!("{path} 有 {} 個字元", path.len());
+                println!("{path} 有 {} 個位元組", path.len());
             });
         }
     });
@@ -135,8 +135,8 @@ fn main() {
 ```
 
 ```text
-/data 有 5 個字元
-/home 有 5 個字元
+/data 有 5 個位元組
+/home 有 5 個位元組
 共 2 個資料夾
 ```
 
@@ -230,7 +230,7 @@ fn main() {
 可用 100
 ```
 
-`<C, F>` 是呼叫時才決定的型別，`where` 列出它們必須符合的條件。`C: Collector` 要求 `C` 實作 `Collector` 這個 trait，也就是有 `available` 方法；`F: Fn(u64) -> bool` 要求 `F` 是接受 `u64`、回傳 `bool` 而且可以重複呼叫的函式或閉包；只會呼叫一次的閉包，條件寫成 `FnOnce`，這樣也能接受把捕捉到的變數交出去的閉包。`deliver` 回傳 `false` 時迴圈結束。`JoinHandle<()>` 的尖括號裡是執行緒結果的型別，`()` 表示沒有結果。
+`<C, F>` 是呼叫時才決定的型別，`where` 列出它們必須符合的條件。`C: Collector` 要求 `C` 實作 `Collector` 這個 trait，也就是有 `available` 方法；`F: Fn(u64) -> bool` 要求 `F` 是接受 `u64`、回傳 `bool` 而且可以重複呼叫的函式或閉包；只會呼叫一次的閉包，條件寫成 `FnOnce`，這樣也能接受把捕捉到的變數交出去的閉包。閉包每次呼叫要修改捕捉的內容時，條件改成 `FnMut`，參數寫成 `mut deliver: F`；三種條件的差別在 [閉包：捕捉變數、Fn 的三種條件與存進欄位](/programming/rust/basic/07-traits-and-closures/closures/)。`deliver` 回傳 `false` 時迴圈結束。`JoinHandle<()>` 的尖括號裡是執行緒結果的型別，`()` 表示沒有結果。
 
 正式程式最初的條件只有 `C: Collector` 與 `F: Fn(...) -> bool`，`Send` 與 `'static` 是依編譯錯誤加上的。把上面範例的條件減成 `C: Collector` 與 `F: Fn(u64) -> bool` 時，`C` 與 `F` 各得到一次同一種錯誤，以下是 `C` 的部分：
 

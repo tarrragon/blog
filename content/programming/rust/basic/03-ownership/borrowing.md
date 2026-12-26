@@ -30,7 +30,7 @@ fn main() {
 
 從宣告處與呼叫處都看得出這是借用：宣告處的 `&String` 表示函式只借用，呼叫處的 `&title` 表示值沒有交出去。Dart 傳遞物件時一律共用同一個物件，從呼叫處看不出函式會不會保留或修改它。
 
-實際的程式多半把這種參數寫成 `&str`，它接受 `String` 的參考，也接受直接寫在程式碼裡的文字，適用範圍較廣。這裡寫 `&String`，是為了讓參考與被借用的型別直接對應。
+實際的程式多半把這種參數寫成 `&str`，它接受 `String` 的參考，也接受直接寫在程式碼裡的文字，適用範圍較廣，說明在 [String 與 &str：擁有的文字、借用的文字與位元組位置](/programming/rust/basic/03-ownership/string-and-str/)。這裡寫 `&String`，是為了讓參考與被借用的型別直接對應。
 
 ## 用 &mut 借來修改
 
@@ -212,6 +212,8 @@ error[E0597]: `title` does not live long enough
 Dart 沒有對應的錯誤，因為只要程式還能經由變數取得物件，垃圾回收就不會釋放它。Rust 的值在擁有者離開作用範圍時釋放，參考無法延長它的存在時間，所以編譯器要求參考先結束。需要讓值活得更久時，交出所有權：把 `shown = &title;` 改成 `shown = title;`，值移動到外層的變數，就不會在內層結束時釋放。
 
 借用期間移動原本的值，屬於同一類限制。`let shown = &title;` 之後寫 `let moved = title;`，而後面還使用 `shown` 時，錯誤是 E0505，訊息是 ``cannot move out of `title` because it is borrowed``。
+
+函式回傳參考時，編譯器依函式的宣告判斷它借用自哪個參數，寫法在 [生命週期：回傳的參考借用自哪個參數](/programming/rust/basic/03-ownership/lifetimes/)。
 
 ## 依函式對參數的操作選擇參數型別
 

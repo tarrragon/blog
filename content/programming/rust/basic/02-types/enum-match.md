@@ -44,7 +44,7 @@ fn main() {
 
 `Available` 帶一個沒有名稱的值，`Unreadable` 帶有名稱的欄位，`Paused` 不帶資料。一個 `Sample` 的值在任何時刻只會是其中一種，所以「讀取失敗，同時又有可用容量」這種互相矛盾的組合無法寫出來。
 
-`format!` 產生一個 `String`，大括號裡可以直接寫變數名稱。直接寫在程式碼裡的文字型別是 `&str`，內容固定，與 `String` 不同，所以要用 `to_string()` 轉成 `String` 才能回傳。
+`format!` 產生一個 `String`，大括號裡可以直接寫變數名稱。直接寫在程式碼裡的文字型別是 `&str`，內容固定，與 `String` 不同，所以要用 `to_string()` 轉成 `String` 才能回傳，兩者的差別在 [String 與 &str：擁有的文字、借用的文字與位元組位置](/programming/rust/basic/03-ownership/string-and-str/)。
 
 同樣的資料用一個 `struct` 表示時，要有可用容量、失敗原因與是否暫停三個欄位，其中哪幾個有意義由使用的人自己判斷。欄位的組合比實際的情形多，多出來的組合都是可能的錯誤來源。
 

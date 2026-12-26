@@ -117,7 +117,7 @@ test tests::stays_quiet_when_space_is_enough ... ok
 test tests::repeats_only_after_one_hour ... ok
 ```
 
-`Duration` 表示一段時間的長度，`uptime` 是程式啟動之後的運作時間，`const` 宣告編譯時就固定的值。`last_sent` 的型別是 `Option<Duration>`，還沒有發送過時是 `None`，用法在 [Option 與 let else：取值、預設值與提早離開](/programming/rust/basic/04-absence-and-failure/option-let-else/)。trait 是一組由型別各自實作的方法：`DiskReader` 宣告一個回傳可用空間的方法，`SystemDisk` 代表真實的磁碟（這裡為了簡短直接回傳固定的數字），測試裡的 `FakeDisk` 則回傳測試指定的數字。`check` 的參數寫成 `&impl DiskReader`，表示接受任何實作了它的型別，所以同一段判斷可以搭配真的或假的磁碟。`assert!` 在條件不成立時讓測試失敗。
+`Duration` 表示一段時間的長度，`uptime` 是程式啟動之後的運作時間，`const` 宣告編譯時就固定的值。`last_sent` 的型別是 `Option<Duration>`，還沒有發送過時是 `None`，用法在 [Option 與 let else：取值、預設值與提早離開](/programming/rust/basic/04-absence-and-failure/option-let-else/)。trait 是一組由型別各自實作的方法：`DiskReader` 宣告一個回傳可用空間的方法，`SystemDisk` 代表真實的磁碟（這裡為了簡短直接回傳固定的數字），測試裡的 `FakeDisk` 則回傳測試指定的數字。`check` 的參數寫成 `&impl DiskReader`，表示接受任何實作了它的型別，所以同一段判斷可以搭配真的或假的磁碟；假物件要存進欄位時的寫法，在 [trait：讓不同的型別提供相同的方法](/programming/rust/basic/07-traits-and-closures/traits/)。`assert!` 在條件不成立時讓測試失敗。
 
 做法與 Dart 相同：宣告一個抽象類別，測試時傳入自己寫的實作。照 [Test Double Taxonomy（Fowler 分類）](/testing/knowledge-cards/test-double-taxonomy/) 的分法，`FakeDisk` 只回傳指定的數字，屬於 stub；本篇把各種代替的實作都稱為假物件。
 
