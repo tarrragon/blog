@@ -6,7 +6,7 @@ weight: 11
 tags: ["rust", "sqlite", "rusqlite", "sqlx", "database"]
 ---
 
-Rust 程式存取 SQLite 時，常見的兩個套件是 `rusqlite` 與 `sqlx`。`rusqlite` 是同步的，直接包裝 SQLite 的 C 函式庫；`sqlx` 是 `async` 的，也支援 PostgreSQL 與 MySQL，並能在編譯時檢查 SQL。本篇說明兩者怎麼執行查詢與在 `async` 程式裡使用、怎麼確認 SQLite 的設定已經生效、SQL 的欄位寫錯時各在什麼時候發現、由程式組合的 SQL 怎麼檢查、兩者的 migration（資料庫結構的版本變更）工具在已套用的版本被修改、套用失敗與重建資料表時的行為、`rusqlite` 與 `rusqlite_migration` 要求不同版本而無法一起使用的錯誤，以及選擇的依據。
+Rust 程式存取 SQLite 時，常見的兩個套件是 `rusqlite` 與 `sqlx`。`rusqlite` 是同步的，直接包裝 SQLite 的 C 函式庫；`sqlx` 是 `async` 的，也支援 PostgreSQL 與 MySQL，並能在編譯時檢查 SQL。本篇說明兩者怎麼執行查詢與在 `async` 程式裡使用、文字的長度在 SQLite 與 Rust 為什麼可能不同、怎麼確認 SQLite 的設定已經生效、SQL 的欄位寫錯時各在什麼時候發現、由程式組合的 SQL 怎麼檢查、兩者的 migration（資料庫結構的版本變更）工具在已套用的版本被修改、套用失敗與重建資料表時的行為、`rusqlite` 與 `rusqlite_migration` 要求不同版本而無法一起使用的錯誤，以及選擇的依據。
 
 案例取自一次伺服器選型的試驗：一個單人使用的伺服器，讓同一個人的幾台裝置保持相同的資料，資料存在 SQLite。這支伺服器仍在試作，還沒有上線，本篇只用到試驗的結果與設計時的考量。ORM 與 Query Builder（用方法呼叫組出 SQL 的工具，例如 `diesel` 與 `sea-orm`）不在比較範圍，各類工具的分工在 [1.17 應用程式存取資料庫的工具分層：驅動、結果對映、從 SQL 產生程式碼、Query Builder 與 ORM](/backend/01-database/data-access-layers/)；那一篇寫到的 `sqlx` 是 Go 的同名套件。SQLite 的寫入鎖與等待時間在 [SQLite WAL Concurrency and Locking](/backend/01-database/vendors/sqlite/wal-concurrency-locking/)。
 
@@ -65,6 +65,8 @@ CHECK constraint failed: title <> ''
 SQL 裡的 `STRICT` 讓 SQLite 拒絕型別不符的值，`CHECK` 是寫入時檢查的條件，這裡要求標題不是空的。`params!` 把值交給 `?1`，值不會被當成 SQL 的一部分。`query_map` 的閉包把一列轉成 Rust 的值，`collect` 把每一列的 `Result` 合成一個，寫法與 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/) 相同。第二次呼叫 `add_all` 時，空的標題違反 `CHECK`，`?` 提早離開，`transaction` 在釋放時撤銷整個交易，所以「繳費」也沒有留下。
 
 `transaction` 需要 `&mut Connection`，借用期間不能再用同一條連線開始另一個交易，編譯器會擋下。
+
+用 `CHECK` 限制文字的長度時，SQLite 與 Rust 算出的長度可能不同。SQLite 的 `length()` 只算到第一個 NUL 字元（`'\0'`，值為 0 的字元）之前，而 Rust 的文字可以包含 NUL，`chars().count()` 會把它算進去。實測限制 `length(name) BETWEEN 1 AND 20` 的欄位：只有一個 NUL 的名稱，在 Rust 是 1 個字元，寫入時違反 `CHECK`；`a` 後面接 NUL 再接 100 個 `x`，`length()` 是 1，寫入成功，上限沒有作用。所以接受外部的文字時，先在 Rust 拒絕包含 NUL 的內容，`CHECK` 也加上 `instr(name, char(0)) = 0`。`instr` 回傳 NUL 第一次出現的位置，沒有時是 0；寫在 `CHECK` 裡，不經過這支程式的寫入才同樣會被拒絕。
 
 SQLite 的整數有正負號，範圍與 `i64` 相同，所以 `row.get` 預設不能取得 `u64` 與 `usize`，寫成 `let count: usize = row.get(0)?` 會得到 ``the trait bound `usize: FromSql` is not satisfied``。筆數不會很大時讀成 `u32`，再用 `usize::try_from` 轉換；數值可能超過 `u32` 的上限（約 43 億）時，例如檔案的位元組數，讀成 `i64` 再用 `u64::try_from` 轉換；很多位置都需要時，開啟 `fallible_uint` 功能，讀到負數時得到 `IntegralValueOutOfRange`，寫入超過 `i64` 上限的值也會得到錯誤。錯誤訊息為什麼沒有提到這項功能，在 [Cargo.toml 的相依設定：選用功能、測試專用的相依與要求的 Rust 版本](/programming/rust/basic/01-basics/cargo-dependencies/) 的〈選用功能裡的 trait 實作〉。
 

@@ -73,6 +73,8 @@ unknown variant `linux`, expected `macos` or `windows` at line 1 column 44
 
 `from_str` 一次檢查整個內容，缺少欄位、型別不同或不認得的情形都得到 `Err`，並指出位置。通過之後，程式拿到的是一般的 `struct`，不必再檢查欄位是否存在與型別是否相符；數值的範圍仍然要自己檢查。Dart 的 `jsonDecode` 得到 `Map<String, dynamic>`，型別不符要到讀取那個欄位時才發現；`json_serializable` 這類產生程式的套件才會在讀取時一次檢查。
 
+錯誤的文字可能引用收到的值，內容來自外部時，直接寫進日誌會把密碼這類內容一起留下。只記錄錯誤分類與位置的寫法在 [axum 的錯誤回應：兩層錯誤型別、IntoResponse、檢查的先後與日誌的內容](/programming/rust/advanced/axum-error-responses/) 的〈日誌不記錄的內容〉。
+
 ## Option 欄位缺少時不會報錯
 
 `platform` 缺少時得到錯誤，`available_bytes` 缺少時卻會成功，值是 `None`。`serde` 對 `Option` 欄位有特別的規則：沒有這個欄位與值是 `null` 的結果相同。

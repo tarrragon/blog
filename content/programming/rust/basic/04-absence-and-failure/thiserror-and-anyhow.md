@@ -177,7 +177,7 @@ fn main() {
 
 - **給其他程式使用的函式庫**：用自己宣告的 `enum`，加上 `thiserror`。使用者能分辨情形，也看得到有哪些情形。公開函式回傳 `anyhow::Error` 時，使用它的程式只能用 `downcast_ref` 逐一嘗試。
 - **執行檔，錯誤只印給使用者或寫進日誌**：用 `anyhow`，在每一層用 `context` 寫出正在做什麼。
-- **執行檔裡，部分錯誤要分開處理**，例如依情形回傳不同的 HTTP 狀態碼：那一部分宣告 `enum`，其餘用 `anyhow`。`thiserror` 產生的錯誤實作了 `Error`，可以用 `?` 轉成 `anyhow::Error`。
+- **執行檔裡，部分錯誤要分開處理**，例如依情形回傳不同的 HTTP 狀態碼：那一部分宣告 `enum`，其餘用 `anyhow`。`thiserror` 產生的錯誤實作了 `Error`，可以用 `?` 轉成 `anyhow::Error`。把錯誤轉成狀態碼與回應內容的寫法在 [axum 的錯誤回應：兩層錯誤型別、IntoResponse、檢查的先後與日誌的內容](/programming/rust/advanced/axum-error-responses/)。
 - **錯誤的情形只有兩三種，專案不想增加套件**：手寫。`thiserror` 只影響編譯，會帶入處理程式碼用的 `syn` 等套件；專案已經使用 `serde` 的 `derive` 時，多半已經有同類的套件。
 
 兩者可以在同一個專案使用，常見的分工是函式庫的套件用 `thiserror`，啟動程式的 `main.rs` 用 `anyhow`。
