@@ -186,7 +186,7 @@ Pending mutation 沒有 idempotency key 的核心風險是重送造成重複副�
 
 Last-write-wins 的核心風險是把衝突靜默變成資料遺失。Preference 類資料可接受；草稿、文件、表單、付款資料通常需要更清楚的 conflict handling。
 
-修正方向是依資料價值分層。低價值設定用 LWW；高價值內容用 field merge、manual conflict 或 operation log。多值資料存在一個 JSON 欄位時，field merge 照樣整組二選一，原因在〈多值資料的存法與合併單位〉。
+修正方向是依資料價值分層。低價值設定用 LWW；高價值內容用 field merge、manual conflict 或 operation log。刪除與修改之間另有勝負時，只保留勝出的一筆，結果會隨接收順序改變，成因與測試方法在 [合併多台裝置的變更：與接收順序無關的規則和找出測試盲點的方法](/programming/rust/advanced/order-independent-merge/)。多值資料存在一個 JSON 欄位時，field merge 照樣整組二選一，原因在〈多值資料的存法與合併單位〉。
 
 ### Delete 沒傳到離線裝置，重新上線時把已刪資料同步回來
 

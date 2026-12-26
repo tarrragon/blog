@@ -143,7 +143,7 @@ error: error returned from database: (code: 1) no such column: titel
 
 把整數的 `id` 指定給 `String` 時，得到一般的型別錯誤 `E0308`，訊息是 ``expected `String`, found `i64` ``。`rusqlite` 的 `row.get` 遇到同樣的錯誤時，在執行時回傳 `InvalidColumnType`。
 
-檢查只在重新編譯時執行，而 `cargo` 依原始碼有沒有改變決定要不要重新編譯。實測只把 `dev.db` 的 `title` 改名、沒有改程式時，`cargo build` 直接成功，沒有發現查詢已經不符；執行 `cargo clean -p <套件名稱>` 清除這個專案的編譯結果之後再建置，才得到錯誤。`<套件名稱>` 是 `Cargo.toml` 裡的 `name`。
+檢查只在重新編譯時執行，而 `cargo` 依原始碼檔案的修改時間決定要不要重新編譯，說明在 [共用 target 資料夾時的舊執行檔：Cargo 依修改時間判斷、Docker 的快取與避免的寫法](/programming/rust/advanced/stale-binary-shared-target/)。實測只把 `dev.db` 的 `title` 改名、沒有改程式時，`cargo build` 直接成功，沒有發現查詢已經不符；執行 `cargo clean -p <套件名稱>` 清除這個專案的編譯結果之後再建置，才得到錯誤。`<套件名稱>` 是 `Cargo.toml` 裡的 `name`。
 
 這項檢查的代價在建置：沒有設定 `DATABASE_URL`、也沒有查詢的快取時，使用 `query!` 的程式不能編譯。快取由 `cargo sqlx prepare` 產生，這個指令來自另外安裝的 `sqlx-cli`；快取要跟程式一起提交，建置的主機與容器才不需要資料庫。依 `sqlx` 的原始碼，只用快取建置時不會連到資料庫，所以資料表改了而快取沒有更新時，建置仍然會成功。`cargo sqlx prepare --check` 用來檢查快取是否過期，要對套用過 migration 的資料庫執行；本篇沒有實跑這兩個指令。
 

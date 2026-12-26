@@ -175,7 +175,7 @@ DiskSpace { total_bytes: 500, available_bytes: 120 }
 true
 ```
 
-`Debug` 提供給開發者看的列印格式，在 `println!` 裡用 `{:?}` 或 `{變數:?}` 取用；`PartialEq` 提供 `==`，逐一比較每個欄位。沒有列出 `Debug` 就列印時，錯誤是 E0277。這個代碼泛指型別沒有實作某處需要的 trait，訊息會寫出缺少的是哪一個；缺少 `Debug` 時，訊息建議加上 `#[derive(Debug)]`。
+`Debug` 提供給開發者看的列印格式，在 `println!` 裡用 `{:?}` 或 `{變數:?}` 取用；`PartialEq` 提供 `==`，逐一比較每個欄位。要用 `<` 比較或排序時，另外需要 `PartialOrd` 與 `Ord`，先後由欄位的宣告順序決定，說明在 [比較、排序與固定格式的文字：derive(Ord) 的欄位順序、max_by_key 與 parse 接受的內容](/programming/rust/basic/02-types/ordering-and-parsing/)。沒有列出 `Debug` 就列印時，錯誤是 E0277。這個代碼泛指型別沒有實作某處需要的 trait，訊息會寫出缺少的是哪一個；缺少 `Debug` 時，訊息建議加上 `#[derive(Debug)]`。
 
 Dart 的每個物件都有 `toString` 與 `==`，預設行為是印出 `Instance of 'DiskSpace'`，以及比較兩者是不是同一個物件。忘記覆寫時程式照常執行，只是結果與預期不同：兩個內容相同的 `DiskSpace` 比較結果是 `false`。Rust 的型別沒有預設的 `==`，忘記加上時是編譯錯誤。
 

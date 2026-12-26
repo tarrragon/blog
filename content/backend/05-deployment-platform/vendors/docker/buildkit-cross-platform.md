@@ -48,6 +48,10 @@ RUN --mount=type=cache,target=/var/cache/apt \
 
 這跟 layer cache 是兩回事：layer cache 是「整層沒變就跳過」，cache mount 是「就算這層要重跑，它用到的下載內容不必重來」。兩者疊加才是最快的 build。
 
+上面列的都是下載的套件，內容由版本決定，不會拿到別的版本。apt 需要獨占它的資料夾，同一台主機會同時建置時，要在掛載加上 `sharing=locked`，讓各個建置輪流使用。
+
+把編譯結果的資料夾也放進 cache mount 時，得到的是不是新的執行檔，取決於編譯工具判斷結果過期的方式：Cargo 比對的是檔案的修改時間，換成修改時間較早的原始碼時會沿用舊的執行檔，而 build 顯示成功。成因與避免的寫法在 [共用 target 資料夾時的舊執行檔：Cargo 依修改時間判斷、Docker 的快取與避免的寫法](/programming/rust/advanced/stale-binary-shared-target/)。
+
 ### secret mount：build 時用存取憑證但不留在 image
 
 ```dockerfile

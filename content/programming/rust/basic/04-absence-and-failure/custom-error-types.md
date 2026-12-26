@@ -1,12 +1,12 @@
 ---
 title: "把不同來源的錯誤合成一種型別：From、map_err 與 Box dyn Error"
 date: 2026-12-25
-description: "一個 Rust 函式的各個步驟產生不同型別的錯誤時，說明 ? 的轉換規則、怎麼宣告自己的錯誤型別、同一種來源要分成不同情形時的寫法，以及用 Box<dyn Error> 表示各種錯誤的適用範圍"
+description: "一個 Rust 函式的各個步驟產生不同型別的錯誤時，說明 ? 的轉換規則、怎麼宣告自己的錯誤型別、同一種來源要分成不同情形時的寫法、整批資料的錯誤怎麼帶上位置，以及用 Box<dyn Error> 表示各種錯誤的適用範圍"
 weight: 3
 tags: ["rust", "error-handling", "trait"]
 ---
 
-一個函式的 `Result` 只有一種錯誤型別，而函式裡的各個步驟可能產生不同的錯誤。本篇說明步驟的錯誤型別與函式宣告的不同時會得到什麼錯誤、怎麼宣告自己的錯誤型別並讓 `?` 自動轉換、兩個步驟的錯誤來自同一種型別時怎麼用 `map_err` 分開，以及不需要分辨原因時用 `Box<dyn Error>` 的寫法與限制。`?` 的基本用法在 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/)。`thiserror` 自動產生本篇手寫的 `Display`、`Error` 與 `From`，`anyhow` 提供與 `Box<dyn Error>` 用途相近的錯誤型別，用法在 [thiserror 與 anyhow：錯誤型別的產生與錯誤的說明](/programming/rust/basic/04-absence-and-failure/thiserror-and-anyhow/)。
+一個函式的 `Result` 只有一種錯誤型別，而函式裡的各個步驟可能產生不同的錯誤。本篇說明步驟的錯誤型別與函式宣告的不同時會得到什麼錯誤、怎麼宣告自己的錯誤型別並讓 `?` 自動轉換、兩個步驟的錯誤來自同一種型別時怎麼用 `map_err` 分開、讀取整批資料時怎麼指出是哪一筆，以及不需要分辨原因時用 `Box<dyn Error>` 的寫法與限制。`?` 的基本用法在 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/)。`thiserror` 自動產生本篇手寫的 `Display`、`Error` 與 `From`，`anyhow` 提供與 `Box<dyn Error>` 用途相近的錯誤型別，用法在 [thiserror 與 anyhow：錯誤型別的產生與錯誤的說明](/programming/rust/basic/04-absence-and-failure/thiserror-and-anyhow/)。
 
 範例都是完整的程式，可以整段貼進 `src/main.rs` 執行。錯誤訊息取自 rustc 1.101.0，只節錄指出錯誤位置與正文用到的部分。
 
@@ -144,6 +144,55 @@ fn main() {
 輸出是 `無法讀取來源：No such file or directory (os error 2)`。`map_err` 只在失敗時轉換錯誤，成功的值不變；它的引數是一個函式，收到原本的錯誤，回傳新的錯誤。`CopyError::Read` 可以直接當成這個函式，因為它接受一個 `io::Error`，回傳一個 `CopyError`。
 
 即使錯誤型別不同，也可以用 `map_err` 取代 `From`。`From` 讓每個呼叫的位置都只寫 `?`，適合同一種來源在整個程式裡代表同一個原因；`map_err` 每個位置寫一次，適合原因依位置而不同。
+
+## 在整批資料的錯誤裡標出是哪一筆
+
+一次讀取很多筆資料時，只說「大小不符合規定」不夠，呼叫端要知道是哪一筆，才能請對方修正。讀取一筆的函式不知道自己是第幾筆，所以由走訪清單的函式用 `map_err` 補上：
+
+```rust
+use std::fmt;
+
+/// 一批資料裡不符合規定的一筆。
+#[derive(Debug)]
+struct InvalidRecord {
+    index: usize,
+    field: &'static str,
+}
+
+impl fmt::Display for InvalidRecord {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "第 {} 筆的{}不符合規定", self.index + 1, self.field)
+    }
+}
+
+impl std::error::Error for InvalidRecord {}
+
+/// 讀取一筆，失敗時只說明是哪一個欄位。
+fn read_one(line: &str) -> Result<(&str, u64), &'static str> {
+    let (name, size) = line.split_once('=').ok_or("分隔符號")?;
+    let size = size.parse().map_err(|_| "大小")?;
+    Ok((name, size))
+}
+
+fn read_all<'a>(lines: &[&'a str]) -> Result<Vec<(&'a str, u64)>, InvalidRecord> {
+    lines
+        .iter()
+        .enumerate()
+        .map(|(index, line)| read_one(line).map_err(|field| InvalidRecord { index, field }))
+        .collect()
+}
+
+fn main() {
+    match read_all(&["logs=120", "cache=many", "tmp"]) {
+        Ok(records) => println!("{records:?}"),
+        Err(error) => println!("{error}"),
+    }
+}
+```
+
+輸出是 `第 2 筆的大小不符合規定`。`enumerate` 替每個元素加上從 0 開始的位置，`ok_or` 把 `None` 轉成錯誤。回傳型別是 `Result<Vec<_>, _>` 時，`collect` 把成功的值收成一個清單，遇到第一個 `Err` 就停止並回傳它，所以沒有提到同樣不符合的第三筆；要一次列出全部時，把每一筆的 `Result` 留著，分別處理成功與失敗的部分。`read_all` 的 `'a` 表示結果裡的名稱借用自傳入的文字，說明在 [生命週期：回傳的參考借用自哪個參數](/programming/rust/basic/03-ownership/lifetimes/)。
+
+`read_one` 的錯誤只是一段文字，因為它只由 `read_all` 呼叫，對外的錯誤型別是 `InvalidRecord`。欄位的讀取規則增加時，位置仍然只在 `read_all` 補一次。
 
 ## 用 Box dyn Error 表示各種錯誤
 

@@ -234,6 +234,17 @@ ls -l wal.db*
 
 所以設成 0 時，同時要監控 `-wal` 檔的大小與 Litestream 是否在執行。這個設定屬於連線，不寫進資料庫檔案，程式的每一條連線都要設定；設定的範圍在 [SQLite PRAGMA Tuning and Performance](/backend/01-database/vendors/sqlite/pragma-tuning-performance/)。
 
+希望關閉時的內容也由 Litestream 讀取並合併時，才需要停用最後一條連線關閉時的合併，其他情形維持預設。Litestream 正在執行時，它自己也開著連線，程式關閉時不會合併，所以這項設定影響的是 Litestream 先停止，或還沒啟動的情形。它由另一項設定控制，也就是 SQLite C 介面的 `SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE`；預設是照常合併，適合關閉之後會直接複製或搬移主檔的情形（從機制推論，SQLite 的 C 介面文件沒有說明用途）。
+
+`rusqlite` 的寫法是 `db.set_db_config(DbConfig::SQLITE_DBCONFIG_NO_CKPT_ON_CLOSE, true)?`，`DbConfig` 在 `rusqlite::config`，設定的範圍同樣是單一連線。停用之後，程式停止時的內容會留在 `-wal`。用 rusqlite 0.43 實測，同時把 `wal_autocheckpoint` 設成 0，寫入 5000 筆再關閉：
+
+| 關閉時的合併 | 關閉後的主檔 | 關閉後的 `-wal` | 只複製主檔再開啟          |
+| ------------ | ------------ | --------------- | ------------------------- |
+| 預設         | 444 KB       | 已刪除          | 5000 筆                   |
+| 停用         | 4 KB         | 455 KB          | `no such table`，沒有資料 |
+
+在原來的位置重新開啟時，兩種都讀得到 5000 筆。所以停用之後，複製資料庫要連同 `-wal` 一起，或改用 `sqlite3` 的 `.backup` 與 Litestream 的還原。
+
 ## 清理
 
 停止背景的 Litestream：

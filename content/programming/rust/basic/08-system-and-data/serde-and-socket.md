@@ -1,12 +1,12 @@
 ---
 title: "serde 與一行一則訊息的連線：JSON 的讀寫、缺少的欄位與長度上限"
 date: 2026-12-26
-description: "說明怎麼用 serde 把 struct 與 enum 轉成 JSON 再讀回來、格式不符時的錯誤、Option 欄位缺少時為什麼不會報錯，以及兩支程式用 socket 交換訊息時怎麼分出每一則、怎麼限制長度與等待時間"
+description: "說明怎麼用 serde 把 struct 與 enum 轉成 JSON 再讀回來、格式不符時的錯誤、Option 欄位缺少時為什麼不會報錯、怎麼分辨 null 與沒有這個欄位，以及兩支程式用 socket 交換訊息時怎麼分出每一則、怎麼限制長度與等待時間"
 weight: 3
 tags: ["rust", "serde", "json", "socket", "dart"]
 ---
 
-兩支程式交換資料時，要決定每一則訊息的內容怎麼表示，以及怎麼從連線裡分出一則一則的訊息。本篇說明用 `serde` 把型別轉成 JSON 與讀回來、格式不符時的錯誤、`Option` 欄位缺少時的行為與檢查方法、用 `enum` 表示成功或失敗的回應，用一行一則訊息的方式在 socket（作業系統提供的連線端點）上傳送，對方不照規定時的限制與處理，以及選擇訊息格式的依據。案例取自一支磁碟監控程式與另一支顯示資料的程式之間的連線，對照的對象是 Dart 的 `jsonDecode`。含有 `fn main` 的範例可以整段貼進 `src/main.rs`，其餘是片段。
+兩支程式交換資料時，要決定每一則訊息的內容怎麼表示，以及怎麼從連線裡分出一則一則的訊息。本篇說明用 `serde` 把型別轉成 JSON 與讀回來、格式不符時的錯誤、`Option` 欄位缺少時的行為與檢查方法、怎麼分辨 `null` 與沒有這個欄位、用 `enum` 表示成功或失敗的回應，用一行一則訊息的方式在 socket（作業系統提供的連線端點）上傳送，對方不照規定時的限制與處理，以及選擇訊息格式的依據。案例取自一支磁碟監控程式與另一支顯示資料的程式之間的連線，對照的對象是 Dart 的 `jsonDecode`。含有 `fn main` 的範例可以整段貼進 `src/main.rs`，其餘是片段。
 
 執行緒的用法在 [把資料交給執行緒：spawn、move、Send 與 'static](/programming/rust/basic/06-threads/send-and-static/)，伺服器怎麼關閉在 [多執行緒程式的正常關閉：Condvar、時間上限與叫醒等待中的執行緒](/programming/rust/advanced/graceful-shutdown-condvar/)。輸出取自 rustc 1.101.0，先加入套件：
 
@@ -99,6 +99,29 @@ fn required<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Option<u64>, D
 ```
 
 欄位加上 `#[serde(deserialize_with = "required")]` 之後，缺少時得到 ``missing field `available_bytes` ``，`null` 仍然是 `None`。`'de` 是 `serde` 固定的寫法，表示讀進來的資料可能借用自原本的文字。
+
+### 分辨 null 與沒有這個欄位
+
+有些格式讓 `null` 與沒有這個欄位代表不同的意思，例如修改資料的要求裡，`"note": null` 表示清除備註，沒有 `note` 表示不修改。讀成 `Option` 之後都是 `None`，分不出來。先讀成 `serde_json::Value` 就能分辨：
+
+```rust
+use serde_json::Value;
+
+fn main() {
+    for text in [r#"{}"#, r#"{"note": null}"#, r#"{"note": "買牛奶"}"#] {
+        let value: Value = serde_json::from_str(text).unwrap();
+        println!("{:?} {}", value.get("note"), value["note"]);
+    }
+}
+```
+
+```text
+None null
+Some(Null) null
+Some(String("買牛奶")) "買牛奶"
+```
+
+`get` 在沒有這個欄位時回傳 `None`，欄位是 `null` 時回傳 `Some(Null)`。只需要判斷是不是 `null` 時，寫成 `value.get("note").is_some_and(Value::is_null)`。用中括號取值則兩種都得到 `Null`，所以不能用來分辨。內容不是 JSON 物件時，例如 `[]`，`get` 也回傳 `None`，所以先確認 `value.is_object()`；其他欄位的檢查仍然用 `serde_json::from_value` 轉成 `struct`。
 
 ## 用 enum 表示成功或失敗
 

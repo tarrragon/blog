@@ -1,8 +1,8 @@
 ---
-title: "Rust 進階：資源的歸還、程式的關閉、略過與重試錯誤、C 介面、async 與 SQLite"
+title: "Rust 進階：資源的歸還、程式的關閉與測試、略過與重試錯誤、C 介面、async、SQLite 與建置快取"
 breadcrumb: "進階"
 date: 2026-12-26
-description: "會寫基本的 Rust 程式之後，要確保檔案、名額與鎖都會歸還，要讓多執行緒的程式或 async 伺服器在收到 Ctrl+C 時正常關閉，要判斷一個錯誤能不能略過或重試，移除的資料再次出現，要與 C 函式交換結構，要在 async 程式裡使用同步的程式碼，要選擇存取 SQLite 的套件，或要比較 Rust 伺服器的效能時，從這裡開始"
+description: "會寫基本的 Rust 程式之後，要確保檔案、名額與鎖都會歸還，要讓多執行緒的程式或 async 伺服器在收到 Ctrl+C 時正常關閉，要判斷一個錯誤能不能略過或重試，移除的資料再次出現，要與 C 函式交換結構，要在 async 程式裡使用同步的程式碼，要選擇存取 SQLite 的套件，要比較 Rust 伺服器的效能，合併的結果隨接收順序改變，要測試會結束自己的程式，或建置成功而執行檔是舊的時，從這裡開始"
 weight: 2
 tags: ["rust"]
 ---
@@ -23,8 +23,11 @@ tags: ["rust"]
 | [async 伺服器的正常關閉：接收 SIGTERM、時間上限與還在執行的同步寫入](/programming/rust/advanced/async-server-shutdown/)                      | 接收結束訊號、時間上限無法中止同步寫入的案例、準時結束的寫法與結束碼、容器的等待時間、用戶端斷線對寫入的影響    |
 | [Rust 存取 SQLite 的套件：rusqlite 與 sqlx 的 SQL 檢查、migration 與選擇依據](/programming/rust/advanced/rusqlite-or-sqlx/)                  | 兩個套件的查詢寫法、SQL 寫錯時發現的時機、migration 工具的差異、連結同一個 C 函式庫的版本衝突、選擇依據         |
 | [比較 Rust 伺服器效能時的建置方式：libc、記憶體配置器與選擇量測的要求種類](/programming/rust/advanced/build-variants-in-benchmarks/)         | glibc、musl 與 mimalloc 對延遲與記憶體的影響、更換記憶體配置器、選擇量測的要求、量測結果能支持的結論            |
+| [合併多台裝置的變更：與接收順序無關的規則和找出測試盲點的方法](/programming/rust/advanced/order-independent-merge/)                          | 逐筆比較隨順序改變的成因、從全部候選決定、要保留哪幾筆、所有排列的測試、測試資料的盲點                          |
+| [測試會結束自己行程的程式：子行程、結束碼、訊號與時間上限](/programming/rust/advanced/testing-process-exit/)                                 | 用測試的執行檔當子行程、等到指定的輸出再送出訊號、不量測耗時的時間上限測試、選擇測試方式的依據                  |
+| [共用 target 資料夾時的舊執行檔：Cargo 依修改時間判斷、Docker 的快取與避免的寫法](/programming/rust/advanced/stale-binary-shared-target/)    | 建置成功而執行檔是舊的、會遇到的環境、在 Dockerfile 更新修改時間、確認執行檔的內容                              |
 
-各篇可以分開讀。釋放順序、關閉與 `async` 各篇都用 `Drop` 歸還資源，先讀 `Drop` 那一篇比較順；略過錯誤的案例來自關閉連線的步驟，與接收訊號那一篇一起接在關閉之後；與 C 函式交換結構的寫法以入門的 `unsafe` 那一篇為起點；`async` 伺服器的關閉用到 `spawn_blocking`，接在執行同步工作那一篇之後。
+各篇可以分開讀。釋放順序、關閉與 `async` 各篇都用 `Drop` 歸還資源，先讀 `Drop` 那一篇比較順；略過錯誤的案例來自關閉連線的步驟，與接收訊號那一篇一起接在關閉之後；與 C 函式交換結構的寫法以入門的 `unsafe` 那一篇為起點；`async` 伺服器的關閉用到 `spawn_blocking`，接在執行同步工作那一篇之後，測試關閉流程的方法另外成篇；合併多台裝置的變更以入門的比較與排序那一篇為起點。
 
 ## 教學寫作方向
 
