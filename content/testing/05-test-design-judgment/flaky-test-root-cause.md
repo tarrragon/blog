@@ -65,6 +65,6 @@ Test 依賴共享資源（port、暫存檔、資料庫行）— 平行執行時�
 1. **確認 flaky**：在乾淨環境連續跑 20 次，確認失敗是隨機的（如果每次都失敗，是 bug 不是 flaky）。失敗率低時 20 次不夠：失敗率 5% 的 test 連續 20 次都通過的機會約 36%
 2. **收集失敗訊息**：記錄每次失敗的 assertion 訊息、stack trace、環境資訊（OS 版本、CI 機器 ID）
 3. **分類**：失敗訊息指向時間（timeout）→ 計時依賴；指向值不同 → 非確定性或環境差異；指向連接失敗 → 資源競爭
-4. **修復**：根據分類使用對應的處理策略
+4. **修復**：根據分類使用對應的處理策略。修復後全部通過能不能當成證據，依失敗率與執行次數判斷；算法、它的前提，以及失敗很少發生時的驗證方法，在 [測試與假物件：控制外部條件、共用狀態與偶發失敗](/programming/rust/basic/05-testing/fakes-and-flaky-tests/) 的〈由失敗率與執行次數判斷修正是否有效〉
 
 分類和修復之外，flaky test 的根因有時來自 assertion 本身的設計 — [Assertion 品質三問](/testing/05-test-design-judgment/assertion-quality/)提供判斷 assertion 是否有效的框架。如果 flaky 的根因是 mock 和真實服務的行為差異，回到 [Mock 邊界判斷決策表](/testing/05-test-design-judgment/mock-boundary-decision/)判斷 mock 是否還適用。Protocol integration test 在 CI 中的[服務 fixture 管理](/testing/03-protocol-integration-test/service-fixture-management/)也是 flaky 的常見來源 — 服務啟動不完全就開始跑 test。個案修復的量超出團隊產能時，從個案診斷升級到團隊層的治理策略 → [Flaky test 團隊治理](/testing/05-test-design-judgment/flaky-team-governance/)。
