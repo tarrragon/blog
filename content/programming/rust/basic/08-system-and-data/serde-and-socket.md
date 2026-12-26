@@ -6,7 +6,7 @@ weight: 3
 tags: ["rust", "serde", "json", "socket", "dart"]
 ---
 
-兩支程式交換資料時，要決定每一則訊息的內容怎麼表示，以及怎麼從連線裡分出一則一則的訊息。本篇說明用 `serde` 把型別轉成 JSON 與讀回來、格式不符時的錯誤、`Option` 欄位缺少時的行為與檢查方法、怎麼分辨 `null` 與沒有這個欄位、用 `enum` 表示成功或失敗的回應，用一行一則訊息的方式在 socket（作業系統提供的連線端點）上傳送，對方不照規定時的限制與處理，以及選擇訊息格式的依據。案例取自一支磁碟監控程式與另一支顯示資料的程式之間的連線，對照的對象是 Dart 的 `jsonDecode`。含有 `fn main` 的範例可以整段貼進 `src/main.rs`，其餘是片段。
+兩支程式交換資料時，要決定每一則訊息的內容怎麼表示，以及怎麼從連線裡分出一則一則的訊息。本篇說明用 `serde` 把型別轉成 JSON 與讀回來、格式不符時的錯誤、小數讀寫之後最後一位可能改變的成因、`Option` 欄位缺少時的行為與檢查方法、怎麼分辨 `null` 與沒有這個欄位、用 `enum` 表示成功或失敗的回應，用一行一則訊息的方式在 socket（作業系統提供的連線端點）上傳送，對方不照規定時的限制與處理，以及選擇訊息格式的依據。案例取自一支磁碟監控程式與另一支顯示資料的程式之間的連線，對照的對象是 Dart 的 `jsonDecode`。含有 `fn main` 的範例可以整段貼進 `src/main.rs`，其餘是片段。
 
 執行緒的用法在 [把資料交給執行緒：spawn、move、Send 與 'static](/programming/rust/basic/06-threads/send-and-static/)，伺服器怎麼關閉在 [多執行緒程式的正常關閉：Condvar、時間上限與叫醒等待中的執行緒](/programming/rust/advanced/graceful-shutdown-condvar/)。輸出取自 rustc 1.101.0，先加入套件：
 
@@ -74,6 +74,8 @@ unknown variant `linux`, expected `macos` or `windows` at line 1 column 44
 `from_str` 一次檢查整個內容，缺少欄位、型別不同或不認得的情形都得到 `Err`，並指出位置。通過之後，程式拿到的是一般的 `struct`，不必再檢查欄位是否存在與型別是否相符；數值的範圍仍然要自己檢查。Dart 的 `jsonDecode` 得到 `Map<String, dynamic>`，型別不符要到讀取那個欄位時才發現；`json_serializable` 這類產生程式的套件才會在讀取時一次檢查。
 
 錯誤的文字可能引用收到的值，內容來自外部時，直接寫進日誌會把密碼這類內容一起留下。只記錄錯誤分類與位置的寫法在 [axum 的錯誤回應：兩層錯誤型別、IntoResponse、檢查的先後與日誌的內容](/programming/rust/advanced/axum-error-responses/) 的〈日誌不記錄的內容〉。
+
+小數讀進來再寫出去，最後一位可能改變。`serde_json` 預設用較快的方法讀取小數，得到的值可能與最接近的 `f64` 差一點，例如 `985.6906946328695` 讀進來再寫出去是 `985.6906946328696`。實測一百萬個隨機的小數，大約一成不同；`37.7749295` 這類位數較少的例子都沒有改變，所以測試不容易發現。程式要轉送收到的資料，或比對讀寫前後是否相同時，開啟 `float_roundtrip` 功能（`cargo add serde_json@1.0.157 --features float_roundtrip`），同樣的一百萬個全部相同。版本要寫完整，只寫 `@1` 時會得到 `unrecognized feature`。套件的說明寫明代價是讀取小數的時間大約變成兩倍。
 
 ## Option 欄位缺少時不會報錯
 

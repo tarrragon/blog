@@ -62,7 +62,7 @@ CHECK constraint failed: title <> ''
 ["買牛奶", "寄信"]
 ```
 
-SQL 裡的 `STRICT` 讓 SQLite 拒絕型別不符的值，`CHECK` 是寫入時檢查的條件，這裡要求標題不是空的。`params!` 把值交給 `?1`，值不會被當成 SQL 的一部分。`query_map` 的閉包把一列轉成 Rust 的值，`collect` 把每一列的 `Result` 合成一個，寫法與 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/) 相同。第二次呼叫 `add_all` 時，空的標題違反 `CHECK`，`?` 提早離開，`transaction` 在釋放時撤銷整個交易，所以「繳費」也沒有留下。
+SQL 裡的 `STRICT` 讓 SQLite 拒絕型別不符的值，能轉換的值則先轉換再存入，例如文字 `"5"` 存成整數 5，細節在 [SQLite 的批次寫入：每筆一個 SAVEPOINT、STRICT 的型別轉換與記憶體狀態的更新時機](/programming/rust/advanced/sqlite-batch-writes/)。`CHECK` 是寫入時檢查的條件，這裡要求標題不是空的。`params!` 把值交給 `?1`，值不會被當成 SQL 的一部分。`query_map` 的閉包把一列轉成 Rust 的值，`collect` 把每一列的 `Result` 合成一個，寫法與 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/) 相同。第二次呼叫 `add_all` 時，空的標題違反 `CHECK`，`?` 提早離開，`transaction` 在釋放時撤銷整個交易，所以「繳費」也沒有留下；只撤銷不符合的那一筆的寫法，在同一篇的〈只撤銷一筆的 SAVEPOINT〉。
 
 `transaction` 需要 `&mut Connection`，借用期間不能再用同一條連線開始另一個交易，編譯器會擋下。
 

@@ -236,7 +236,7 @@ impl IntoResponse for ApiError {
 
 ## 要求太大與格式錯誤時的處理
 
-參數寫成 `Result<Bytes, BytesRejection>` 時，讀取失敗也會執行處理函式，由程式決定回應。只寫 `Bytes` 時，太大的要求由 `axum` 自己回應，格式是〈axum 內建檢查的回應格式〉表格裡的純文字。大小的上限由 `DefaultBodyLimit::max` 設定，單位是位元組；沒有設定時是 2 MB，`axum` 的文件寫明這個預設值是為了安全。範例的內容只有三個短欄位，所以降到 1024，伺服器不必為了過大的要求讀取到 2 MB。
+參數寫成 `Result<Bytes, BytesRejection>` 時，讀取失敗也會執行處理函式，由程式決定回應。只寫 `Bytes` 時，太大的要求由 `axum` 自己回應，格式是〈axum 內建檢查的回應格式〉表格裡的純文字。大小的上限由 `DefaultBodyLimit::max` 設定，單位是位元組；沒有設定時是 2 MB，`axum` 的文件寫明這個預設值是為了安全。範例的內容只有三個短欄位，所以降到 1024，伺服器不必為了過大的要求讀取到 2 MB。另外用 `tower-http` 的 `RequestBodyTimeoutLayer` 限制接收時間時，逾時也是 `BytesRejection`，狀態碼是 400，範例的轉換會把它歸成 `Malformed`；分辨的方法在 [axum 伺服器的接收時限：上傳內容、標頭與不必等待的測試](/programming/rust/advanced/request-read-timeouts/)。
 
 `Json<T>` 也能寫成 `Result<Json<T>, JsonRejection>`，自己處理失敗。`JsonRejection` 是 `Json<T>` 失敗時的錯誤型別，包含格式錯誤、太大與沒有標示 JSON，可以用 `status()` 分辨；替它實作 `From<JsonRejection> for ApiError` 之後，就能與範例一樣使用 `?`。範例沒有採用這種寫法，因為要先取出 `host_id`，同一份內容需要解析兩次。
 
