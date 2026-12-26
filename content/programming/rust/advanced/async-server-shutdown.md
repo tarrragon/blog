@@ -2,7 +2,7 @@
 title: "async 伺服器的正常關閉：接收 SIGTERM、時間上限與還在執行的同步寫入"
 date: 2026-12-26
 description: "說明用 axum 與 tokio 寫的伺服器怎麼接收結束訊號、停止接受連線並等待處理中的要求，時間上限為什麼無法中止 spawn_blocking 裡的寫入、怎麼準時結束並回傳結束碼，以及用戶端斷線時哪一種寫入會繼續、哪一種會中止"
-weight: 6
+weight: 10
 tags: ["rust", "async", "tokio", "axum", "shutdown", "dart"]
 ---
 
@@ -90,7 +90,7 @@ pkill -TERM upload-server
 
 `with_graceful_shutdown` 接受一個 `async` 區塊，這個區塊完成時就開始關閉：不再接受新的連線，關閉閒置的連線，等處理中的要求回應之後，`axum::serve` 的 `.await` 才返回。收到訊號之後再建立連線，得到的是連線遭拒。
 
-登記訊號的兩行寫在開始接受連線之前，登記失敗時程式就不會啟動。`tokio` 登記之後，訊號原本「直接中止程式」的作用不會恢復，所以關閉進行中再按一次 Ctrl+C 不會有任何效果。關閉如果停在某一步，就只能用無法接收的 SIGKILL 強制中止。
+登記訊號的兩行寫在開始接受連線之前，登記失敗時程式就不會啟動。`tokio` 登記之後，訊號原本「直接中止程式」的作用不會恢復，所以關閉進行中再按一次 Ctrl+C 不會有任何效果。關閉如果停在某一步，就只能用無法接收的 SIGKILL 強制中止。要讓第二次 Ctrl+C 立刻結束程式，做法與用執行緒的程式相同，就是再等待一次訊號，說明在 [用執行緒的程式接收 Ctrl+C 與 SIGTERM：交給主執行緒關閉、處理函式的限制與第二次 Ctrl+C](/programming/rust/advanced/stop-signals-in-threads/)。
 
 ## 沒有時間上限時停不下來的關閉
 

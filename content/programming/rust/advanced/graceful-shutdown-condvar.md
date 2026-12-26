@@ -8,7 +8,7 @@ tags: ["rust", "concurrency", "shutdown", "dart"]
 
 每條連線用一個執行緒處理的伺服器要關閉時，執行緒可能正停在等待：等新的連線，或等對方送資料。Rust 的標準函式庫沒有從外面中止執行緒的方法，所以負責關閉的程式要針對每一種等待，讓停在那裡的執行緒醒來並自己結束。停止接受新工作、等待處理中的工作完成再結束的關閉方式，稱為正常關閉（graceful shutdown）。本篇說明用 `Condvar` 等待其他執行緒完成、等待時檢查條件的理由、時間上限、一個可以執行的伺服器怎麼依序關閉、各步驟的順序與理由，以及依要等待的工作選擇寫法。案例取自一支磁碟監控程式，對照的對象是 Dart 的 `ServerSocket`。
 
-只有一個背景執行緒要停止時，用 channel 送出要求就夠，寫法在 [停止背景執行緒並完成收尾：停止要求、recv_timeout 與 join](/programming/rust/basic/06-threads/stopping-threads/)。`Mutex` 的用法在 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)。`async` 伺服器的關閉在 [async 伺服器的正常關閉：接收 SIGTERM、時間上限與還在執行的同步寫入](/programming/rust/advanced/async-server-shutdown/)。用執行緒的程式怎麼接收作業系統的結束訊號不在本篇範圍，但正式的程式需要它：沒有接收時，按 Ctrl+C 會直接結束程式，本篇的關閉步驟與 `Drop` 都不會執行。接收訊號要用套件，收到之後由主執行緒呼叫本篇的 `close`。
+只有一個背景執行緒要停止時，用 channel 送出要求就夠，寫法在 [停止背景執行緒並完成收尾：停止要求、recv_timeout 與 join](/programming/rust/basic/06-threads/stopping-threads/)。`Mutex` 的用法在 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)。`async` 伺服器的關閉在 [async 伺服器的正常關閉：接收 SIGTERM、時間上限與還在執行的同步寫入](/programming/rust/advanced/async-server-shutdown/)。正式的程式還要接收作業系統的結束訊號，收到之後由主執行緒呼叫本篇的 `close`；沒有接收時，按 Ctrl+C 會直接結束程式，本篇的關閉步驟與 `Drop` 都不會執行。寫法在 [用執行緒的程式接收 Ctrl+C 與 SIGTERM：交給主執行緒關閉、處理函式的限制與第二次 Ctrl+C](/programming/rust/advanced/stop-signals-in-threads/)。
 
 除了標明取自磁碟監控程式的片段，範例都是完整的程式，可以整段貼進 `src/main.rs` 執行。輸出取自 rustc 1.101.0 與 macOS 15.3。
 

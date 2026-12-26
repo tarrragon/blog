@@ -2,7 +2,7 @@
 title: "Rust 存取 SQLite 的套件：rusqlite 與 sqlx 的 SQL 檢查、migration 與選擇依據"
 date: 2026-12-26
 description: "比較 rusqlite 與 sqlx 存取 SQLite 的方式：同步與 async 的差別、SQL 寫錯時在編譯、測試或執行的哪一步發現、migration 工具在已套用的版本被修改、套用失敗與重建資料表時的行為、rusqlite 與它的 migration 套件要求不同版本時的衝突，以及依程式的結構與 SQL 的寫法選擇的依據"
-weight: 7
+weight: 11
 tags: ["rust", "sqlite", "rusqlite", "sqlx", "database"]
 ---
 

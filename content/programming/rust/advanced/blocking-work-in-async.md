@@ -2,7 +2,7 @@
 title: "在 async 程式裡執行同步的工作：spawn_blocking、數量上限與取消"
 date: 2026-12-26
 description: "說明同步的讀取為什麼會讓整個 async 程式停住、怎麼用 spawn_blocking 移到其他執行緒、怎麼用 Semaphore 限制同時執行的數量，以及呼叫的一方取消或程式結束時，已經開始的工作是否繼續執行、名額何時歸還，並說明什麼時候用執行緒、什麼時候用 async"
-weight: 5
+weight: 9
 tags: ["rust", "async", "tokio", "concurrency", "dart"]
 ---
 

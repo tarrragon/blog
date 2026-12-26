@@ -2,7 +2,7 @@
 title: "用 let _ 略過錯誤的條件：中斷連線失效的案例與控制先後的測試"
 date: 2026-12-26
 description: "說明用 let _ 略過錯誤在什麼條件下成立，並以一支磁碟監控程式中斷連線沒有生效、錯誤卻被丟掉的案例，說明原有的測試為什麼都通過、怎麼用 channel 控制先後寫出修正前會失敗的測試"
-weight: 4
+weight: 5
 tags: ["rust", "error-handling", "testing", "shutdown"]
 ---
 
