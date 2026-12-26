@@ -202,7 +202,7 @@ query.bind(id).execute(&mut db).await?;
 
 ### 重建被參照的資料表
 
-SQLite 的 `ALTER TABLE` 能做的修改依版本而不同。3.53.0 起可以新增與移除 `CHECK` 與 `NOT NULL`，但修改欄位的型別，或替既有的欄位加上外鍵，仍然要重建：建立新的資料表、複製資料、刪除舊的、改名，再重新建立舊資料表的索引與觸發程序，因為它們會跟著舊資料表一起刪除。只要加上唯一的限制時，用 `CREATE UNIQUE INDEX` 就能做到，不必重建。`rusqlite` 0.43 的 `bundled` 附帶 3.54.1；使用作業系統的 SQLite 時，版本可能較舊。重建的完整步驟在 [SQLite Schema Migration and Versioning](/backend/01-database/vendors/sqlite/schema-migration-versioning/) 的〈Table rebuild migration〉。
+SQLite 的 `ALTER TABLE` 能做的修改依版本而不同。3.53.0 起可以新增與移除 `CHECK` 與 `NOT NULL`，但修改欄位的型別，或替既有的欄位加上外鍵，仍然要重建：建立新的資料表、複製資料、刪除舊的、改名，再重新建立舊資料表的索引與觸發程序，因為它們會跟著舊資料表一起刪除。只要加上不允許重複值的約束時，用 `CREATE UNIQUE INDEX` 就能做到，不必重建。`rusqlite` 0.43 的 `bundled` 附帶 3.54.1；使用作業系統的 SQLite 時，版本可能較舊。重建的完整步驟在 [SQLite Schema Migration and Versioning](/backend/01-database/vendors/sqlite/schema-migration-versioning/) 的〈Table rebuild migration〉。
 
 要重建的資料表可能被另一張資料表的 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 參照。外鍵檢查開啟時，刪除舊資料表等於刪除裡面的每一列，結果依外鍵的設定而定：
 

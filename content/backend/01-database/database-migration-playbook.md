@@ -150,7 +150,7 @@ ALTER TABLE orders VALIDATE CONSTRAINT fk_orders_user;
 -- 全表掃描驗證存量、通過後約束完全生效
 ```
 
-沒有 `NOT VALID` 的引擎照同一順序操作：先跑 validation query 盤點、修完存量、再上約束（SQLite 走表重建、MySQL `ADD CONSTRAINT` 會直接全表驗證、要挑離峰）。
+沒有 `NOT VALID` 的引擎照同一順序操作：先跑 validation query 盤點、修完存量、再上約束（SQLite 3.53.0 起可以直接加上 `CHECK` 與 `NOT NULL`，較舊的版本與外鍵走表重建；MySQL 的 `ADD CONSTRAINT` 會直接全表驗證，要挑離峰）。
 
 - 風險：中-高（違規存量數量未知前、無法估 migration 時長與修復工作量）
 - 注意：違規存量修不完時、migration 應該失敗停下、不推進版本標記——「宣告了但沒 VALIDATE」的半套約束比沒約束更誤導

@@ -34,6 +34,8 @@ tags: ["backend", "database", "orm", "data-access"]
 
 「產生程式碼」本身是另一條軸，不只出現在第三類。從 schema 產生有型別 API 的工具分兩種：讀資料庫現有 schema 的（Go 的 SQLBoiler、go-jet，Java 的 jOOQ，Rust 的 Diesel），以及從自己的 schema 定義檔產生程式碼、並由它產生 migration 的（Go 的 ent 寫在 Go 程式碼裡，TypeScript 的 Prisma 寫在 `schema.prisma`），ent 與 Prisma 的 schema 權威在那份定義檔上。兩種的查詢都由方法呼叫組出，所以歸在 Query Builder 或 ORM，而欄位改名同樣在編譯時失敗。表上第三類特指從手寫的 SQL 產生程式碼的工具。
 
+Rust 的工具同樣對得上這幾類：驅動是 `rusqlite` 與 `tokio-postgres`，Query Builder 是 Diesel，ORM 是 SeaORM。Rust 的 `sqlx` 與表上 Go 的 sqlx 只是同名，是兩個無關的專案。Rust 的 `sqlx` 用 `query_as` 把整列對映成 struct，屬於結果對映；`query!` 在編譯時把手寫的 SQL 交給資料庫或事先存下的查詢資料檢查，並產生結果型別，作用與從 SQL 產生程式碼的工具相同，差別是 SQL 寫在 Rust 程式碼裡，不放在 `.sql` 檔。
+
 ## 每一類接手之後看不見的行為
 
 ### 驅動與標準介面
@@ -190,3 +192,4 @@ GORM 那一列是實測結果（dbresolver v1.6.2，用兩個內容不同的資�
 - Go：[Go 的資料庫存取模組](/programming/go/basic/10-database-access/) 依本篇的分層，逐一示範 `database/sql`、pgx、sqlx、sqlc 與 GORM，每一篇的輸出都在 PostgreSQL 上實際跑過。
 - Python：ORM 與 DataFrame 在回傳值與查詢送出時機上的差別見 [8.3 ORM 與 DataFrame 的分辨：回傳值的形狀、連線物件與查詢送出的時機](/programming/python/basic/08-data-analysis/orm-and-dataframe/)。
 - PHP：PHP-FPM 的程序模型見 [PHP-FPM：常駐 PHP worker 的程序管理與主要的調校旋鈕](/programming/php/01-server-runtime/php-fpm/)，連線跨請求保留的常駐 worker 模型見 [常駐 worker 模型：FrankenPHP worker 模式、Laravel Octane 與跨請求殘留的狀態](/programming/php/01-server-runtime/long-running-workers/)。
+- Rust：`rusqlite` 與 `sqlx` 存取 SQLite 時的查詢寫法、SQL 寫錯時在哪一步發現、migration 工具的差異見 [Rust 存取 SQLite 的套件：rusqlite 與 sqlx 的 SQL 檢查、migration 與選擇依據](/programming/rust/advanced/rusqlite-or-sqlx/)。

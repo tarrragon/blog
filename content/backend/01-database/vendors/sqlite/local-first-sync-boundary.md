@@ -118,6 +118,8 @@ server 換成多個連線同時寫入的資料庫（PostgreSQL 這類）時，�
 - **上面那張單列的 `sync_clock` 計數器表**：`UPDATE` 會鎖住那一列直到交易提交，下一個寫入交易要等前一個提交才拿得到下一個值，所以數字順序仍然是提交順序，不會漏列；代價是所有寫入交易在那一列上排隊，整個資料庫的寫入一次只能過一個，寫入量越大排得越久。這是從 PostgreSQL 的列鎖行為推論的，沒有實跑。
 - **資料庫依提交順序輸出的變更紀錄**（PostgreSQL 的 [logical replication](/backend/knowledge-cards/logical-replication/) 這一類，PostgreSQL 端的設定在 [PostgreSQL logical decoding plugins](/backend/01-database/vendors/postgresql/logical-decoding-plugins/)）：同步服務改讀這份紀錄，寫入不必排隊，代價是多一個要維運的元件與資料庫端的複製設定。PowerSync 這類同步引擎接 PostgreSQL 時讀的就是這份紀錄。
 
+server 的資料庫從備份還原之後，計數器會退回較早的值，再重新用到裝置已經看過的版本號，裝置拿舊的接續標記拉取時會漏列。還原之後要讓每台裝置的接續標記失效，走下面〈tombstone 的保留期限與全量重新同步〉的全量重新同步，而且裝置要先把本機有、server 沒有的列送回去：那些列可能是還原時遺失、只剩裝置上還有的資料，照一般的全量重新同步直接刪掉就找不回來。還原會少掉哪些寫入，實測在 [Litestream 還原內容的驗證演練：交易中強制中止、寫入後立刻遺失主機與逐筆比對](/backend/01-database/vendors/sqlite/hands-on/litestream-crash-restore-drill/)。
+
 ### 第一次同步上萬筆資料
 
 第一次同步是接續標記從起點開始的同一個拉取迴圈，差別只在批數。裝置每拿到一批，就在同一個本機交易裡寫入這批資料並更新接續標記；同步中途斷線、App 被系統結束時，本機的資料與接續標記一起停在最後一個提交的批次，下一次從那裡接著拉，不必從頭來。第一次同步進行的期間 server 照常有寫入，那些列拿到的版本號比第一次同步開始時 server 的最大版本號大，排在後面的批次裡，迴圈拉到回傳筆數小於 `LIMIT` 為止。

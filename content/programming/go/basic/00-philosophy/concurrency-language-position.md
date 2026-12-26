@@ -96,7 +96,7 @@ Rust 的核心優勢是記憶體安全、零成本抽象、所有權模型與底
 
 Go 的差異在於它把 GC、簡單型別、顯式錯誤處理和 goroutine 組成服務工程預設值。團隊通常可以更快建立 HTTP service、worker、[queue](/backend/knowledge-cards/queue/) [consumer](/backend/knowledge-cards/consumer/) 或內部平台工具。Go 會讓你接受 runtime 管理記憶體，換取較低心智負擔與較快服務交付。
 
-判斷問題可以這樣問：主要風險是記憶體控制與極致效能，還是服務生命週期、部署、可讀性與交付速度？前者常讓 Rust 更合理，後者常讓 Go 更直接。
+判斷問題可以這樣問：主要風險是記憶體控制與極致效能，還是服務生命週期、部署、可讀性與交付速度？前者常讓 Rust 更合理，後者常讓 Go 更直接。漏寫分支、忽略錯誤與資料競爭在兩種語言各在什麼時候發現，以及學習成本，比較在 [選擇 Rust 的時機：與 Dart、Go 比較編譯時的檢查、執行資源與學習成本](/programming/rust/basic/01-basics/choosing-rust/)。
 
 ## 【判讀】Go vs Node.js / Python async：同步風格與事件迴圈模型
 

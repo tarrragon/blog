@@ -47,7 +47,7 @@ sqlite3 /var/lib/app/restored.db "PRAGMA integrity_check;"
 
 這段命令是 restore drill 的最小骨架。正式 runbook 要補上 service stop、database path、sidecar file、permission、checksum、application smoke test 與 rollback decision。排進 cron 每週執行、先記下正式資料庫的最大 id 再從 replica 還原比對的寫法，在 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/) 的〈已經用 Litestream 複製的資料庫：另加一支從 replica 還原的還原檢查〉。
 
-Litestream 的風險集中在 restore path。備份存在和服務可恢復是兩件事；每次 release 或 schema migration 後，都應用 staging data 跑一次 restore、integrity check、row count 與 application smoke test。
+Litestream 的風險集中在 restore path。備份存在和服務可恢復是兩件事；每次 release 或 schema migration 後，都應用 staging data 跑一次 restore、integrity check、row count 與 application smoke test。程式在交易途中被強制中止、主機在寫入之後立刻遺失時，還原出來的資料少了哪些，以及怎麼逐筆比對，在 [Litestream 還原內容的驗證演練：交易中強制中止、寫入後立刻遺失主機與逐筆比對](/backend/01-database/vendors/sqlite/hands-on/litestream-crash-restore-drill/)。
 
 ## LiteFS Boundary
 

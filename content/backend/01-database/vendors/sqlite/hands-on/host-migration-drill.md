@@ -88,7 +88,7 @@ docker compose -f compose.old.yml up -d
 docker compose -f compose.old.yml logs litestream
 ```
 
-日誌裡出現 `replicating to type=file sync-interval=1s path=/replica/app` 與 `snapshot complete` 之後，Litestream 開始每秒把新的寫入送進 replica。`sync-interval=1s` 是 0.5.17 的預設值，它決定主機在兩次同步之間故障時最多遺失幾秒的寫入；調大可以減少送往 replica 的請求數（物件儲存依請求數計費時省的是這一項），代價是遺失的時間範圍跟著變大。這次用預設值，沒有比較其他值。`litestream status` 列出本機的狀態（`local txid` 與 `wal size`）。它不連 replica，Litestream 的程序停了也照樣印 `ok`；判斷複製是否還在進行，要從 replica 還原出來比對，排成每週執行的寫法在 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/) 的〈已經用 Litestream 複製的資料庫：另加一支從 replica 還原的還原檢查〉：
+日誌裡出現 `replicating to type=file sync-interval=1s path=/replica/app` 與 `snapshot complete` 之後，Litestream 開始每秒把新的寫入送進 replica。`sync-interval=1s` 是 0.5.17 的預設值，它決定主機在兩次同步之間故障時大約遺失幾秒的寫入（實測可能超過一個間隔，網路中斷時會更多，見 [Litestream 還原內容的驗證演練：交易中強制中止、寫入後立刻遺失主機與逐筆比對](/backend/01-database/vendors/sqlite/hands-on/litestream-crash-restore-drill/)）；調大可以減少送往 replica 的請求數（物件儲存依請求數計費時省的是這一項），代價是遺失的時間範圍跟著變大。這次用預設值，沒有比較其他值。`litestream status` 列出本機的狀態（`local txid` 與 `wal size`）。它不連 replica，Litestream 的程序停了也照樣印 `ok`；判斷複製是否還在進行，要從 replica 還原出來比對，排成每週執行的寫法在 [SQLite 的每日備份與每週還原檢查寫成排程腳本：備份的驗證、送到另一台機器與輪替，以及從 Litestream replica 還原](/backend/01-database/vendors/sqlite/hands-on/scheduled-backup-and-restore-check/) 的〈已經用 Litestream 複製的資料庫：另加一支從 replica 還原的還原檢查〉：
 
 ```bash
 docker compose -f compose.old.yml exec litestream litestream status -config /etc/litestream.yml
@@ -154,7 +154,7 @@ sudo systemctl disable --now <服務名>
 這篇走的是計畫中的換機，兩台主機同時開得了機。另外兩種情形用的是同一組步驟的一部分：
 
 - **不經由 replica、直接搬檔案**：舊主機停掉應用程式之後，用 `sqlite3 /data/app.db ".backup /data/app-move.db"` 這類 SQLite 的備份方式產生一份一致的檔案，搬到新主機再啟動。換到的是搬遷不依賴 replica 與 Litestream 的版本；付出的是少了一次「從 replica 還原」的實際演練，而哪一天舊主機突然壞掉，要用的正是那條路。`.backup` 的做法在 [SQLite Backup Restore Drill](/backend/01-database/vendors/sqlite/hands-on/backup-restore-drill/)，搬檔這條路這次沒有實跑。
-- **舊主機已經壞掉**：步驟從〈新主機：從 replica 還原〉開始，資料停在舊主機最後一次送進 replica 的那個交易，遺失範圍最多是一個 `sync-interval`。舊主機修好之後，開機之前先讓它的 Litestream 不會自動啟動（拔掉網路、或在救援模式裡停用服務），否則一開機就回到兩台寫同一個 replica 的情形。
+- **舊主機已經壞掉**：步驟從〈新主機：從 replica 還原〉開始，資料停在舊主機最後一次送進 replica 的那個交易，之後的寫入都遺失。replica 在同一台電腦上時，實測遺失的寫入有不到一秒的，也有超過一秒的；送到遠端時還要加上傳送的時間，網路中斷期間會一直累積，所以不能用 `sync-interval` 當成上限。怎麼量在 [Litestream 還原內容的驗證演練：交易中強制中止、寫入後立刻遺失主機與逐筆比對](/backend/01-database/vendors/sqlite/hands-on/litestream-crash-restore-drill/)。舊主機修好之後，開機之前先讓它的 Litestream 不會自動啟動（拔掉網路、或在救援模式裡停用服務），否則一開機就回到兩台寫同一個 replica 的情形。
 
 `litestream sync` 也能在不停服務的情況下強制送出一次，`-wait` 等到送進 replica 才返回。它不讀設定檔，`litestream sync -config …` 回傳 `flag provided but not defined: -config`；它經由 Litestream 的控制 socket（預設 `/var/run/litestream.sock`）連到執行中的 `replicate` 程序，而這次的 `litestream.yml` 沒有設定這個 socket，所以搬遷用停止服務的方式，`sync` 這條路沒有實跑。換機時應用程式本來就要停，停止服務讓「最後一筆在哪裡」只有一個答案。
 

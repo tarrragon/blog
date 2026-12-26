@@ -39,4 +39,4 @@ Alpine 的賣點是 image 極小（base 約 5MB vs Debian 約 70MB），所以�
 
 ## 邊界
 
-musl 本身沒有問題——如果 prod 也跑 Alpine，那本機就該用 Alpine，parity 依然成立。重點不是「musl 比較差」，是「本機跟 prod 的 libc 要一致」。一個例外：如果 app 是純靜態連結的 binary（`CGO_ENABLED=0` 的 Go、Rust 靜態編譯），它不帶 libc 相依，上面 DNS / 原生擴充 / locale 三個咬人點全部消失——這時 base image 用 alpine 完全可行，即使 prod 的 base 不同（binary 自帶一切、不吃 image 的 libc）。
+musl 本身沒有問題——如果 prod 也跑 Alpine，那本機就該用 Alpine，parity 依然成立。重點不是「musl 比較差」，是「本機跟 prod 的 libc 要一致」。一個例外：如果 app 是純靜態連結的 binary（`CGO_ENABLED=0` 的 Go、用 musl 靜態連結的 Rust），它不使用 image 的 libc，換 base image 不會改變它的行為，這時 base image 用 alpine 完全可行，即使 prod 的 base 不同。靜態連結的 Rust 仍然把 musl 包在執行檔裡，DNS 解析與記憶體配置都是 musl 的行為；同一份程式改用 glibc 建置時，延遲可以差一倍，見 [比較 Rust 伺服器效能時的建置方式：libc、記憶體配置器與選擇量測的要求種類](/programming/rust/advanced/build-variants-in-benchmarks/)。

@@ -28,14 +28,26 @@ Version model 要在第一版就定義。沒有版本欄位的 SQLite file 仍�
 
 ## ALTER TABLE boundary
 
-SQLite ALTER TABLE 的核心責任是處理有限集合的 schema 變更。官方文件說明 SQLite 支援 rename table、rename column、add column、drop column；更複雜的變更要走 table rebuild pattern。
+SQLite ALTER TABLE 的核心責任是處理有限集合的 schema 變更。官方文件說明 SQLite 支援 rename table、rename column、add column、drop column，3.53.0 起另外支援新增與移除 `CHECK`、`NOT NULL`；更複雜的變更要走 table rebuild pattern。
 
-| 變更類型                 | SQLite 支援形態                            | 操作判讀                                     |
-| ------------------------ | ------------------------------------------ | -------------------------------------------- |
-| Rename table / column    | 直接 ALTER，版本差異影響 trigger / view    | 需要測 trigger、view、FK reference           |
-| Add column               | 多數情境很快，受 default / constraint 限制 | 適合 expand migration                        |
-| Drop column              | 需要檢查 index、constraint、trigger、view  | 可能掃資料，需 maintenance window            |
-| Change type / constraint | 通常走 table rebuild                       | 需要完整 copy、foreign key check、validation |
+| 變更類型              | SQLite 支援形態                            | 操作判讀                                     |
+| --------------------- | ------------------------------------------ | -------------------------------------------- |
+| Rename table / column | 直接 ALTER，版本差異影響 trigger / view    | 需要測 trigger、view、FK reference           |
+| Add column            | 多數情境很快，受 default / constraint 限制 | 適合 expand migration                        |
+| Drop column           | 需要檢查 index、constraint、trigger、view  | 可能掃資料，需 maintenance window            |
+| `CHECK`、`NOT NULL`   | 3.53.0 起直接 ALTER，較舊的版本要重建      | 既有資料不符合時會失敗，先查詢並修正資料     |
+| 欄位型別、外鍵        | 走 table rebuild                           | 需要完整 copy、foreign key check、validation |
+
+替既有資料表加上或移除 `CHECK` 與 `NOT NULL` 的寫法如下。`CHECK` 要取名稱，之後才能用名稱移除；`NOT NULL` 依欄位移除，不需要名稱：
+
+```sql
+ALTER TABLE orders ALTER COLUMN status SET NOT NULL;
+ALTER TABLE orders ALTER COLUMN status DROP NOT NULL;
+ALTER TABLE orders ADD CONSTRAINT positive_total CHECK (total > 0);
+ALTER TABLE orders DROP CONSTRAINT positive_total;
+```
+
+SQLite 3.54.1 實測，資料表裡已經有不符合 `CHECK` 的資料，或欄位裡已經有 NULL 時，加上約束的指令回傳 `constraint failed`，約束沒有加上。同一種寫法不接受 `UNIQUE` 與 `FOREIGN KEY`，兩者都得到語法錯誤：不允許重複值的約束改用 `CREATE UNIQUE INDEX`，不必重建；外鍵與欄位型別仍然要重建。執行 migration 的是程式連結的那一份 SQLite，版本用 `SELECT sqlite_version();` 查，開發機的 `sqlite3` 指令與正式環境的程式可能不同版。
 
 SQLite schema 存在 `sqlite_schema` 的 SQL text 中；這讓檔案格式簡潔，但也讓 ALTER TABLE 的安全條件和 server SQL 不同。Production migration 應優先用官方建議的 rebuild procedure，而非直接修改 `sqlite_schema`。
 

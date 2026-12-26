@@ -79,11 +79,11 @@ PRAGMA table_info(accounts);
 SQL
 ```
 
-Add column 是較簡單的 migration。涉及 drop column、rename、constraint 重建或資料 reshape 時，應改用 table rebuild 策略。
+Add column 是較簡單的 migration。涉及 drop column、rename、constraint 重建或資料 reshape 時，應改用 table rebuild 策略。其中 `CHECK` 與 `NOT NULL` 從 SQLite 3.53.0 起可以直接用 `ALTER TABLE` 新增與移除，較舊的版本仍要重建，寫法在 [SQLite Schema Migration and Versioning](/backend/01-database/vendors/sqlite/schema-migration-versioning/) 的〈ALTER TABLE boundary〉。
 
 ## Table Rebuild Example
 
-Table rebuild 的核心責任是展示 SQLite schema migration 的高風險路徑。以下範例把 `accounts.status` 的 allowed value 加入 `suspended`，透過新表重建 constraint。
+Table rebuild 的核心責任是展示 SQLite schema migration 的高風險路徑。以下範例把 `accounts.status` 的 allowed value 加入 `suspended`，透過新表重建 constraint；fixture 的 `CHECK` 沒有取名稱，不能用 `ALTER TABLE` 移除，所以 3.53.0 之後的版本也要重建。
 
 ```bash
 sqlite3 fixture-v2.db <<'SQL'

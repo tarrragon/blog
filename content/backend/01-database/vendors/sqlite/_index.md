@@ -344,6 +344,6 @@ SQLite 不在 09 case 庫的「規模化 vendor」類別、但作為 *embedded �
 - 完整 T1 對照：[01-database vendors index](/backend/01-database/vendors/)
 - 平行：[PostgreSQL vendor](/backend/01-database/vendors/postgresql/) / [MySQL vendor](/backend/01-database/vendors/mysql/)（production server-based RDBMS）
 - 上游：[1.4 Repository Adapter](/backend/01-database/repository-adapter/)（test fixture 模式）
-- 操作：[SQLite Hands-on](/backend/01-database/vendors/sqlite/hands-on/)（local file、backup restore、每日備份與每週還原檢查的排程腳本、WAL busy reproduction、migration fixture、D1 / Turso preview、以 Litestream 換機搬遷）
+- 操作：[SQLite Hands-on](/backend/01-database/vendors/sqlite/hands-on/)（local file、backup restore、每日備份與每週還原檢查的排程腳本、WAL busy reproduction、migration fixture、D1 / Turso preview、以 Litestream 換機搬遷、Litestream 還原內容的驗證）
 - 深入：[SQLite file lifecycle 與 backup boundary](/backend/01-database/vendors/sqlite/file-lifecycle-backup-boundary/)（WAL、backup、restore、file ownership）
 - 官方：[SQLite Documentation](https://sqlite.org/docs.html)、[Litestream](https://litestream.io/)、[Turso](https://turso.tech/)、[Cloudflare D1](https://developers.cloudflare.com/d1/)

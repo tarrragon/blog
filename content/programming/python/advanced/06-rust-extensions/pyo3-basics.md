@@ -549,6 +549,8 @@ fn risky_operation(value: i64) -> Result<i64, MyError> {
 }
 ```
 
+`thiserror` 依 `#[error(...)]` 產生錯誤訊息，依 `#[from]` 讓 `?` 自動轉換；同一種來源只能有一個 `#[from]` 等限制，在 [thiserror 與 anyhow：錯誤型別的產生與錯誤的說明](/programming/rust/basic/04-absence-and-failure/thiserror-and-anyhow/)。
+
 ### 自訂異常
 
 ```rust
