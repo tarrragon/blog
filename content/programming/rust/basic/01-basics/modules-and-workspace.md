@@ -228,7 +228,7 @@ error: cyclic package dependency: package `disk-cli v0.1.0 (...)` depends on its
 
 `core` 不依賴系統介面，它的測試只需要假資料，在每個作業系統上結果都相同。`mcp` 沒有列出 `collector`，所以查詢程式不能呼叫取樣的函式，只能向監控程式查詢，或讀取它寫好的檔案。這項限制從 `Cargo.toml` 就看得出來。`Cargo.toml` 限制不了標準函式庫，每個套件都能用它讀寫檔案，所以「`core` 不呼叫系統介面」仍然要由寫程式的人維持。
 
-劃分成套件之後，各套件可以套用不同的編譯器檢查規則。`unsafe` 標示的程式區塊可以做編譯器無法檢查記憶體安全的操作，例如呼叫 C 寫的函式，正確與否由寫程式的人負責。這個專案在最外層寫 `[workspace.lints.rust]` 與 `unsafe_code = "forbid"`，要套用的套件在自己的 `Cargo.toml` 寫 `[lints]` 與 `workspace = true`；只有必須呼叫 C 介面的 `collector` 與 `platform` 不套用。其他套件寫了 `unsafe` 就無法編譯，審查時要逐行檢查的範圍因此縮小到這兩個套件。
+劃分成套件之後，各套件可以套用不同的編譯器檢查規則。`unsafe` 標示的程式區塊可以做編譯器無法檢查記憶體安全的操作，例如呼叫 C 寫的函式，正確與否由寫程式的人負責，用法在 [unsafe：把呼叫 C 函式的部分包在安全的函式裡](/programming/rust/basic/08-system-and-data/wrapping-unsafe/)。這個專案在最外層寫 `[workspace.lints.rust]` 與 `unsafe_code = "forbid"`，要套用的套件在自己的 `Cargo.toml` 寫 `[lints]` 與 `workspace = true`；只有必須呼叫 C 介面的 `collector` 與 `platform` 不套用。其他套件寫了 `unsafe` 就無法編譯，審查時要逐行檢查的範圍因此縮小到這兩個套件。
 
 `platform` 是後來才拆出來的。原本各系統不同的程式分散在 `daemon`、`mcp` 與 `collector`，資料夾位置與日誌的設定在兩支程式各有一份。要支援 Windows 時，這些部分都要換成另一種實作，所以先集中到一個套件，只在一個地方替換。
 
@@ -239,7 +239,7 @@ error: cyclic package dependency: package `disk-cli v0.1.0 (...)` depends on its
 - **另一個專案要使用同一段程式碼，或幾支程式需要的第三方套件不同**：放進函式庫套件，各自依賴它。同一個套件裡的幾支程式，也就是 `src/main.rs` 與 `src/bin/` 底下的檔案，本來就能共用 `src/lib.rs`，不必為此拆開。
 - **某一部分不可以依賴另一部分**：拆開之後，相依寫在 `Cargo.toml`，違反時無法編譯。
 - **某一部分需要不同的編譯規則**：例如只有一部分可以使用 `unsafe`。
-- **好幾個套件都用到各作業系統不同的實作**：集中到一個套件，換系統時只改一個地方。只有一個套件用到時，放在一個模組裡就可以。
+- **好幾個套件都用到各作業系統不同的實作**：集中到一個套件，換系統時只改一個地方，各系統的寫法在 [條件編譯：讓同一支程式支援不同的作業系統](/programming/rust/basic/08-system-and-data/conditional-compilation/)。只有一個套件用到時，放在一個模組裡就可以。
 - **編譯時間變長**：crate 是編譯的單位，改了一個套件，要重新編譯的是它與依賴它的套件。所以把很少修改的部分拆出來才有幫助，拆出每天都在改、其他套件都依賴的部分則沒有。先用 `cargo build --timings` 找出時間花在哪裡再決定。
 
 拆成套件的代價是每個套件多一份設定，跨套件使用的函式、型別與需要直接讀取的欄位都要公開，原本 `pub(crate)` 就夠的範圍因此放寬。只為了把檔案分類時，用模組就可以。

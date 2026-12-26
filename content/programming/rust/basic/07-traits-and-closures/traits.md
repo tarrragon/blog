@@ -158,7 +158,7 @@ impl fmt::Display for Vec<u64> {
 error[E0117]: only traits defined in the current crate can be implemented for types defined outside of the crate
 ```
 
-這項限制稱為孤兒規則（orphan rule）。沒有它，兩個套件可能各自替 `Vec<u64>` 實作 `Display`，同時使用兩者的程式就無法決定用哪一份。需要時，用自己的 `struct` 把 `Vec<u64>` 包起來，再替那個 `struct` 實作。trait 帶有型別參數時，參數是自己的型別也可以，例如把自己的 `Mine` 轉成清單的 `impl From<Mine> for Vec<u64>`。
+這項限制稱為孤兒規則（orphan rule）。沒有它，兩個套件可能各自替 `Vec<u64>` 實作 `Display`，同時使用兩者的程式就無法決定用哪一份。需要時，用自己的 `struct` 把 `Vec<u64>` 包起來，再替那個 `struct` 實作，寫法與 [用只包一個欄位的型別區分單位](/programming/rust/basic/02-types/newtype-units/) 相同。trait 帶有型別參數時，參數是自己的型別也可以，例如把自己的 `Mine` 轉成清單的 `impl From<Mine> for Vec<u64>`。
 
 ## impl Trait 與 dyn Trait：何時決定是哪一種型別
 

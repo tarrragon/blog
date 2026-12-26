@@ -6,7 +6,7 @@ weight: 3
 tags: ["rust", "error-handling", "trait"]
 ---
 
-一個函式的 `Result` 只有一種錯誤型別，而函式裡的各個步驟可能產生不同的錯誤。本篇說明步驟的錯誤型別與函式宣告的不同時會得到什麼錯誤、怎麼宣告自己的錯誤型別並讓 `?` 自動轉換、兩個步驟的錯誤來自同一種型別時怎麼用 `map_err` 分開，以及不需要分辨原因時用 `Box<dyn Error>` 的寫法與限制。`?` 的基本用法在 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/)。`thiserror` 自動產生本篇手寫的 `Display`、`Error` 與 `From`，`anyhow` 提供與 `Box<dyn Error>` 用途相近的錯誤型別；這兩個套件的用法不在本篇範圍。
+一個函式的 `Result` 只有一種錯誤型別，而函式裡的各個步驟可能產生不同的錯誤。本篇說明步驟的錯誤型別與函式宣告的不同時會得到什麼錯誤、怎麼宣告自己的錯誤型別並讓 `?` 自動轉換、兩個步驟的錯誤來自同一種型別時怎麼用 `map_err` 分開，以及不需要分辨原因時用 `Box<dyn Error>` 的寫法與限制。`?` 的基本用法在 [Result 與 ?：錯誤的傳遞與分類](/programming/rust/basic/04-absence-and-failure/result-question-mark/)。`thiserror` 自動產生本篇手寫的 `Display`、`Error` 與 `From`，`anyhow` 提供與 `Box<dyn Error>` 用途相近的錯誤型別，用法在 [thiserror 與 anyhow：錯誤型別的產生與錯誤的說明](/programming/rust/basic/04-absence-and-failure/thiserror-and-anyhow/)。
 
 範例都是完整的程式，可以整段貼進 `src/main.rs` 執行。錯誤訊息取自 rustc 1.101.0，只節錄指出錯誤位置與正文用到的部分。
 

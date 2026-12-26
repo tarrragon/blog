@@ -97,7 +97,7 @@ fn main() {
 
 ## Sync：可以由多個執行緒同時參考的型別
 
-`Sync` 表示好幾個執行緒可以同時持有同一個值的共享參考。`RefCell` 沒有實作它：`RefCell` 也讓程式經由共享參考修改內容，但只為單一執行緒設計。把前一個範例的 `Mutex` 換成 `RefCell` 時，程式不能編譯：
+`Sync` 表示好幾個執行緒可以同時持有同一個值的共享參考。`RefCell` 沒有實作它：`RefCell` 也讓程式經由共享參考修改內容，但只為單一執行緒設計，用法在 [內部可變性：用 Cell 與 RefCell 在 &self 的方法裡修改欄位](/programming/rust/basic/03-ownership/interior-mutability/)。把前一個範例的 `Mutex` 換成 `RefCell` 時，程式不能編譯：
 
 ```rust
 use std::cell::RefCell;

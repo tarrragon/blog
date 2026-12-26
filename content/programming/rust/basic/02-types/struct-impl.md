@@ -117,7 +117,7 @@ help: consider changing this to be mutable
 因此讀 Rust 程式時，看到一個 `struct` 的值直接放在 `let` 宣告的變數裡，就知道後面不會經由這個變數重新指定它的欄位。下面兩種情形不在此列：
 
 - **變數放的是可變參考**：變數裡是指向另一個值的 `&mut` 參考時，可以經由它修改被指向的值，見 [借用：& 與 &mut 的用法、同時存在的限制與有效期間](/programming/rust/basic/03-ownership/borrowing/)。
-- **欄位用到 `Cell`、`Mutex` 這類型別**：程式可以在變數沒有宣告 `mut` 時修改它們的內容，這種設計稱為內部可變性（interior mutability）。
+- **欄位用到 `Cell`、`Mutex` 這類型別**：程式可以在變數沒有宣告 `mut` 時修改它們的內容，這種設計稱為內部可變性（interior mutability），用法在 [內部可變性：用 Cell 與 RefCell 在 &self 的方法裡修改欄位](/programming/rust/basic/03-ownership/interior-mutability/)。
 
 ## 欄位的公開範圍
 
@@ -149,7 +149,7 @@ error[E0616]: field `total_bytes` of struct `DiskSpace` is private
    |                          ^^^^^^^^^^^ private field
 ```
 
-型別的 `pub` 與欄位的 `pub` 各自決定。只公開型別時，模組外面無法直接填寫欄位，只能經由 `new` 這類公開的函式建立值，型別的作者就可以把檢查欄位內容的程式集中寫在這些函式裡。模組外面需要讀取時，由型別提供 `pub` 的方法回傳內容，外面讀得到而不能直接修改。每個欄位的任何值都合理、欄位之間也沒有需要維持的規則時，直接公開欄位比較簡單。Dart 以檔案（library）為界，用名稱開頭的底線表示不公開；Rust 以模組為界，用是否寫出 `pub` 表示。
+型別的 `pub` 與欄位的 `pub` 各自決定。只公開型別時，模組外面無法直接填寫欄位，只能經由 `new` 這類公開的函式建立值，型別的作者就可以把檢查欄位內容的程式集中寫在這些函式裡，例子在 [用只包一個欄位的型別區分單位](/programming/rust/basic/02-types/newtype-units/)。模組外面需要讀取時，由型別提供 `pub` 的方法回傳內容，外面讀得到而不能直接修改。每個欄位的任何值都合理、欄位之間也沒有需要維持的規則時，直接公開欄位比較簡單。Dart 以檔案（library）為界，用名稱開頭的底線表示不公開；Rust 以模組為界，用是否寫出 `pub` 表示。
 
 ## 用 derive 取得列印與比較
 
