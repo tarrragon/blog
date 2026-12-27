@@ -40,15 +40,22 @@ BuildKit 帶來兩個 legacy builder 沒有的核心概念：
 ```dockerfile
 # syntax=docker/dockerfile:1
 FROM debian:bookworm
-RUN --mount=type=cache,target=/var/cache/apt \
+RUN rm -f /etc/apt/apt.conf.d/docker-clean \
+    && echo 'Binary::apt::APT::Keep-Downloaded-Packages "true";' > /etc/apt/apt.conf.d/keep-cache
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
     apt-get update && apt-get install -y --no-install-recommends build-essential
 ```
 
-`--mount=type=cache,target=/var/cache/apt` 把 apt 的下載快取目錄掛成一塊持久快取。第一次 build 下載套件、存進快取；之後就算這層因為別的原因重跑，套件直接從快取拿、不重新下載。npm（`target=/root/.npm`）、pip（`target=/root/.cache/pip`）、Go module（`target=/go/pkg/mod`）同理。
+`--mount=type=cache,target=/var/cache/apt` 把 apt 的下載快取目錄掛成一塊持久快取，`/var/lib/apt` 則存放套件清單。第一次 build 下載套件、存進快取；之後就算這層因為別的原因重跑，套件直接從快取拿、不重新下載。
+
+第一個 `RUN` 是 Debian 與 Ubuntu 的映像檔才需要的設定。這兩種映像檔附帶 `docker-clean` 這份 apt 設定，每次更新清單或安裝套件之後就刪除下載的檔案，用途是不讓它們留在 image 的 layer 裡；使用 cache mount 時，它會把快取一起清空，下次仍然要重新下載。所以先刪除這份設定，並讓 apt 保留下載的套件。cache mount 的內容不進 image，保留它們不會讓 image 變大。這份寫法依 Docker 文件的 apt 範例，沒有實跑。
+
+npm（`target=/root/.npm`）、pip（`target=/root/.cache/pip`）、Go module（`target=/go/pkg/mod`）同理。
 
 這跟 layer cache 是兩回事：layer cache 是「整層沒變就跳過」，cache mount 是「就算這層要重跑，它用到的下載內容不必重來」。兩者疊加才是最快的 build。
 
-上面列的都是下載的套件，內容由版本決定，不會拿到別的版本。apt 需要獨占它的資料夾，同一台主機會同時建置時，要在掛載加上 `sharing=locked`，讓各個建置輪流使用。
+上面列的都是下載的套件，內容由版本決定，不會拿到別的版本。apt 需要獨占它的資料夾，而 cache mount 預設是 `sharing=shared`，允許好幾個建置同時寫入，適合自己會處理同時寫入的工具。所以範例加上 `sharing=locked`，同一台主機同時建置時，各個建置輪流使用。
 
 把編譯結果的資料夾也放進 cache mount 時，得到的是不是新的執行檔，取決於編譯工具判斷結果過期的方式：Cargo 比對的是檔案的修改時間，換成修改時間較早的原始碼時會沿用舊的執行檔，而 build 顯示成功。成因與避免的寫法在 [共用 target 資料夾時的舊執行檔：Cargo 依修改時間判斷、Docker 的快取與避免的寫法](/programming/rust/advanced/stale-binary-shared-target/)。
 

@@ -50,7 +50,7 @@ fn main() {
 Hello, world!
 ```
 
-`Running` 那一行是編譯出來的執行檔的路徑。Rust 編譯成目標平台的機器碼，執行檔可以直接執行，執行的電腦不需要安裝 Rust。編譯的產物都放在 `target/`，這個資料夾不必提交。
+`Running` 那一行是編譯出來的執行檔的路徑。Rust 編譯成目標平台的機器碼，執行檔可以直接執行，執行的電腦不需要安裝 Rust。編譯的產物都放在 `target/`，這個資料夾不必提交。Cargo 依檔案的修改時間判斷要不要重新編譯，好幾份原始碼共用一個 `target/`，或在 Docker 裡保留它時，可能建置成功而執行檔是舊的，成因與避免的寫法在 [共用 target 資料夾時的舊執行檔：Cargo 依修改時間判斷、Docker 的快取與避免的寫法](/programming/rust/advanced/stale-binary-shared-target/)。
 
 `cargo check` 與 `cargo build` 都會讓編譯器讀過一遍程式碼，差別是產出：
 

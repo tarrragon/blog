@@ -44,7 +44,9 @@ PRAGMA synchronous;         -- 2，FULL（1，NORMAL）
 PRAGMA wal_autocheckpoint;  -- 1000（500）
 ```
 
-`synchronous` 新連線的預設值由 SQLite 編譯時的選項決定，`2` 是這次那個 SQLite build 的值，系統內建或發行版套件的 SQLite 可能查到別的值；busy timeout 的 0 不受編譯選項影響。所以連線範圍的 PRAGMA 要寫在每一條連線建立時都會走過的程式路徑上。
+`synchronous` 新連線的預設值由 SQLite 編譯時的選項決定，`2` 是這次那個 SQLite build 的值，系統內建或發行版套件的 SQLite 可能查到別的值；busy timeout 的 0 不受編譯選項影響。外鍵檢查的預設值同樣受編譯選項影響：Rust 的 `rusqlite` 0.43 啟用 `bundled` 功能時，附帶的 SQLite 以 `SQLITE_DEFAULT_FOREIGN_KEYS=1` 編譯，它自己開連線時也設定 5000 ms 的 busy timeout。用它重做同樣的查詢，新開的連線得到 `busy_timeout` 5000、`foreign_keys` 1（開啟），`synchronous` 與 `wal_autocheckpoint` 仍是 2 與 1000。改用作業系統的 SQLite 時，`foreign_keys` 依那個 SQLite 的編譯選項，所以同一支程式換一種連結方式，外鍵檢查就可能從開啟變成關閉。
+
+所以連線範圍的 PRAGMA 要寫在每一條連線建立時都會走過的程式路徑上。
 
 ## `journal_mode` 與 WAL boundary
 

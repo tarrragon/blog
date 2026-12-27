@@ -124,7 +124,7 @@ true
 0.0 GB
 ```
 
-比較與排序由 `derive` 產生。不能由 `derive` 產生的，用 `impl 行為 for 型別` 自己寫：每一種行為對應標準函式庫的一個 trait，也就是一組規定好名稱與參數的方法，說明在 [trait：讓不同的型別提供相同的方法](/programming/rust/basic/07-traits-and-closures/traits/)。加號對應 `Add`，`type Output = Self;` 指定結果的型別。`Display` 決定用 `{}` 印出的文字，它的 `fmt` 照這個寫法填寫即可；`write!` 的格式與 `println!` 相同，差別是把文字寫進 `f`。`Bytes` 實作了 `Copy`，所以方法直接寫 `self`，呼叫之後原本的值仍然能使用。`const fn` 的函式也能用來計算 `const` 的值。
+比較與排序由 `derive` 產生，欄位有好幾個時依宣告的順序比較，規則在 [比較、排序與固定格式的文字：derive(Ord) 的欄位順序、max_by_key 與 parse 接受的內容](/programming/rust/basic/02-types/ordering-and-parsing/)。不能由 `derive` 產生的，用 `impl 行為 for 型別` 自己寫：每一種行為對應標準函式庫的一個 trait，也就是一組規定好名稱與參數的方法，說明在 [trait：讓不同的型別提供相同的方法](/programming/rust/basic/07-traits-and-closures/traits/)。加號對應 `Add`，`type Output = Self;` 指定結果的型別。`Display` 決定用 `{}` 印出的文字，它的 `fmt` 照這個寫法填寫即可；`write!` 的格式與 `println!` 相同，差別是把文字寫進 `f`。`Bytes` 實作了 `Copy`，所以方法直接寫 `self`，呼叫之後原本的值仍然能使用。`const fn` 的函式也能用來計算 `const` 的值。
 
 只補上合理的運算，是這種寫法的另一項作用。兩個時間點相減得到一段時間，相加則沒有意義，不實作 `Add` 時，直接相加就無法編譯。`Bytes` 沒有實作一般的減法，寫減號無法編譯，要相減就使用 `saturating_sub`，相減時不會遇到 [變數與運算式：let、mut、遮蔽、區塊的值與整數型別](/programming/rust/basic/01-basics/variables-and-expressions/) 的〈超出範圍的運算〉說明的溢位。欄位沒有公開時，其他模組也不能取出 `.0` 自己計算。
 
@@ -192,7 +192,7 @@ impl Timestamp {
 }
 ```
 
-欄位沒有公開，建立與取出的函式名稱都寫出單位，所以 `Timestamp::from_unix_millis(5)` 在呼叫的位置就看得出 5 是毫秒。這個型別另外決定了文字格式：它自己實作 `Display` 與讀取文字的 `FromStr`，寫進檔案與傳給其他程式時都使用同一種格式，不必在每個輸出的位置重複指定。
+欄位沒有公開，建立與取出的函式名稱都寫出單位，所以 `Timestamp::from_unix_millis(5)` 在呼叫的位置就看得出 5 是毫秒。這個型別另外決定了文字格式：它自己實作 `Display` 與讀取文字的 `FromStr`，寫進檔案與傳給其他程式時都使用同一種格式，不必在每個輸出的位置重複指定。讀取固定格式的文字時，`parse` 可能接受格式以外的寫法，檢查的方法在同一篇的〈先檢查格式再轉換〉。
 
 同一支程式的容量則直接使用 `u64`，沒有包起來。欄位名稱寫成 `available_bytes`，而且程式從頭到尾只用位元組這一種單位，轉成 GB 只發生在顯示的時候。
 
