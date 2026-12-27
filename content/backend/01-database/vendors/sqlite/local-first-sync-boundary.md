@@ -128,7 +128,7 @@ server 的資料庫從備份還原之後，計數器會退回較早的值，再�
 
 ### tombstone 的保留期限與全量重新同步
 
-增量拉取時，裝置靠[軟刪除](/backend/knowledge-cards/soft-delete/)留下的 [tombstone](/backend/knowledge-cards/tombstone/) 得知「這一列已經刪掉」。上面的範例 SQL 刪除時只改 `deleted_at`，列裡的書名還在；刪除的理由是隱私或合規時，tombstone 只留主鍵、版本號與 `deleted_at`，其餘欄位在同一個交易裡清掉（下文〈Delete propagation 與 privacy〉的 Hard delete 那一列）。server 永久保留 tombstone 的代價是被刪掉的列一直佔著空間與索引，所以 server 會設一段保留期限，期限過了就清掉。server 清掉某個版本號以前的 tombstone 之後，接續標記停在那個版本號以前的裝置（長期離線的舊手機、很久沒開的平板）再拉取時，拿不到那段期間的刪除，本機會一直留著已經刪掉的列。
+增量拉取時，裝置靠[軟刪除](/backend/knowledge-cards/soft-delete/)留下的 [tombstone](/backend/knowledge-cards/tombstone/) 得知「這一列已經刪掉」。上面的範例 SQL 刪除時只改 `deleted_at`，列裡的書名還在；刪除的理由是隱私或合規時，tombstone 只留主鍵、版本號與 `deleted_at`，其餘欄位在同一個交易裡清掉（下文〈Delete propagation 與 privacy〉的 Hard delete 那一列）。server 永久保留 tombstone 的代價是被刪掉的列一直佔著空間與索引，所以 server 會設一段保留期限，期限過了就清掉。server 清掉某個版本號以前的 tombstone 之後，接續標記停在那個版本號以前的裝置（長期離線的舊手機、很久沒開的平板）再拉取時，拿不到那段期間的刪除，本機會一直留著已經刪掉的列。要清掉的列還有其他列參照時，怎麼先算出能清掉與要保留的清單，用 Rust 寫的例子在 [先規劃、再套用：把刪除的判斷寫成純函式](/programming/rust/advanced/plan-then-apply/)。
 
 保留下限是 server 清 tombstone 時記下的、清到哪一個版本號為止，它標出增量拉取還能交出完整刪除紀錄的最舊位置。server 在拉取時先拿裝置的接續標記跟它比：接續標記比保留下限舊的，server 不回傳增量，改回應「需要全量重新同步」。公開的同步 API 用的是同一個形態，例如 Google Calendar API 的同步權杖（sync token）失效時回 `410 Gone`，要求用戶端改做一次完整同步（[Google Calendar API 的同步說明](https://developers.google.com/calendar/api/guides/sync)）。裝置收到之後走第一次同步的迴圈重新拉一次全部存活的列，拉完之後把本機有而 server 沒有回傳的列刪掉；本機 pending mutation 裡還沒送出的列要先送出或保留下來，否則重新同步會把使用者離線期間新增的資料一起刪掉。保留期限的長度要比裝置可能離線的最長時間長，期限越長，server 存的 tombstone 越多，全量重新同步發生的次數越少。
 

@@ -102,7 +102,7 @@ if mode != "wal" {
 
 讀取很多而互相等待時，再另外開啟讀取用的連線。先執行 `db.pragma_update(None, "journal_mode", "wal")?` 把資料庫改成 WAL 模式，再照〈確認 PRAGMA 設定已經生效〉讀回來比對。在 SQLite 預設的模式下，讀取進行中會擋住寫入，`rusqlite` 等待 5 秒之後回傳 `database is locked`；WAL 模式讓讀取與一個寫入同時進行。
 
-`sqlx` 的查詢用 `.await` 等待，不必自己寫 `spawn_blocking`。SQLite 的 C 函式庫本身仍是同步的，`sqlx` 替每條連線準備一個執行緒執行它。伺服器通常用連線池 `SqlitePool`，好幾條連線可能同時寫入。交易先讀取再寫入時，如果另一條連線先提交，寫入會立刻得到 `database is locked`，不會等待；這類交易改用 `begin_with("BEGIN IMMEDIATE")` 開始，或另外建立只有一條連線的寫入用連線池。成因在 [SQLite WAL Concurrency and Locking](/backend/01-database/vendors/sqlite/wal-concurrency-locking/) 的〈先讀後寫的交易〉。
+`sqlx` 的查詢用 `.await` 等待，不必自己寫 `spawn_blocking`。SQLite 的 C 函式庫本身仍是同步的，`sqlx` 替每條連線準備一個執行緒執行它。伺服器通常用連線池 `SqlitePool`，好幾條連線可能同時寫入。交易先讀取再寫入時，如果另一條連線先提交，寫入會立刻得到 `database is locked`，不會等待；這類交易改用 `begin_with("BEGIN IMMEDIATE")` 開始，或另外建立只有一條連線的寫入用連線池。成因在 [SQLite WAL Concurrency and Locking](/backend/01-database/vendors/sqlite/wal-concurrency-locking/) 的〈先讀後寫的交易〉。`rusqlite` 有好幾條連線時也一樣，寫法是 `transaction_with_behavior(TransactionBehavior::Immediate)`，範例在 [先規劃、再套用：把刪除的判斷寫成純函式](/programming/rust/advanced/plan-then-apply/)。
 
 兩者的差別在取消時看得到。`sqlx` 的交易跨過好幾個 `.await`，用戶端斷線或逾時讓函式停在其中一個 `.await`，交易還沒提交就釋放，內容撤銷；`spawn_blocking` 裡的 `rusqlite` 交易不受影響，會做完並提交。兩種結果怎麼處理，在 [async 伺服器的正常關閉：接收 SIGTERM、時間上限與還在執行的同步寫入](/programming/rust/advanced/async-server-shutdown/) 的〈用戶端斷線時的寫入〉。
 
@@ -244,7 +244,7 @@ migrations.to_latest(&mut db)?;
 
 ### 重建被參照的資料表
 
-SQLite 的 `ALTER TABLE` 能做的修改依版本而不同。3.53.0 起可以新增與移除 `CHECK` 與 `NOT NULL`，但修改欄位的型別，或替既有的欄位加上外鍵，仍然要重建：建立新的資料表、複製資料、刪除舊的、改名，再重新建立舊資料表的索引與觸發程序，因為它們會跟著舊資料表一起刪除。只要加上不允許重複值的約束時，用 `CREATE UNIQUE INDEX` 就能做到，不必重建。`rusqlite` 0.43 的 `bundled` 附帶 3.54.1；使用作業系統的 SQLite 時，版本可能較舊。重建的完整步驟在 [SQLite Schema Migration and Versioning](/backend/01-database/vendors/sqlite/schema-migration-versioning/) 的〈Table rebuild migration〉。
+SQLite 的 `ALTER TABLE` 能做的修改依版本而不同。3.53.0 起可以新增與移除 `CHECK` 與 `NOT NULL`，但修改欄位的型別，或替既有的欄位加上外鍵，仍然要重建：建立新的資料表、複製資料、刪除舊的、改名，再重新建立舊資料表的索引與觸發器，因為它們會跟著舊資料表一起刪除。只要加上不允許重複值的約束時，用 `CREATE UNIQUE INDEX` 就能做到，不必重建。`rusqlite` 0.43 的 `bundled` 附帶 3.54.1；使用作業系統的 SQLite 時，版本可能較舊。重建的完整步驟在 [SQLite Schema Migration and Versioning](/backend/01-database/vendors/sqlite/schema-migration-versioning/) 的〈Table rebuild migration〉。
 
 要重建的資料表可能被另一張資料表的 [Foreign Key（外鍵）](/backend/01-database/sql/knowledge-cards/foreign-key/) 參照。外鍵檢查開啟時，刪除舊資料表等於刪除裡面的每一列，結果依外鍵的設定而定：
 

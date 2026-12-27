@@ -8,7 +8,7 @@ tags: ["rust", "async", "tokio", "axum", "shutdown", "dart"]
 
 部署新版本或重新啟動主機時，作業系統或 Docker 會送出結束訊號，要求伺服器結束。停止接受新工作、等待處理中的工作完成再結束，稱為正常關閉（見 [Graceful Shutdown](/backend/knowledge-cards/graceful-shutdown/) 卡）。本篇說明 `async` 伺服器怎麼接收這個訊號、停止接受連線並等待處理中的要求，沒有時間上限時關閉可能不會完成的原因，加上時間上限之後同步的寫入仍讓程式延後結束的案例，準時結束的兩種寫法，時間上限與容器等待時間的關係，以及用戶端斷線對寫入的影響。最後依要求的性質整理時間上限與結束方式的選擇依據。對照的對象是 Dart 的 `HttpServer`。
 
-用執行緒處理連線的伺服器怎麼關閉，在 [多執行緒程式的正常關閉：Condvar、時間上限與叫醒等待中的執行緒](/programming/rust/advanced/graceful-shutdown-condvar/)。`spawn_blocking` 的用法在 [在 async 程式裡執行同步的工作：spawn_blocking、數量上限與取消](/programming/rust/advanced/blocking-work-in-async/)。多台主機輪流更新時怎麼先把流量移走，不在本篇範圍。
+用執行緒處理連線的伺服器怎麼關閉，在 [多執行緒程式的正常關閉：Condvar、時間上限與叫醒等待中的執行緒](/programming/rust/advanced/graceful-shutdown-condvar/)。`spawn_blocking` 的用法在 [在 async 程式裡執行同步的工作：spawn_blocking、數量上限與取消](/programming/rust/advanced/blocking-work-in-async/)。伺服器自己定期執行的工作怎麼一起停止，在 [async 伺服器的定期工作：停止通知、與關閉流程的銜接和不必等待的測試](/programming/rust/advanced/async-periodic-job/)。多台主機輪流更新時怎麼先把流量移走，不在本篇範圍。
 
 案例取自一次伺服器選型的試驗：一個單人使用的伺服器，讓同一個人的幾台裝置保持相同的資料，收到裝置送來的變更之後寫入 SQLite。這支伺服器仍在試作，還沒有上線，本篇用到的是試驗程式的結果。範例使用 `axum` 這個 HTTP 伺服器套件，輸出取自 rustc 1.101.0、axum 0.8.9、tokio 1.55.0 與 macOS 15.3；結束訊號的寫法適用於 macOS 與 Linux，Windows 沒有 SIGTERM。
 

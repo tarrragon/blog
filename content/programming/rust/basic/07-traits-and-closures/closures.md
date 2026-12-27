@@ -247,7 +247,7 @@ Dart 寫 `void Function(String)` 就能當成參數、欄位與集合的元素�
 
 ## 傳遞與保存閉包的選擇依據
 
-- **當成參數，在函式裡用完**：`impl FnOnce`、`impl FnMut` 或 `impl Fn`，依呼叫的方式選擇。
+- **當成參數，在函式裡用完**：`impl FnOnce`、`impl FnMut` 或 `impl Fn`，依呼叫的方式選擇。用閉包傳入查詢、讓函式不依賴資料庫的例子，在 [先規劃、再套用：把刪除的判斷寫成純函式](/programming/rust/advanced/plan-then-apply/)。
 - **回傳一個閉包**：`impl Fn(...) -> ...` 加上 `move`；不同的分支回傳不同的閉包時用 `Box<dyn Fn>`。
 - **存進欄位或集合，只有一個持有者**：`Box<dyn Fn>`；呼叫時要修改捕捉的內容用 `Box<dyn FnMut>`。要交給另一個執行緒時加上 `Send`，寫成 `Box<dyn Fn(...) + Send>`。每個閉包只執行一次時，例如排隊等待執行的工作，用 `Box<dyn FnOnce()>`，呼叫時要把它從集合或欄位取出來。
 - **由好幾個地方或執行緒共用同一個閉包**：`Arc<dyn Fn(...) + Send + Sync>`；只在同一個執行緒裡共用時，用 `Rc<dyn Fn(...)>`。
