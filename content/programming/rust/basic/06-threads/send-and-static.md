@@ -181,6 +181,45 @@ note: required because `path` is used within this closure
 
 欄位的型別是 `Box<dyn Collector>` 時，編譯器只知道裡面的值實作了 `Collector` 這個 trait，不知道是哪一種型別，所以不當成符合 `Send`，訊息是 `` `dyn Collector` cannot be sent between threads safely ``。型別寫成 `Box<dyn Collector + Send>`，或把 trait 宣告成 `trait Collector: Send`，就能交給另一個執行緒；後一種寫法要求每一個實作它的型別都符合 `Send`。
 
+只借用而不移動資料時，交給執行緒的是參考，參考也要符合 `Send`。`&T` 符合 `Send` 的條件是 `T` 符合另一個 trait `Sync`，它表示好幾個執行緒可以同時參考同一個值。`Cell` 讓程式經由 `&self` 修改內容，又沒有同步的機制，所以不符合 `Sync`，含有它的型別用 `thread::scope` 借用也會失敗：
+
+```rust
+use std::cell::Cell;
+use std::thread;
+
+struct Scanner {
+    path: String,
+    reads: Cell<u32>,
+}
+
+impl Scanner {
+    fn describe(&self) -> usize {
+        self.path.len()
+    }
+}
+
+fn main() {
+    let scanner = Scanner { path: "/data".to_string(), reads: Cell::new(0) };
+    thread::scope(|scope| {
+        scope.spawn(|| println!("路徑 {} 個位元組", scanner.describe()));
+    });
+    println!("讀取 {} 次", scanner.reads.get());
+}
+```
+
+```text
+error[E0277]: `Cell<u32>` cannot be shared between threads safely
+   |
+   = help: within `Scanner`, the trait `Sync` is not implemented for `Cell<u32>`
+note: required because it appears within the type `Scanner`
+   |
+ 6 |     reads: Cell<u32>,
+   |     ^^^^^^^^^^^^^^^^ required by this field
+   = note: required for `&Scanner` to implement `Send`
+```
+
+`describe` 沒有用到 `reads`，錯誤仍然出現，因為呼叫方法時借用的是整個 `scanner`，編譯器不看方法裡面用到哪些欄位。閉包直接寫 `scanner.path.len()` 時只借用 `path` 這一個欄位，就能編譯。
+
 ## 泛型函式的條件：以磁碟監控程式的取樣函式為例
 
 一支磁碟監控程式在背景執行緒定時讀取可用空間，再把結果交給呼叫端提供的函式。讀取的型別與接收結果的函式都寫成泛型，測試時就能換成假的。以下是簡化後可以執行的版本：
@@ -294,4 +333,4 @@ Dart 的 isolate 各有自己的記憶體，交給另一個 isolate 的 `List` �
 - **E0382，變數移進執行緒之後又使用**：在建立執行緒之前先 `clone` 一份，移進去的是那一份；在迴圈裡建立好幾個執行緒時，每一輪各 `clone` 一次。值是 `Arc` 時，`clone` 不複製內容。
 - **E0310，泛型的條件沒有排除參考**：呼叫端傳入的型別可能含有短期的參考。條件加上 `'static` 之後，這類型別改在呼叫的位置被拒絕。
 - **E0277，訊息是 `cannot be sent between threads safely`**：型別沒有實作 `Send`。訊息指出 `Rc<String>` 這類具體型別時，它只能留在原本的執行緒，跨執行緒要用對應的型別，`Rc` 對應 `Arc`。訊息指出 `dyn` 開頭的型別時，缺少的是 `dyn Collector + Send` 裡的 `Send`，或 trait 宣告裡的 `Send`。訊息指出型別參數時，缺少的是泛型條件裡的 `Send`。
-- **E0277，訊息是 `cannot be shared between threads safely`**：缺少的是另一項條件 `Sync`，也就是值可以由好幾個執行緒同時參考。`Arc` 裡面放了只為單一執行緒設計的型別時會出現，改法在 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)。
+- **E0277，訊息是 `cannot be shared between threads safely`**：缺少的是另一項條件 `Sync`，也就是值可以由好幾個執行緒同時參考。`Arc` 裡面放了只為單一執行緒設計的型別，或執行緒借用含有這種型別的值時會出現。好幾個執行緒真的要共用它時，換成 `Mutex` 或原子型別，改法在 [多個執行緒共用同一份資料：Arc 與 Mutex](/programming/rust/basic/06-threads/arc-and-mutex/)。執行緒只需要其中幾個欄位時，只借用那些欄位。開執行緒只是為了等待另一支程式回應、期間要做別的事時，可以不開執行緒：先送出要求，做完別的事，再讀取回應。磁碟監控程式的一項測試用的就是這種做法，測試工具裡的 `Cell` 因此不必更換。

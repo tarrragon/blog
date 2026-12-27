@@ -151,6 +151,34 @@ error[E0616]: field `total_bytes` of struct `DiskSpace` is private
 
 型別的 `pub` 與欄位的 `pub` 各自決定。只公開型別時，模組外面無法直接填寫欄位，只能經由 `new` 這類公開的函式建立值，型別的作者就可以把檢查欄位內容的程式集中寫在這些函式裡，例子在 [用只包一個欄位的型別區分單位](/programming/rust/basic/02-types/newtype-units/)。模組外面需要讀取時，由型別提供 `pub` 的方法回傳內容，外面讀得到而不能直接修改。每個欄位的任何值都合理、欄位之間也沒有需要維持的規則時，直接公開欄位比較簡單。Dart 以檔案（library）為界，用名稱開頭的底線表示不公開；Rust 以模組為界，用是否寫出 `pub` 表示。
 
+型別有私有欄位時，模組外面也不能用 `..另一個值` 換掉公開的欄位。替上面的 `DiskSpace` 加上公開的 `label: String`，再從外面這樣寫：
+
+```rust
+let space = disk::DiskSpace {
+    label: String::from("資料"),
+    ..disk::DiskSpace::new(500)
+};
+```
+
+```text
+error[E0451]: field `total_bytes` of struct `DiskSpace` is private
+   |
+14 |     let space = disk::DiskSpace {
+   |                 --------------- in this type
+15 |         label: String::from("資料"),
+16 |         ..disk::DiskSpace::new(500)
+   |           ^^^^^^^^^^^^^^^^^^^^^^^^^ field `total_bytes` is private
+```
+
+這種寫法是建立一個新的值，沒有列出的欄位從後面的值取得，不是修改後面的值。建立時要填滿每一個欄位，所以每一個都要看得到，包含沒有列出的私有欄位。改成先取得值，再指定公開的欄位：
+
+```rust
+let mut space = disk::DiskSpace::new(500);
+space.label = String::from("資料");
+```
+
+測試寫在哪裡，也決定看得到哪些欄位：`tests/` 資料夾裡的測試是另一個 crate，只能使用公開的部分，會遇到同樣的錯誤；放在同一個檔案的 `mod tests` 在型別所屬的模組底下，看得到私有欄位。不要為了測試把欄位改成公開，否則其他程式也能略過 `new` 裡的檢查。Dart 換掉部分欄位的習慣是由類別提供 `copyWith`，方法寫在類別裡，看得到私有欄位，所以沒有這項限制。
+
 ## 用 derive 取得列印與比較
 
 `derive` 讓編譯器替型別產生列印、比較這類行為的實作。每一種行為對應一個 trait，在宣告上方用 `#[derive(...)]` 列出名稱，編譯器就會依欄位產生內容；沒有列出時，`struct` 只有欄位與自己寫的方法：

@@ -148,6 +148,16 @@ error[E0282]: type annotations needed for `Result<_, String>`
 
 `collect` 與 `parse` 最常遇到同一類錯誤，代碼可能是 `E0283` 或 `E0284`，第一行同樣是 `type annotations needed`，因為兩者的結果型別由使用結果的程式決定。只需要指定外層時，內層用底線交給編譯器推斷：`collect::<Vec<_>>()`。
 
+`sum` 的結果型別也由使用結果的程式決定，放在比較裡時，另一邊的型別不一定足以決定它。`total` 是 `u64` 時，`assert_eq!(total, (1..=3).sum())` 通常能編譯；同一個程式用到 `serde_json` 之後，就得到 `E0283`，訊息的其中一段說明成因：
+
+```text
+  = note: multiple `impl`s satisfying `u64: PartialEq<_>` found in the following crates: `core`, `serde_json`:
+          - impl PartialEq for u64;
+          - impl PartialEq<Value> for u64;
+```
+
+`PartialEq` 是 `==` 使用的 trait，`serde_json` 讓 `u64` 也能與 JSON 的 `Value` 比較，右邊因此有兩種可能。寫成 `(1..=3).sum::<u64>()` 就能編譯。測試的程式碼沒有修改，只是開始使用一個套件，也可能出現這個錯誤，所以要看 `note` 列出的是哪些套件，不必懷疑自己的算式。實測用的是 `serde_json` 1.0.157，只寫在 `Cargo.toml` 而程式沒有用到時，錯誤不會出現。
+
 一支磁碟監控程式把一個只用來寫檔的函式改成泛型時，原本能編譯的測試就出現這個錯誤：舊的宣告寫明成功時是 `()`，改成 `T` 之後，只回傳 `Err` 的測試就沒有線索。函式改成泛型之後，要預期一部分的呼叫端必須補上型別。
 
 Dart 的 `T? retry<T>(T Function() action)` 遇到一定失敗的動作不會有錯誤。Dart 用例外表示失敗，`() => throw 'x'` 的型別是 `Never`，`T` 就推斷成 `Never`，程式繼續執行。Rust 的失敗是回傳值，`Err(...)` 只說明錯誤的型別，成功的型別沒有線索，編譯器不會替它選一個，所以要求寫清楚。
