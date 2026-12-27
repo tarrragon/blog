@@ -1,7 +1,7 @@
 ---
 title: "模組五：測試設計判斷"
 date: 2026-06-19
-description: "Mock 邊界判斷、assertion 設計、test data 代表性、flaky test 診斷"
+description: "Mock 邊界判斷、assertion 設計、test data 代表性、flaky test 診斷、用參考模型比對實作、強制終止伺服器的測試"
 weight: 5
 tags: ["testing", "assertion", "flaky", "test-data", "mock"]
 ---
@@ -27,6 +27,8 @@ tags: ["testing", "assertion", "flaky", "test-data", "mock"]
 - [Flaky test 團隊治理](/testing/05-test-design-judgment/flaky-team-governance/) — quarantine 政策、retry 預算、信任修復的可視化與行動閾值
 - [測試註解與命名紀律](/testing/05-test-design-judgment/test-comment-and-naming-discipline/) — 測試名稱與斷言說內容、註解只說操作約束、分析詞彙不入程式碼
 - [測試的防護價值](/testing/05-test-design-judgment/test-as-change-guard/) — 建立測試問「未來哪種改壞要被擋」、變更時測試是唯一發聲的防護、約束該寫測試還是註解的分工標準
+- [用參考模型比對實作：隨機案例、欄位的比對與案例數的核對](/testing/05-test-design-judgment/reference-model-comparison/) — 規則多而互相影響時，用另一份簡單的實作提供預期結果；比對程式的檢查內容、不完整的案例、差異的歸因
+- [強制終止伺服器的測試：中斷時刻的證據、對照用的錯誤實作與測不到的範圍](/testing/05-test-design-judgment/crash-interruption-test/) — 沒有遇到中斷卻通過的成因、請求結果的分類、用故意寫錯的伺服器確認時機、強制終止與斷電的差別
 
 ## Agent 產出程式碼時這個模組怎麼變
 

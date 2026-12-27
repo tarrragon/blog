@@ -78,7 +78,7 @@ CPU 限制有兩個參數：request（排程保證）與 limit（硬上限）。
 
 memory limit 是硬邊界——超過就 OOM kill，不走 graceful shutdown（被 SIGKILL 砍、退出碼是 137，怎麼從退出碼認出是 OOM 見 [OOM killer 與退出碼 137](/linux/dotfile/knowledge-cards/oom-exit-code-137/)）。OOM kill 的判讀分兩種情境：
 
-**真正的 memory leak**：記憶體使用量隨時間單調上升，GC 無法回收。修法在程式碼層。memory limit 只是延後問題爆發，不是解法。
+**真正的 memory leak**：記憶體使用量隨時間單調上升，GC 無法回收。修法在程式碼層。memory limit 只是延後問題爆發，不是解法。上升的是程式配置的記憶體還是可以回收的檔案快取，用 `memory.stat` 分辨，見 [容器化資源設計](/devops/operations/05-capacity-planning/container-resource-design/) 的〈各種記憶體數字包含的項目與 memory.stat 的判讀〉。
 
 **memory limit 設太低**：服務在高峰流量下的正常記憶體使用超過 limit。常見於 JVM 服務——JVM heap + metaspace + native memory + thread stack 的總和超出 container memory limit。設 limit 時要用「峰值實際使用 + headroom」而非「平均使用」。
 

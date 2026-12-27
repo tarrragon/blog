@@ -84,7 +84,7 @@ SQLite 的 WAL 設計支援 crash recovery — SIGKILL 後 WAL 檔案仍在，�
 | CPU    | 0.5 核            | 1 核              | I/O bound、CPU 通常不是瓶頸                |
 | 磁碟   | volume mount 容量 | volume mount 容量 | 保留策略控制、和 host 磁碟共享             |
 
-Memory 限制設太緊會觸發 OOMKill — container 突然消失且無 log（退出碼 137、怎麼從 `docker inspect` 認出是 OOM 見 [OOM killer 與退出碼 137](/linux/dotfile/knowledge-cards/oom-exit-code-137/)）。設定 memory limit 前先觀察 collector 的 baseline 記憶體使用（`docker stats`），再乘以 1.5 安全係數。CPU request/limit 的設定策略（guaranteed vs burstable QoS）和 memory limit 與 OOM 的判讀見 [Backend 5.1 Resource Limit](/backend/05-deployment-platform/container-runtime/)。
+Memory 限制設太緊會觸發 OOMKill — container 突然消失且無 log（退出碼 137、怎麼從 `docker inspect` 認出是 OOM 見 [OOM killer 與退出碼 137](/linux/dotfile/knowledge-cards/oom-exit-code-137/)）。設定 memory limit 前先觀察 collector 的 baseline 記憶體使用（`docker stats`），再乘以 1.5 安全係數。`docker stats` 的數字含有反覆使用的檔案快取，怎麼分辨見 [容器化資源設計](/devops/operations/05-capacity-planning/container-resource-design/) 的〈各種記憶體數字包含的項目與 memory.stat 的判讀〉。CPU request/limit 的設定策略（guaranteed vs burstable QoS）和 memory limit 與 OOM 的判讀見 [Backend 5.1 Resource Limit](/backend/05-deployment-platform/container-runtime/)。
 
 ## Docker Compose 範例
 
