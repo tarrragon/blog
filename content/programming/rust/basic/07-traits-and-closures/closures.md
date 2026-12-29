@@ -1,12 +1,12 @@
 ---
 title: "閉包：捕捉變數、Fn 的三種條件與存進欄位"
 date: 2026-12-26
-description: "說明閉包怎麼使用外面的變數、什麼時候要加 move、Fn、FnMut 與 FnOnce 各允許什麼、回傳閉包與把不同的閉包放進同一個欄位或集合時的寫法，並用一個選單處理函式的案例說明 Arc<dyn Fn> 為什麼需要 Arc"
+description: "說明閉包怎麼使用外面的變數、什麼時候要加 move、Fn、FnMut 與 FnOnce 各允許什麼、傳入方法名稱時的 not general enough 錯誤、回傳閉包與把不同的閉包放進同一個欄位或集合時的寫法，並用一個選單處理函式的案例說明 Arc<dyn Fn> 為什麼需要 Arc"
 weight: 3
 tags: ["rust", "closure", "trait", "dart"]
 ---
 
-閉包（closure）是可以存進變數、當成參數傳遞的一段程式，能使用宣告它的位置看得到的變數，相當於 Dart 的匿名函式。本篇說明閉包怎麼使用外面的變數、`move` 的作用、`Fn`、`FnMut` 與 `FnOnce` 三種條件的差別、參數該要求哪一種、怎麼回傳閉包，以及怎麼把閉包存進 `struct` 與集合，並用選單的處理函式說明 `Arc<dyn Fn>`。
+閉包（closure）是可以存進變數、當成參數傳遞的一段程式，能使用宣告它的位置看得到的變數，相當於 Dart 的匿名函式。本篇說明閉包怎麼使用外面的變數、`move` 的作用、`Fn`、`FnMut` 與 `FnOnce` 三種條件的差別、參數該要求哪一種、用方法名稱代替閉包時的 `not general enough` 錯誤、怎麼回傳閉包，以及怎麼把閉包存進 `struct` 與集合，並用選單的處理函式說明 `Arc<dyn Fn>`。
 
 所有權的規則在 [所有權的移動、Copy 與 Clone：指定與傳參數之後的原變數](/programming/rust/basic/03-ownership/move-copy-clone/)，借用的規則在 [借用：& 與 &mut 的用法、同時存在的限制與有效期間](/programming/rust/basic/03-ownership/borrowing/)，trait 與 `dyn` 在 [trait：讓不同的型別提供相同的方法](/programming/rust/basic/07-traits-and-closures/traits/)。把閉包交給執行緒的條件在 [把資料交給執行緒：spawn、move、Send 與 'static](/programming/rust/basic/06-threads/send-and-static/)。輸出取自 rustc 1.101.0。
 
@@ -128,6 +128,54 @@ error[E0594]: cannot assign to `count`, as it is a captured variable in a `Fn` c
 - **存起來由好幾個執行緒呼叫**：要求 `Fn`，並加上 `Send + Sync`。需要修改的內容放進 `Mutex`，閉包本身就只讀取。
 
 沒有捕捉任何變數的閉包與一般的函式，型別可以寫成 `fn(u64) -> bool`，小寫的 `fn` 是函式指標。用一般函式的名稱傳給要求 `impl Fn(u64) -> bool` 的參數也可以，例如 `.map(String::from)`。
+
+## 傳入方法名稱時的錯誤：not general enough
+
+方法也能用名稱傳入，寫成 `型別::方法`。型別帶有生命週期、參數又寫成 `&Report<'_>` 這種形式時，這個寫法會編譯失敗。以下的 `Report` 借用一份名稱清單，`with_report` 在函式裡建立 `Report`，再交給傳入的動作：
+
+```rust
+struct Report<'a> {
+    names: &'a [String],
+}
+
+impl<'a> Report<'a> {
+    fn count(&self) -> usize {
+        self.names.len()
+    }
+}
+
+fn with_report(action: impl FnOnce(&Report<'_>) -> usize) -> usize {
+    let names = vec![String::from("磁碟"), String::from("記憶體")];
+    action(&Report { names: &names })
+}
+
+fn main() {
+    println!("{}", with_report(Report::count));
+}
+```
+
+```text
+error: implementation of `FnOnce` is not general enough
+  --> src/main.rs:17:20
+   |
+17 |     println!("{}", with_report(Report::count));
+   |                    ^^^^^^^^^^^^^^^^^^^^^^^^^^
+   |
+note: `for<'a> fn(&'a Report<'2>) -> usize {Report::<'2>::count}` must implement `FnOnce<(&Report<'1>,)>`, for any lifetime `'1`...
+   = note: ...but it actually implements `FnOnce<(&Report<'2>,)>`, for some specific lifetime `'2`
+```
+
+兩行 `note` 寫出了要求與實際的差別。`FnOnce(&Report<'_>)` 要求傳入的動作接受任何生命週期的 `Report`（`for any lifetime`），因為 `names` 是 `with_report` 的區域變數，呼叫端寫不出它的生命週期。`count` 定義在 `impl<'a> Report<'a>` 裡，`'a` 屬於 `Report` 這個型別，寫出 `Report::count` 時就要選定一個，得到的函式只接受那一種 `Report`（`for some specific lifetime`）。
+
+改成在傳入的位置寫閉包，就能編譯，輸出 `2`：
+
+```rust
+println!("{}", with_report(|report| report.count()));
+```
+
+閉包直接寫在引數的位置時，編譯器依 `with_report` 要求的條件決定參數的型別，所以閉包接受任何生命週期。先存進變數再傳入時，編譯器在宣告的那一行看不到這項條件，`let count = |report| Report::count(report);` 會得到同樣的錯誤；提示要求替參數寫上型別，改成 `|report: &Report<'_>|` 就能編譯。
+
+傳入一般函式 `fn count(report: &Report<'_>) -> usize` 的名稱也可以，因為這裡的生命週期屬於函式，每次呼叫時才決定。型別沒有生命週期時，`型別::方法` 可以直接傳入。生命週期的標示在 [生命週期：回傳的參考借用自哪個參數](/programming/rust/basic/03-ownership/lifetimes/)。
 
 ## 把閉包存進集合與欄位
 
