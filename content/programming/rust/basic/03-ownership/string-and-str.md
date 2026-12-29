@@ -1,12 +1,12 @@
 ---
 title: "String 與 &str：擁有的文字、借用的文字與位元組位置"
 date: 2026-12-26
-description: "說明 String 與 &str 差在誰擁有內容、參數與欄位各該用哪一種、借用一個沒有存進變數的 String、到下一行才使用時為什麼會編譯失敗，以及文字的長度與切割以位元組計算、中文切在字元中間會 panic 的情形"
+description: "說明 String 與 &str 差在誰擁有內容、參數與欄位各該用哪一種、借用一個沒有存進變數的 String、到下一行才使用時為什麼會編譯失敗、文字的長度與切割以位元組計算、中文切在字元中間會 panic 的情形，以及 include_str! 讀入的檔案換行是 CRLF 時比對失敗的原因與改法"
 weight: 4
 tags: ["rust", "ownership", "string", "dart"]
 ---
 
-Rust 有兩種常用的文字型別：`String` 擁有內容，`&str` 借用別處的內容。Dart 只有一種 `String`，所以第一次寫 Rust 時常遇到「需要 `String` 卻給了 `&str`」的錯誤。本篇說明兩者的差別與互相轉換、暫時產生的 `String` 借用之後為什麼不能留到下一行、怎麼組合文字、長度、取出一段與逐字處理時的單位，以及參數、回傳值與欄位各該用哪一種。
+Rust 有兩種常用的文字型別：`String` 擁有內容，`&str` 借用別處的內容。Dart 只有一種 `String`，所以第一次寫 Rust 時常遇到「需要 `String` 卻給了 `&str`」的錯誤。本篇說明兩者的差別與互相轉換、暫時產生的 `String` 借用之後為什麼不能留到下一行、怎麼組合文字、長度、取出一段與逐字處理時的單位、用 `include_str!` 讀入的檔案在 Windows 上換行不同的處理，以及參數、回傳值與欄位各該用哪一種。
 
 借用的規則在 [借用：& 與 &mut 的用法、同時存在的限制與有效期間](/programming/rust/basic/03-ownership/borrowing/)。輸出取自 rustc 1.101.0，Dart 的行為用 3.11.1 執行過。
 
@@ -177,6 +177,54 @@ end byte index 1 is not a char boundary; it is inside '下' (bytes 0..3 of strin
 取前幾個字顯示時，用 `name.chars().take(10).collect::<String>()`。`char` 是 Unicode 裡的一個編號（code point），部分表情符號由好幾個 `char` 組成，切開之後會顯示成別的樣子；要照使用者看到的一個字計算時，使用 `unicode-segmentation` 這類套件。
 
 `name[0]` 這種用一個數字取出字元的寫法不能編譯，錯誤是 ``the type `str` cannot be indexed by `{integer}` ``，因為一個數字說不清楚要的是位元組還是字元。Dart 的 `'下載'.length` 是 2，它以 UTF-16 的單位計算，`'amy'[0]` 可以取出 `a`；表情符號在 Dart 也可能算成 2 以上，所以兩種語言都不能把長度當成看到的字數。
+
+## 用 include_str! 讀入的文字與換行
+
+`include_str!` 在編譯時把一個檔案的內容放進程式，型別是 `&'static str`，也就是整支程式執行期間都有效的 `&str`。檔案的位元組照原樣保留，包括換行。換行有兩種寫法：macOS 與 Linux 用一個位元組的 `\n`（LF），Windows 的文字檔常用兩個位元組的 `\r\n`（CRLF），在編輯器裡看起來相同。
+
+一支磁碟監控程式的測試用它讀入說明文件，找出某個標題底下的內容，在 macOS 通過，在 Windows 失敗。以下是簡化的寫法，`doc.md` 與程式放在同一個資料夾：
+
+```rust
+const DOC: &str = include_str!("doc.md");
+
+fn main() {
+    let (_, section) = DOC.split_once("### 識別碼\n").unwrap();
+    println!("{section}");
+}
+```
+
+`doc.md` 的換行是 `\r\n` 時，編譯成功，執行時才 panic：
+
+```text
+thread 'main' panicked at src/main.rs:4:55:
+called `Option::unwrap()` on a `None` value
+```
+
+標題後面接的是 `\r\n`，與要找的 `"### 識別碼\n"` 不同，`split_once` 因此回傳 `None`。兩台電腦取出的是同一個 commit，內容卻不同，原因是 Windows 那一台的 git 設定了 `core.autocrlf=true`，取出文字檔時會把 `\n` 換成 `\r\n`。直接寫在程式裡的多行文字不受影響：`.rs` 檔的換行是 `\r\n` 時，編譯器會把它當成 `\n`。
+
+用 `lines` 逐行取出再比對，兩種換行就得到相同的結果：
+
+```rust
+fn names(doc: &str) -> Vec<&str> {
+    doc.lines()
+        .skip_while(|line| *line != "### 識別碼")
+        .skip(1)
+        .take_while(|line| !line.starts_with('#'))
+        .filter(|line| !line.is_empty())
+        .collect()
+}
+```
+
+這個函式略過標題與它之前的每一行，取到下一個標題為止，再去掉空行。標題底下是「甲」與「乙」兩行時，兩種換行都得到 `["甲", "乙"]`。
+
+另外兩種做法各有限制：
+
+- **比對時不寫換行**：`split_once("### 識別碼")` 兩種換行都找得到，修改最少，磁碟監控程式用的是這一種。文件裡另有「識別碼的格式」這種開頭相同的標題、又排在前面時，會找到錯的位置。
+- **用 `.gitattributes` 規定換行**：加上 `*.md text eol=lf`，之後取出的檔案都是 `\n`。工作目錄裡已經取出的檔案不會跟著改變，要刪除再取出，或重新 clone；檔案有還沒提交的修改時，刪除會失去那些修改。
+
+`lines` 去掉的是 `\n` 與緊接在它前面的 `\r`。先用 `split_once("\n#")` 切出一段、再對那一段呼叫 `lines` 時，那一段的結尾已經沒有 `\n`，留下的 `\r` 不會去掉；「乙」與下一個標題之間沒有空行時，最後一行就是 `"乙\r"`。先逐行取出再比對，就沒有這種情形。
+
+Dart 在執行時用 `File.readAsStringSync` 讀取檔案，同樣照原樣保留換行；`readAsLinesSync` 逐行讀取，兩種換行都接受。
 
 ## 參數、回傳值與欄位的選擇依據
 
