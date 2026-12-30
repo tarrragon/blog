@@ -1,12 +1,12 @@
 ---
 title: "用只包一個欄位的型別區分單位"
 date: 2026-12-26
-description: "說明把位元組數與時間各包成自己的型別之後，傳錯參數為什麼會變成編譯錯誤、型別別名為什麼沒有這個效果、要替新的型別補上哪些運算、怎麼保證裡面的值一定合理，以及哪些數字值得這樣做"
+description: "說明把位元組數與時間各包成自己的型別之後，傳錯參數為什麼會變成編譯錯誤、型別別名為什麼沒有這個效果、要替新的型別補上哪些運算、怎麼保證裡面的值一定合理、套件的型別缺少運算時怎麼改，以及哪些數字值得這樣做"
 weight: 4
 tags: ["rust", "newtype", "types", "dart"]
 ---
 
-位元組數、毫秒與百分比在程式裡都是整數，傳錯位置時編譯器不會發現。把整數包進只有一個欄位的 `struct`，每種單位就有自己的型別，英文稱為 newtype。本篇說明單位混用造成的錯誤、包成型別之後的錯誤訊息、型別別名的差別、怎麼補上比較、加減與列印、怎麼用不公開的欄位保證內容合理、一支磁碟監控程式的時間型別，以及哪些數字值得包起來。對照的對象是 Dart 的 extension type。
+位元組數、毫秒與百分比在程式裡都是整數，傳錯位置時編譯器不會發現。把整數包進只有一個欄位的 `struct`，每種單位就有自己的型別，英文稱為 newtype。本篇說明單位混用造成的錯誤、包成型別之後的錯誤訊息、型別別名的差別、怎麼補上比較、加減與列印、怎麼用不公開的欄位保證內容合理、套件的型別不能用 `|` 合併時怎麼改、一支磁碟監控程式的時間型別，以及哪些數字值得包起來。對照的對象是 Dart 的 extension type 與 `extension`。
 
 `struct` 的宣告與 `derive` 在 [struct 與 impl：欄位、方法與自動產生的行為](/programming/rust/basic/02-types/struct-impl/)。輸出取自 rustc 1.101.0。
 
@@ -168,6 +168,103 @@ None
 替它加上 `serde` 的 `Deserialize` 時要留意：`derive` 產生的程式直接填入欄位，不經過 `new`，讀到 200 也會成功。加上 `#[serde(try_from = "u8")]` 並實作 `TryFrom<u8>`，讀取時才會檢查。`serde` 的用法在 [serde 與一行一則訊息的連線：JSON 的讀寫、缺少的欄位與長度上限](/programming/rust/basic/08-system-and-data/serde-and-socket/)。
 
 欄位標示 `pub` 時，任何地方都能直接建立這個型別的值，適合每個數值都合理、只想區分單位的型別。
+
+## 套件的型別缺少運算：E0369
+
+套件也用這種寫法區分設定，這些型別能做哪些運算，由套件的作者決定。呼叫 Windows API 的 `windows` 套件把每一組旗標（flag，每個位元代表一項設定的整數）各包成一個型別，合併旗標用的 `|` 對應標準函式庫的 trait `BitOr`，有的型別實作了它，有的沒有。以下用一個自己寫的套件 `files` 重現，`ShareMode` 有實作，`DeleteFlags` 沒有：
+
+```rust
+use std::ops::BitOr;
+
+#[derive(Debug, Clone, Copy)]
+pub struct ShareMode(pub u32);
+
+impl BitOr for ShareMode {
+    type Output = Self;
+
+    fn bitor(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+}
+
+pub const SHARE_READ: ShareMode = ShareMode(1);
+pub const SHARE_WRITE: ShareMode = ShareMode(2);
+
+#[derive(Debug, Clone, Copy)]
+pub struct DeleteFlags(pub u32);
+
+pub const DELETE: DeleteFlags = DeleteFlags(1);
+pub const HIDE_NAME: DeleteFlags = DeleteFlags(2);
+```
+
+使用這個套件的程式用同樣的寫法，分別合併兩個 `ShareMode` 與兩個 `DeleteFlags`，只有 `DeleteFlags` 那一行不能編譯：
+
+```rust
+use files::{DELETE, HIDE_NAME, SHARE_READ, SHARE_WRITE};
+
+fn main() {
+    println!("{:?}", SHARE_READ | SHARE_WRITE);
+    println!("{:?}", DELETE | HIDE_NAME);
+}
+```
+
+```text
+error[E0369]: no implementation for `DeleteFlags | DeleteFlags`
+  --> app/src/main.rs:5:29
+   |
+ 5 |     println!("{:?}", DELETE | HIDE_NAME);
+   |                      ------ ^ --------- DeleteFlags
+   |                      |
+   |                      DeleteFlags
+   |
+note: `DeleteFlags` does not implement `BitOr`
+  --> files/src/lib.rs:18:1
+   |
+18 | pub struct DeleteFlags(pub u32);
+   | ^^^^^^^^^^^^^^^^^^^^^^ `DeleteFlags` is defined in another crate
+```
+
+`note` 指出缺少的 trait，最後一行指出型別來自另一個套件。`BitOr` 與 `DeleteFlags` 都不是自己的程式宣告的，所以也不能自己補上 `impl BitOr for DeleteFlags`，編譯器會回報 `E0117`。限制的理由在 [trait：讓不同的型別提供相同的方法](/programming/rust/basic/07-traits-and-closures/traits/) 的〈替別人的型別實作別人的 trait：孤兒規則〉。
+
+欄位是公開的，所以可以取出整數合併，再包回原本的型別：
+
+```rust
+use files::{DELETE, DeleteFlags, HIDE_NAME};
+
+fn delete_and_hide() -> DeleteFlags {
+    DeleteFlags(DELETE.0 | HIDE_NAME.0)
+}
+```
+
+取出 `.0` 之後只剩整數，編譯器不再檢查兩個旗標是不是同一組。`SHARE_READ | DELETE` 會得到 `E0308`，`DeleteFlags(DELETE.0 | SHARE_WRITE.0)` 則能編譯，結果同樣是 `DeleteFlags(3)`，看不出混入了另一組旗標。
+
+自己宣告的 trait 可以替套件的型別實作，合併時就保留這項檢查：
+
+```rust
+use files::{DELETE, DeleteFlags, HIDE_NAME};
+
+trait With {
+    fn with(self, other: Self) -> Self;
+}
+
+impl With for DeleteFlags {
+    fn with(self, other: Self) -> Self {
+        Self(self.0 | other.0)
+    }
+}
+
+fn main() {
+    println!("{:?}", DELETE.with(HIDE_NAME));
+}
+```
+
+```text
+DeleteFlags(3)
+```
+
+`DELETE.with(SHARE_WRITE)` 會得到 `E0308`。代價是多一個 trait，呼叫的模組也要匯入它。選擇依合併的位置有幾處：只有一處時，把 `.0` 留在一個小函式裡，檢查那一個函式就能確認旗標沒有混用；分散在好幾處時，每一處都可能混用，用 trait 的方法才由編譯器檢查。一支磁碟監控程式在 Windows 刪除檔案時合併的就是這種旗標，合併只出現在一個函式，所以使用 `.0`。
+
+Dart 的 `extension` 可以替別人的類別加上 `operator |`，原本沒有這個運算子的類別也能寫 `a | b`。Rust 的 trait 能替別人的型別加上自己命名的方法，兩個 `DeleteFlags` 之間的 `|` 則要由宣告它的套件提供。
 
 ## 案例：磁碟監控程式的時間型別
 
